@@ -1,4 +1,4 @@
-# RotQR Classroom / PLICKERS 2.0
+# QURIO / PLICKERS 2.0
 
 This project is based on the supplied `PLICKERS-2.O` project and incorporates the QR-card/scanner approach from `AKSSY(2).zip`. Existing question, test, response, and reporting services are retained for teachers.
 

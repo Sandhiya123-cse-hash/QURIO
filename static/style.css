@@ -1,6 +1,6 @@
 
 /* =====================================================
-   PLICKERS 2.0 - RotQR CLASSROOM
+   PLICKERS 2.0 - QURIO
    Main Frontend Stylesheet
    ===================================================== */
 
@@ -2437,7 +2437,7 @@ input:focus, select:focus, textarea:focus, .form-group input:focus, .form-group 
 }
 
 /* =====================================================
-   ROTQR CLASSROOM — ROLE-SPECIFIC LIGHT THEMES
+   QURIO — ROLE-SPECIFIC LIGHT THEMES
    Administrator: soft pink | Teacher: soft lavender
    ===================================================== */
 body[data-role="admin"] {
@@ -2483,7 +2483,7 @@ body[data-role="teacher"] .camera-details strong { color: #352633; }
 }
 
 
-/* ===== RotQR reference interface skin (ported from first ZIP) ===== */
+/* ===== QURIO reference interface skin (ported from first ZIP) ===== */
 body{min-height:100vh;background:#f3f5fb;color:#1d2940}
 .app-layout{min-height:100vh;display:grid;grid-template-columns:258px minmax(0,1fr)}
 .sidebar{background:#17243e;color:#eaf0ff;padding:22px 15px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;z-index:20}
@@ -2780,7 +2780,7 @@ tr:hover td { background: #fcf9fd; }
 
 
 /* =====================================================
-   ROTQR CLASSROOM — NEW NAVY & VIOLET THEME
+   QURIO — NEW NAVY & VIOLET THEME
    Final theme overrides
    ===================================================== */
 
