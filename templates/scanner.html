@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Scanner | PLICKERS-2.0{% endblock %}
+{% block page_label %}Live scanner{% endblock %}
+{% block content %}
+<section class="page-heading heading-row">
+    <div><p class="eyebrow">LIVE ASSESSMENT</p><h1>Classroom scanner</h1><p>Scan the reusable student cards for the active question.</p></div>
+    <div class="camera-status-pill" id="cameraIndicator"><span class="status-dot"></span><span id="cameraStatusLabel">Camera stopped</span></div>
+</section>
+<section class="scanner-session-bar">
+    <div><span class="eyebrow">ACTIVE CLASS</span><strong id="activeClass">No active test</strong></div>
+    <div><span class="eyebrow">TEST</span><strong id="activeTest">Start a test from the Tests page</strong></div>
+    <div><span class="eyebrow">CURRENT QUESTION</span><strong id="activeQuestion">No question active</strong></div>
+</section>
+<section class="scanner-layout">
+    <article class="camera-card">
+        <div class="camera-card-heading"><div><p class="eyebrow">CAMERA PREVIEW</p><h2>Position student cards in view</h2></div><span id="scanIndicator" class="scan-indicator">Standby</span></div>
+        <div class="video-container">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="qrOverlay" aria-hidden="true"></canvas>
+            <div class="scan-overlay" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="camera-controls">
+            <label for="cameraZoom">Camera zoom <strong id="zoomLevel">Not supported</strong></label>
+            <input id="cameraZoom" type="range" min="1" max="1" step="0.1" value="1" disabled>
+            <div class="camera-details"><span>Resolution: <strong id="cameraResolution">—</strong></span><span id="cameraFacing">Rear camera preferred</span><span>Detection: <strong id="lastScanTime">—</strong></span></div>
+        </div>
+        <canvas id="canvas" hidden></canvas>
+        <div class="scanner-buttons">
+            <button type="button" id="startCamera">Start Scanner</button>
+            <button type="button" id="stopCamera" class="btn-danger" disabled>Stop Scanner</button>
+        </div>
+        <p id="scannerStatus" class="scanner-status" role="status" aria-live="polite">Camera is stopped. Start a test before scanning answers.</p>
+        <div class="orientation-hint"><strong>Card orientation:</strong> Top = A · Right = B · Bottom = C · Left = D <span>Keep both the QR code and red marker visible.</span></div>
+    </article>
+    <aside class="scan-side">
+        <article class="panel scan-progress-card">
+            <p class="eyebrow">RESPONSE PROGRESS</p>
+            <div class="progress-number"><strong id="responsesCount">0</strong><span>accepted unique responses</span></div>
+            <div class="progress-track"><span id="progressBar" style="width:0%"></span></div>
+            <div class="progress-meta"><span id="progressText">0% of class</span><span><b id="detectedCount">0</b> detected</span></div>
+            <div class="scan-mini-stats"><div><span>Correct</span><strong id="correctCount">0</strong></div><div><span>To go</span><strong id="unansweredCount">0</strong></div></div>
+        </article>
+        <article class="panel activity-panel">
+            <div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Scan feed</h2></div><span id="activityPulse" class="activity-pulse"></span></div>
+            <ul id="scanLog" class="scan-log" aria-live="polite"><li class="activity-empty">Activity appears here when cards are scanned.</li></ul>
+        </article>
+    </aside>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='scanner.js') }}" defer></script>
+{% endblock %}

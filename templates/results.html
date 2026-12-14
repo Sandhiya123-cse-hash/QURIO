@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Results & Reports | PLICKERS-2.0{% endblock %}
+{% block page_label %}Results & Reports{% endblock %}
+{% block content %}
+<section class="page-heading heading-row">
+    <div><p class="eyebrow">ASSESSMENT INSIGHTS</p><h1>Results &amp; reports</h1><p>Review completed tests and export class-wide student results.</p></div>
+    <label class="report-picker">Select a test<select id="reportTest"><option value="">Choose a completed test</option></select></label>
+</section>
+<div id="reportMessage" class="message" role="status"></div>
+<section id="reportContent" hidden>
+    <section class="panel report-summary-panel">
+        <div class="panel-heading"><div><p class="eyebrow" id="reportClass">CLASS</p><h2 id="reportTitle">Test report</h2><p id="reportDate" class="text-muted"></p></div>
+            <div class="form-actions compact-actions">
+                <a id="downloadPdf" class="button-link" href="#">Download PDF</a>
+                <a id="downloadExcel" class="button-link secondary-link" href="#">Download Excel</a>
+            </div>
+        </div>
+        <div class="report-metrics">
+            <div><span>Total students</span><strong id="reportStudents">0</strong></div>
+            <div><span>Average correct</span><strong id="reportAverage">0</strong></div>
+            <div><span>Highest correct</span><strong id="reportHighest">0</strong></div>
+            <div><span>Class accuracy</span><strong id="reportAccuracy">0%</strong></div>
+            <div><span>Correct / wrong / unanswered</span><strong id="reportTotals">0 / 0 / 0</strong></div>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">STUDENT-WISE MARKS</p><h2>Assessment results</h2></div></div>
+        <div class="table-wrapper"><table class="wide-results-table">
+            <thead id="reportHead"></thead>
+            <tbody id="reportRows"></tbody>
+        </table></div>
+        <p class="report-legend"><span class="result-correct">✓</span> Correct <span class="result-wrong">✗</span> Wrong <span class="text-muted">—</span> Unanswered</p>
+    </section>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='reports.js') }}" defer></script>
+{% endblock %}

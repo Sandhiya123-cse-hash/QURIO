@@ -1,0 +1,1240 @@
+"""
+RotQR database module
+Stores students, questions, and student responses.
+"""
+
+import sqlite3
+import secrets
+from contextlib import contextmanager
+
+from config import DATABASE_PATH
+
+
+def _new_qr_token(connection):
+    """Create a short, unique uppercase token that fits a version-1 QR."""
+    alphabet = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    while True:
+        token = "".join(secrets.choice(alphabet) for _ in range(8))
+        exists = connection.execute(
+            "SELECT 1 FROM students WHERE qr_token = ?", (token,)
+        ).fetchone()
+        if not exists:
+            return token
+
+
+@contextmanager
+def get_connection():
+    """
+    Open a database connection.
+    Automatically commits if successful and rolls back if an error occurs.
+    """
+    connection = sqlite3.connect(DATABASE_PATH)
+    connection.row_factory = sqlite3.Row
+
+    # Enable foreign-key validation for this connection.
+    connection.execute("PRAGMA foreign_keys = ON")
+
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def init_db():
+    """Create the required tables if they do not already exist."""
+
+    with get_connection() as connection:
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS students (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_name TEXT NOT NULL,
+                student_token TEXT NOT NULL UNIQUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS questions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                question_text TEXT NOT NULL,
+                option_a TEXT NOT NULL,
+                option_b TEXT NOT NULL,
+                option_c TEXT NOT NULL,
+                option_d TEXT NOT NULL,
+                correct_answer TEXT NOT NULL
+                    CHECK (correct_answer IN ('A', 'B', 'C', 'D')),
+                is_active INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_active IN (0, 1)),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS responses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL,
+                question_id INTEGER NOT NULL,
+                answer TEXT NOT NULL
+                    CHECK (answer IN ('A', 'B', 'C', 'D')),
+                is_correct INTEGER NOT NULL
+                    CHECK (is_correct IN (0, 1)),
+                submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+                FOREIGN KEY (student_id)
+                    REFERENCES students(id)
+                    ON DELETE CASCADE,
+
+                FOREIGN KEY (question_id)
+                    REFERENCES questions(id)
+                    ON DELETE CASCADE,
+
+                UNIQUE (student_id, question_id)
+            )
+        """)
+
+        # Ensure only one question can be active at a time.
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            one_active_question
+            ON questions(is_active)
+            WHERE is_active = 1
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS classes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                class_name TEXT NOT NULL,
+                section TEXT NOT NULL,
+                academic_year TEXT NOT NULL,
+                is_archived INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_archived IN (0, 1)),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (class_name, section, academic_year)
+            )
+        """)
+
+        student_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(students)")
+        }
+        if "class_id" not in student_columns:
+            connection.execute("""
+                ALTER TABLE students
+                ADD COLUMN class_id INTEGER REFERENCES classes(id)
+                    ON DELETE SET NULL
+            """)
+        if "student_code" not in student_columns:
+            connection.execute("""
+                ALTER TABLE students ADD COLUMN student_code TEXT
+            """)
+        if "qr_token" not in student_columns:
+            connection.execute("ALTER TABLE students ADD COLUMN qr_token TEXT")
+        # Keep legacy student_token values valid for previously printed cards.
+        # New cards use a separate compact QR token to reduce QR density.
+        rows_missing_qr_token = connection.execute(
+            "SELECT id FROM students WHERE qr_token IS NULL OR qr_token = ''"
+        ).fetchall()
+        for row in rows_missing_qr_token:
+            connection.execute(
+                "UPDATE students SET qr_token = ? WHERE id = ?",
+                (_new_qr_token(connection), row["id"])
+            )
+        connection.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS unique_student_qr_token "
+            "ON students(qr_token) WHERE qr_token IS NOT NULL"
+        )
+
+        connection.execute("""
+            DROP INDEX IF EXISTS unique_student_code_per_class
+        """)
+        connection.execute("""
+            CREATE UNIQUE INDEX unique_student_code_per_class
+            ON students(class_id, student_code COLLATE NOCASE)
+            WHERE class_id IS NOT NULL AND student_code IS NOT NULL
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS tests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                class_id INTEGER NOT NULL REFERENCES classes(id)
+                    ON DELETE RESTRICT,
+                test_name TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'draft'
+                    CHECK (status IN ('draft', 'in_progress', 'completed')),
+                current_position INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                started_at TIMESTAMP,
+                completed_at TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS one_test_in_progress
+            ON tests(status)
+            WHERE status = 'in_progress'
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS test_questions (
+                test_id INTEGER NOT NULL REFERENCES tests(id)
+                    ON DELETE CASCADE,
+                question_id INTEGER NOT NULL REFERENCES questions(id)
+                    ON DELETE RESTRICT,
+                position INTEGER NOT NULL,
+                PRIMARY KEY (test_id, question_id),
+                UNIQUE (test_id, position)
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS test_students (
+                test_id INTEGER NOT NULL REFERENCES tests(id)
+                    ON DELETE CASCADE,
+                student_id INTEGER NOT NULL REFERENCES students(id)
+                    ON DELETE RESTRICT,
+                student_code TEXT NOT NULL,
+                student_name TEXT NOT NULL,
+                PRIMARY KEY (test_id, student_id)
+            )
+        """)
+
+        response_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(responses)")
+        }
+        response_sql_row = connection.execute("""
+            SELECT sql FROM sqlite_master
+            WHERE type = 'table' AND name = 'responses'
+        """).fetchone()
+        response_sql = response_sql_row["sql"] or ""
+        if (
+            "test_id" not in response_columns
+            or "UNIQUE (student_id, question_id)" in response_sql
+        ):
+            connection.execute("""
+                CREATE TABLE responses_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    student_id INTEGER NOT NULL REFERENCES students(id)
+                        ON DELETE CASCADE,
+                    question_id INTEGER NOT NULL REFERENCES questions(id)
+                        ON DELETE CASCADE,
+                    test_id INTEGER REFERENCES tests(id)
+                        ON DELETE CASCADE,
+                    answer TEXT NOT NULL
+                        CHECK (answer IN ('A', 'B', 'C', 'D')),
+                    is_correct INTEGER NOT NULL CHECK (is_correct IN (0, 1)),
+                    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            connection.execute("""
+                INSERT INTO responses_new
+                    (id, student_id, question_id, answer, is_correct, submitted_at)
+                SELECT id, student_id, question_id, answer, is_correct, submitted_at
+                FROM responses
+            """)
+            connection.execute("DROP TABLE responses")
+            connection.execute("""
+                ALTER TABLE responses_new RENAME TO responses
+            """)
+
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS unique_response_per_test_question
+            ON responses(student_id, question_id, COALESCE(test_id, 0))
+        """)
+
+        # Preserve the existing roster by placing legacy global students in a
+        # single class. Their QR tokens remain unchanged and continue to scan.
+        has_classes = connection.execute(
+            "SELECT 1 FROM classes LIMIT 1"
+        ).fetchone()
+        has_unassigned_students = connection.execute("""
+            SELECT 1 FROM students WHERE class_id IS NULL LIMIT 1
+        """).fetchone()
+        if not has_classes and has_unassigned_students:
+            cursor = connection.execute("""
+                INSERT INTO classes (class_name, section, academic_year)
+                VALUES ('Legacy Class', 'General', 'Existing')
+            """)
+            legacy_class_id = cursor.lastrowid
+            connection.execute("""
+                UPDATE students
+                SET class_id = ?, student_code = student_token
+                WHERE class_id IS NULL
+            """, (legacy_class_id,))
+        else:
+            connection.execute("""
+                UPDATE students
+                SET student_code = student_token
+                WHERE class_id IS NOT NULL AND student_code IS NULL
+            """)
+
+
+# --------------------------------------------------
+# STUDENT FUNCTIONS
+# --------------------------------------------------
+
+def add_student(
+    student_name,
+    student_token=None,
+    class_id=None,
+    student_code=None
+):
+    """
+    Add a student to the database.
+
+    If no token is provided, generate a unique QR token.
+    Returns the new student's database ID.
+    """
+
+    if not isinstance(student_name, str):
+        raise ValueError("Student name is required.")
+    student_name = student_name.strip()
+
+    if not student_name:
+        raise ValueError("Student name cannot be empty.")
+
+    if student_token is None:
+        student_token = secrets.token_urlsafe(16)
+    if class_id is not None and (
+        not isinstance(student_code, str) or not student_code.strip()
+    ):
+        raise ValueError("Student code is required for a class student.")
+
+    with get_connection() as connection:
+        qr_token = _new_qr_token(connection)
+        cursor = connection.execute("""
+            INSERT INTO students (
+                student_name, student_token, qr_token, class_id, student_code
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            student_name,
+            student_token,
+            qr_token,
+            class_id,
+            student_code.strip() if student_code else None
+        ))
+
+        return cursor.lastrowid
+
+
+def get_students(class_id=None):
+    """Return all registered students, optionally scoped to a class."""
+
+    with get_connection() as connection:
+        if class_id is None:
+            rows = connection.execute("""
+                SELECT id, student_name, student_token, qr_token, student_code,
+                       class_id, created_at
+                FROM students
+                ORDER BY student_name
+            """).fetchall()
+        else:
+            rows = connection.execute("""
+                SELECT id, student_name, student_token, qr_token, student_code,
+                       class_id, created_at
+                FROM students
+                WHERE class_id = ?
+                ORDER BY student_name
+            """, (class_id,)).fetchall()
+
+        return [dict(row) for row in rows]
+
+
+def get_student_by_token(student_token):
+    """Find a student using the token stored inside their QR code."""
+
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT id, student_name, student_token, qr_token, student_code, class_id
+            FROM students
+            WHERE student_token = ? OR qr_token = ?
+        """, (student_token, student_token)).fetchone()
+
+        return dict(row) if row else None
+
+
+def get_student_by_id(student_id):
+    """Find a student using the stable database ID printed in new QR cards."""
+    if isinstance(student_id, bool):
+        return None
+    try:
+        student_id = int(student_id)
+    except (TypeError, ValueError):
+        return None
+    if student_id <= 0:
+        return None
+
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT id, student_name, student_token, qr_token, student_code, class_id
+            FROM students
+            WHERE id = ?
+        """, (student_id,)).fetchone()
+
+        return dict(row) if row else None
+
+
+# --------------------------------------------------
+# QUESTION FUNCTIONS
+# --------------------------------------------------
+
+def add_question(
+    question_text,
+    option_a,
+    option_b,
+    option_c,
+    option_d,
+    correct_answer
+):
+    """
+    Add a new MCQ question.
+    New questions are inactive by default.
+    Returns the new question ID.
+    """
+
+    question_text = question_text.strip()
+    correct_answer = correct_answer.strip().upper()
+
+    if not question_text:
+        raise ValueError("Question text cannot be empty.")
+
+    if correct_answer not in ("A", "B", "C", "D"):
+        raise ValueError("Correct answer must be A, B, C, or D.")
+
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            INSERT INTO questions (
+                question_text,
+                option_a,
+                option_b,
+                option_c,
+                option_d,
+                correct_answer
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            question_text,
+            option_a,
+            option_b,
+            option_c,
+            option_d,
+            correct_answer
+        ))
+
+        return cursor.lastrowid
+
+
+def get_questions():
+    """Return all questions."""
+
+    with get_connection() as connection:
+        rows = connection.execute("""
+            SELECT q.*,
+                   COUNT(tq.test_id) AS test_count
+            FROM questions q
+            LEFT JOIN test_questions tq ON tq.question_id = q.id
+            GROUP BY q.id
+            ORDER BY q.id DESC
+        """).fetchall()
+
+        return [dict(row) for row in rows]
+
+
+def get_question_by_id(question_id):
+    """Return one question using its ID."""
+
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT *
+            FROM questions
+            WHERE id = ?
+        """, (question_id,)).fetchone()
+
+        return dict(row) if row else None
+
+
+def update_question(question_id, question_text, option_a, option_b, option_c,
+                    option_d, correct_answer):
+    values = (question_text, option_a, option_b, option_c, option_d)
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError("Question text and all four options are required.")
+    if not isinstance(correct_answer, str) or correct_answer.strip().upper() not in (
+        "A", "B", "C", "D"
+    ):
+        raise ValueError("Correct answer must be A, B, C, or D.")
+    with get_connection() as connection:
+        has_responses = connection.execute("""
+            SELECT 1 FROM responses WHERE question_id = ? LIMIT 1
+        """, (question_id,)).fetchone()
+        if has_responses:
+            raise ValueError("A question with saved responses cannot be edited.")
+        locked = connection.execute("""
+            SELECT 1
+            FROM test_questions tq JOIN tests t ON t.id = tq.test_id
+            WHERE tq.question_id = ? AND t.status != 'draft'
+            LIMIT 1
+        """, (question_id,)).fetchone()
+        if locked:
+            raise ValueError("A question in a started test cannot be edited.")
+        cursor = connection.execute("""
+            UPDATE questions
+            SET question_text = ?, option_a = ?, option_b = ?,
+                option_c = ?, option_d = ?, correct_answer = ?
+            WHERE id = ?
+        """, (
+            *(value.strip() for value in values),
+            correct_answer.strip().upper(),
+            question_id
+        ))
+        return cursor.rowcount == 1
+
+
+def delete_question(question_id):
+    with get_connection() as connection:
+        has_responses = connection.execute("""
+            SELECT 1 FROM responses WHERE question_id = ? LIMIT 1
+        """, (question_id,)).fetchone()
+        if has_responses:
+            raise ValueError("A question with saved responses cannot be deleted.")
+        referenced = connection.execute("""
+            SELECT 1 FROM test_questions
+            WHERE question_id = ? LIMIT 1
+        """, (question_id,)).fetchone()
+        if referenced:
+            raise ValueError("Remove this question from its test before deleting it.")
+        cursor = connection.execute("""
+            DELETE FROM questions WHERE id = ?
+        """, (question_id,))
+        return cursor.rowcount == 1
+
+
+def activate_question(question_id):
+    """
+    Activate the selected question and deactivate all others.
+    Returns True if the question exists and was activated.
+    """
+
+    with get_connection() as connection:
+
+        question = connection.execute("""
+            SELECT id
+            FROM questions
+            WHERE id = ?
+        """, (question_id,)).fetchone()
+
+        if question is None:
+            return False
+
+        # Deactivate the current active question first.
+        connection.execute("""
+            UPDATE questions
+            SET is_active = 0
+            WHERE is_active = 1
+        """)
+
+        # Activate the selected question.
+        connection.execute("""
+            UPDATE questions
+            SET is_active = 1
+            WHERE id = ?
+        """, (question_id,))
+
+        return True
+
+
+def get_active_question():
+    """Return the currently active question, if any."""
+
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT *
+            FROM questions
+            WHERE is_active = 1
+            LIMIT 1
+        """).fetchone()
+
+        return dict(row) if row else None
+
+
+# --------------------------------------------------
+# RESPONSE FUNCTIONS
+# --------------------------------------------------
+
+def get_student_response(student_id, question_id, test_id=None):
+    """Check whether a student has already answered a question."""
+
+    with get_connection() as connection:
+        if test_id is None:
+            row = connection.execute("""
+                SELECT *
+                FROM responses
+                WHERE student_id = ? AND question_id = ? AND test_id IS NULL
+            """, (student_id, question_id)).fetchone()
+        else:
+            row = connection.execute("""
+                SELECT *
+                FROM responses
+                WHERE student_id = ? AND question_id = ? AND test_id = ?
+            """, (student_id, question_id, test_id)).fetchone()
+
+        return dict(row) if row else None
+
+
+def save_response(student_id, question_id, answer, test_id=None):
+    """
+    Save a student's answer.
+
+    Returns:
+        True  -> response saved successfully
+        False -> student already answered this question
+
+    Correctness is calculated using the question's answer key.
+    """
+
+    answer = answer.strip().upper()
+
+    if answer not in ("A", "B", "C", "D"):
+        raise ValueError("Answer must be A, B, C, or D.")
+
+    with get_connection() as connection:
+
+        question = connection.execute("""
+            SELECT correct_answer
+            FROM questions
+            WHERE id = ?
+        """, (question_id,)).fetchone()
+
+        if question is None:
+            raise ValueError("Question does not exist.")
+
+        is_correct = int(answer == question["correct_answer"])
+
+        cursor = connection.execute("""
+            INSERT OR IGNORE INTO responses (
+                student_id,
+                question_id,
+                test_id,
+                answer,
+                is_correct
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            student_id,
+            question_id,
+            test_id,
+            answer,
+            is_correct
+        ))
+
+        # INSERT OR IGNORE returns rowcount 0 for duplicates.
+        return cursor.rowcount == 1
+
+
+# --------------------------------------------------
+# RESULT FUNCTIONS
+# --------------------------------------------------
+
+def get_question_results(question_id):
+    """Return all responses submitted for a question."""
+
+    with get_connection() as connection:
+        rows = connection.execute("""
+            SELECT
+                students.id AS student_id,
+                students.student_name,
+                responses.answer,
+                responses.is_correct,
+                responses.submitted_at
+            FROM responses
+            JOIN students
+                ON students.id = responses.student_id
+            WHERE responses.question_id = ?
+            ORDER BY students.student_name
+        """, (question_id,)).fetchall()
+
+        return [dict(row) for row in rows]
+
+
+def get_active_question_results():
+    """
+    Return response counts for the active question.
+
+    Includes:
+        total students
+        submitted responses
+        correct responses
+        incorrect responses
+    """
+
+    active_question = get_active_question()
+
+    if active_question is None:
+        return None
+
+    question_id = active_question["id"]
+
+    with get_connection() as connection:
+
+        total_students = connection.execute("""
+            SELECT COUNT(*) AS total
+            FROM students
+        """).fetchone()["total"]
+
+        result = connection.execute("""
+            SELECT
+                COUNT(*) AS submitted,
+                SUM(is_correct = 1) AS correct,
+                SUM(is_correct = 0) AS incorrect
+            FROM responses
+            WHERE question_id = ?
+        """, (question_id,)).fetchone()
+
+        return {
+            "question": active_question,
+            "total_students": total_students,
+            "submitted": result["submitted"] or 0,
+            "correct": result["correct"] or 0,
+            "incorrect": result["incorrect"] or 0
+        }
+
+
+# --------------------------------------------------
+# CLASS MANAGEMENT
+# --------------------------------------------------
+
+def create_class(class_name, section, academic_year):
+    values = (class_name, section, academic_year)
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError("Class name, section, and academic year are required.")
+
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            INSERT INTO classes (class_name, section, academic_year)
+            VALUES (?, ?, ?)
+        """, tuple(value.strip() for value in values))
+        return cursor.lastrowid
+
+
+def get_classes(include_archived=False):
+    with get_connection() as connection:
+        query = """
+            SELECT c.*,
+                   COUNT(DISTINCT s.id) AS student_count,
+                   COUNT(DISTINCT t.id) AS test_count
+            FROM classes c
+            LEFT JOIN students s ON s.class_id = c.id
+            LEFT JOIN tests t ON t.class_id = c.id
+        """
+        if not include_archived:
+            query += " WHERE c.is_archived = 0"
+        query += " GROUP BY c.id ORDER BY c.created_at DESC, c.id DESC"
+        return [dict(row) for row in connection.execute(query).fetchall()]
+
+
+def get_class(class_id):
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT * FROM classes WHERE id = ?
+        """, (class_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def update_class(class_id, class_name, section, academic_year):
+    values = (class_name, section, academic_year)
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError("Class name, section, and academic year are required.")
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE classes
+            SET class_name = ?, section = ?, academic_year = ?
+            WHERE id = ?
+        """, tuple(value.strip() for value in values) + (class_id,))
+        return cursor.rowcount == 1
+
+
+def set_class_archived(class_id, archived):
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE classes SET is_archived = ? WHERE id = ?
+        """, (int(bool(archived)), class_id))
+        return cursor.rowcount == 1
+
+
+def delete_class(class_id):
+    with get_connection() as connection:
+        class_row = connection.execute("""
+            SELECT is_archived FROM classes WHERE id = ?
+        """, (class_id,)).fetchone()
+        if class_row is None:
+            return False
+        if not class_row["is_archived"]:
+            raise ValueError("Archive this class before permanently deleting it.")
+
+        has_tests = connection.execute("""
+            SELECT 1 FROM tests WHERE class_id = ? LIMIT 1
+        """, (class_id,)).fetchone()
+        if has_tests:
+            raise ValueError(
+                "This class has tests and reports and cannot be permanently deleted."
+            )
+        connection.execute("""
+            UPDATE students
+            SET class_id = NULL, student_code = NULL
+            WHERE class_id = ?
+        """, (class_id,))
+        cursor = connection.execute("""
+            DELETE FROM classes WHERE id = ?
+        """, (class_id,))
+        return cursor.rowcount == 1
+
+
+def update_student(student_id, class_id, student_name, student_code):
+    if not isinstance(student_name, str) or not student_name.strip():
+        raise ValueError("Student name is required.")
+    if not isinstance(student_code, str) or not student_code.strip():
+        raise ValueError("Student code is required.")
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE students
+            SET student_name = ?, student_code = ?
+            WHERE id = ? AND class_id = ?
+        """, (
+            student_name.strip(),
+            student_code.strip(),
+            student_id,
+            class_id
+        ))
+        return cursor.rowcount == 1
+
+
+def remove_student_from_class(student_id, class_id):
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE students
+            SET class_id = NULL, student_code = NULL
+            WHERE id = ? AND class_id = ?
+        """, (student_id, class_id))
+        return cursor.rowcount == 1
+
+
+def import_students(class_id, students):
+    if not isinstance(students, list) or not students:
+        raise ValueError("A non-empty student list is required.")
+    with get_connection() as connection:
+        class_row = connection.execute("""
+            SELECT id FROM classes WHERE id = ? AND is_archived = 0
+        """, (class_id,)).fetchone()
+        if class_row is None:
+            raise ValueError("Class not found or archived.")
+
+        codes = {}
+        normalized = []
+        for item in students:
+            if not isinstance(item, dict):
+                raise ValueError("Each student row must be an object.")
+            code = item.get("student_code", item.get("student_token"))
+            name = item.get("student_name")
+            if not isinstance(code, str) or not code.strip():
+                raise ValueError("Every imported student requires a student code.")
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError("Every imported student requires a student name.")
+            code = code.strip()
+            name = name.strip()
+            code_key = code.casefold()
+            if code_key in codes:
+                raise ValueError(f"Duplicate student code in import: {code}")
+            codes[code_key] = code
+            normalized.append((code, name))
+
+        existing_codes = {
+            row["student_code"].casefold()
+            for row in connection.execute("""
+                SELECT student_code FROM students WHERE class_id = ?
+            """, (class_id,)).fetchall()
+        }
+        duplicate = set(codes).intersection(existing_codes)
+        if duplicate:
+            raise ValueError(
+                "Student code already exists in this class: " +
+                ", ".join(codes[code] for code in sorted(duplicate))
+            )
+
+        for code, name in normalized:
+            connection.execute("""
+                INSERT INTO students (student_name, student_token, qr_token, class_id, student_code)
+                VALUES (?, ?, ?, ?, ?)
+            """, (name, secrets.token_urlsafe(16), _new_qr_token(connection), class_id, code))
+        return len(normalized)
+
+
+# --------------------------------------------------
+# TEST WORKFLOW AND REPORT DATA
+# --------------------------------------------------
+
+def create_test(class_id, test_name, question_ids):
+    if not isinstance(test_name, str) or not test_name.strip():
+        raise ValueError("Test name is required.")
+    if not isinstance(question_ids, list) or not question_ids:
+        raise ValueError("Select at least one question.")
+    if len(set(question_ids)) != len(question_ids):
+        raise ValueError("A question cannot be selected more than once.")
+
+    with get_connection() as connection:
+        class_row = connection.execute("""
+            SELECT id FROM classes WHERE id = ? AND is_archived = 0
+        """, (class_id,)).fetchone()
+        if class_row is None:
+            raise ValueError("Class not found or archived.")
+        question_count = connection.execute(
+            "SELECT COUNT(*) FROM questions WHERE id IN (" +
+            ",".join("?" for _ in question_ids) + ")",
+            tuple(question_ids)
+        ).fetchone()[0]
+        if question_count != len(question_ids):
+            raise ValueError("One or more selected questions do not exist.")
+        cursor = connection.execute("""
+            INSERT INTO tests (class_id, test_name)
+            VALUES (?, ?)
+        """, (class_id, test_name.strip()))
+        test_id = cursor.lastrowid
+        connection.executemany("""
+            INSERT INTO test_questions (test_id, question_id, position)
+            VALUES (?, ?, ?)
+        """, [
+            (test_id, question_id, position)
+            for position, question_id in enumerate(question_ids, start=1)
+        ])
+        return test_id
+
+
+def get_tests(class_id=None):
+    with get_connection() as connection:
+        query = """
+            SELECT t.*, c.class_name, c.section, c.academic_year,
+                   COUNT(tq.question_id) AS question_count
+            FROM tests t
+            JOIN classes c ON c.id = t.class_id
+            LEFT JOIN test_questions tq ON tq.test_id = t.id
+        """
+        params = ()
+        if class_id is not None:
+            query += " WHERE t.class_id = ?"
+            params = (class_id,)
+        query += " GROUP BY t.id ORDER BY t.created_at DESC, t.id DESC"
+        return [dict(row) for row in connection.execute(query, params).fetchall()]
+
+
+def _delete_test_in_transaction(connection, test_id):
+    test = connection.execute("""
+        SELECT t.id, t.class_id, t.status, c.is_archived
+        FROM tests t
+        JOIN classes c ON c.id = t.class_id
+        WHERE t.id = ?
+    """, (test_id,)).fetchone()
+    if test is None:
+        return None
+    if not test["is_archived"]:
+        raise ValueError("Tests can only be deleted from an archived class.")
+
+    exclusive_questions = connection.execute("""
+        SELECT tq.question_id
+        FROM test_questions tq
+        WHERE tq.test_id = ?
+          AND NOT EXISTS (
+              SELECT 1
+              FROM test_questions other
+              WHERE other.question_id = tq.question_id
+                AND other.test_id != tq.test_id
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM responses r
+              WHERE r.question_id = tq.question_id
+                AND (r.test_id IS NULL OR r.test_id != tq.test_id)
+          )
+    """, (test_id,)).fetchall()
+
+    if test["status"] == "in_progress":
+        connection.execute("""
+            UPDATE questions SET is_active = 0
+            WHERE id IN (
+                SELECT question_id FROM test_questions WHERE test_id = ?
+            )
+        """, (test_id,))
+
+    connection.execute("DELETE FROM tests WHERE id = ?", (test_id,))
+    connection.executemany("""
+        DELETE FROM questions WHERE id = ?
+    """, [(row["question_id"],) for row in exclusive_questions])
+    return {
+        "id": test["id"],
+        "class_id": test["class_id"],
+        "status": test["status"]
+    }
+
+
+def delete_test(test_id):
+    with get_connection() as connection:
+        return _delete_test_in_transaction(connection, test_id)
+
+
+def delete_tests_for_class(class_id):
+    with get_connection() as connection:
+        classroom = connection.execute("""
+            SELECT is_archived FROM classes WHERE id = ?
+        """, (class_id,)).fetchone()
+        if classroom is None:
+            return None
+        if not classroom["is_archived"]:
+            raise ValueError("Tests can only be deleted from an archived class.")
+
+        test_ids = [
+            row["id"] for row in connection.execute("""
+                SELECT id FROM tests WHERE class_id = ? ORDER BY id
+            """, (class_id,)).fetchall()
+        ]
+        deleted_tests = []
+        for test_id in test_ids:
+            deleted = _delete_test_in_transaction(connection, test_id)
+            if deleted is not None:
+                deleted_tests.append(deleted)
+        return deleted_tests
+
+
+def get_test(test_id):
+    with get_connection() as connection:
+        test = connection.execute("""
+            SELECT t.*, c.class_name, c.section, c.academic_year
+            FROM tests t JOIN classes c ON c.id = t.class_id
+            WHERE t.id = ?
+        """, (test_id,)).fetchone()
+        if test is None:
+            return None
+        result = dict(test)
+        result["questions"] = [
+            dict(row) for row in connection.execute("""
+                SELECT q.*, tq.position
+                FROM test_questions tq
+                JOIN questions q ON q.id = tq.question_id
+                WHERE tq.test_id = ?
+                ORDER BY tq.position
+            """, (test_id,)).fetchall()
+        ]
+        return result
+
+
+def get_active_test():
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT t.*, c.class_name, c.section, c.academic_year
+            FROM tests t JOIN classes c ON c.id = t.class_id
+            WHERE t.status = 'in_progress'
+            LIMIT 1
+        """).fetchone()
+        if row is None:
+            return None
+        test = dict(row)
+        question = connection.execute("""
+            SELECT q.*
+            FROM test_questions tq JOIN questions q ON q.id = tq.question_id
+            WHERE tq.test_id = ? AND tq.position = ?
+        """, (test["id"], test["current_position"])).fetchone()
+        test["question"] = dict(question) if question else None
+        return test
+
+
+def is_test_student(test_id, student_id):
+    with get_connection() as connection:
+        return connection.execute("""
+            SELECT 1 FROM test_students
+            WHERE test_id = ? AND student_id = ?
+        """, (test_id, student_id)).fetchone() is not None
+
+
+def start_test(test_id):
+    with get_connection() as connection:
+        test = connection.execute("""
+            SELECT * FROM tests WHERE id = ?
+        """, (test_id,)).fetchone()
+        if test is None:
+            raise ValueError("Test not found.")
+        if test["status"] != "draft":
+            raise ValueError("Only a draft test can be started.")
+        if connection.execute("""
+            SELECT 1 FROM tests WHERE status = 'in_progress' LIMIT 1
+        """).fetchone():
+            raise ValueError("Another test is already in progress.")
+        roster = connection.execute("""
+            SELECT id, student_code, student_name
+            FROM students WHERE class_id = ?
+            ORDER BY student_name, id
+        """, (test["class_id"],)).fetchall()
+        if not roster:
+            raise ValueError("Add at least one student before starting the test.")
+        connection.executemany("""
+            INSERT INTO test_students
+                (test_id, student_id, student_code, student_name)
+            VALUES (?, ?, ?, ?)
+        """, [
+            (test_id, student["id"], student["student_code"], student["student_name"])
+            for student in roster
+        ])
+        question = connection.execute("""
+            SELECT question_id FROM test_questions
+            WHERE test_id = ? ORDER BY position LIMIT 1
+        """, (test_id,)).fetchone()
+        if question is None:
+            raise ValueError("The test has no assigned questions.")
+        connection.execute("""
+            UPDATE questions SET is_active = 0 WHERE is_active = 1
+        """)
+        connection.execute("""
+            UPDATE questions SET is_active = 1 WHERE id = ?
+        """, (question["question_id"],))
+        connection.execute("""
+            UPDATE tests
+            SET status = 'in_progress', current_position = 1,
+                started_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        """, (test_id,))
+    return get_test(test_id)
+
+
+def advance_test(test_id):
+    with get_connection() as connection:
+        test = connection.execute("""
+            SELECT status, current_position FROM tests WHERE id = ?
+        """, (test_id,)).fetchone()
+        if test is None:
+            raise ValueError("Test not found.")
+        if test["status"] != "in_progress":
+            raise ValueError("Test is not in progress.")
+        next_question = connection.execute("""
+            SELECT question_id, position FROM test_questions
+            WHERE test_id = ? AND position > ?
+            ORDER BY position LIMIT 1
+        """, (test_id, test["current_position"])).fetchone()
+        if next_question is None:
+            raise ValueError("This is the final question. Finish the test.")
+        connection.execute("""
+            UPDATE questions SET is_active = 0 WHERE is_active = 1
+        """)
+        connection.execute("""
+            UPDATE questions SET is_active = 1 WHERE id = ?
+        """, (next_question["question_id"],))
+        connection.execute("""
+            UPDATE tests SET current_position = ? WHERE id = ?
+        """, (next_question["position"], test_id))
+    return get_active_test()
+
+
+def finish_test(test_id):
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE tests
+            SET status = 'completed', completed_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'in_progress'
+        """, (test_id,))
+        if cursor.rowcount != 1:
+            raise ValueError("Test is not in progress.")
+        connection.execute("""
+            UPDATE questions SET is_active = 0 WHERE is_active = 1
+        """)
+    return get_test(test_id)
+
+
+def get_test_report(test_id):
+    test = get_test(test_id)
+    if test is None:
+        raise ValueError("Test not found.")
+    with get_connection() as connection:
+        roster = connection.execute("""
+            SELECT student_id, student_code, student_name
+            FROM test_students WHERE test_id = ?
+            ORDER BY student_name, student_id
+        """, (test_id,)).fetchall()
+        responses = connection.execute("""
+            SELECT student_id, question_id, answer, is_correct
+            FROM responses WHERE test_id = ?
+        """, (test_id,)).fetchall()
+
+    response_lookup = {
+        (row["student_id"], row["question_id"]): dict(row)
+        for row in responses
+    }
+    students = []
+    total_correct = 0
+    total_wrong = 0
+    total_unanswered = 0
+    for student in roster:
+        answers = []
+        correct = 0
+        wrong = 0
+        unanswered = 0
+        for question in test["questions"]:
+            response = response_lookup.get(
+                (student["student_id"], question["id"])
+            )
+            if response is None:
+                answers.append({
+                    "answer": None,
+                    "is_correct": None,
+                    "status": "unanswered"
+                })
+                unanswered += 1
+            else:
+                is_correct = bool(response["is_correct"])
+                answers.append({
+                    "answer": response["answer"],
+                    "is_correct": is_correct,
+                    "status": "correct" if is_correct else "wrong"
+                })
+                if is_correct:
+                    correct += 1
+                else:
+                    wrong += 1
+        total_correct += correct
+        total_wrong += wrong
+        total_unanswered += unanswered
+        students.append({
+            "student_id": student["student_id"],
+            "student_code": student["student_code"],
+            "student_name": student["student_name"],
+            "answers": answers,
+            "correct": correct,
+            "wrong": wrong,
+            "unanswered": unanswered,
+            "score": f"{correct}/{len(test['questions'])}"
+        })
+
+    total_possible = len(students) * len(test["questions"])
+    average_score = (
+        round(total_correct / len(students), 2) if students else 0
+    )
+    highest_score = max((student["correct"] for student in students), default=0)
+    test["students"] = students
+    test["summary"] = {
+        "total_students": len(students),
+        "average_score": average_score,
+        "highest_score": highest_score,
+        "class_accuracy": (
+            round(total_correct / total_possible * 100, 2)
+            if total_possible else 0
+        ),
+        "total_correct": total_correct,
+        "total_wrong": total_wrong,
+        "total_unanswered": total_unanswered
+    }
+    return test
+
+
+# --------------------------------------------------
+# INITIALIZE DATABASE
+# --------------------------------------------------
+
+if __name__ == "__main__":
+    init_db()
+    print("RotQR database initialized successfully.")

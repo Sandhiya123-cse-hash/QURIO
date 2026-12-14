@@ -1,0 +1,194 @@
+
+{% extends "base.html" %}
+
+{% block title %}Teacher Accounts | PLICKERS 2.0{% endblock %}
+{% block page_label %}Teacher accounts{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <p class="eyebrow">ACCOUNT MANAGEMENT</p>
+    <h1>Teacher accounts</h1>
+    <p>Create teacher accounts and send password setup invitations.</p>
+</section>
+
+{% with messages=get_flashed_messages(with_categories=true) %}
+    {% for category,message in messages %}
+        <div class="message {{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<section class="panel">
+    <h2>Create teacher account</h2>
+
+    <form method="POST" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label>
+            Teacher full name
+            <input name="full_name" required>
+        </label>
+
+        <label>
+            Username
+            <input name="username" required>
+        </label>
+
+        <label>
+            Teacher email address
+            <input name="email" type="email" required>
+        </label>
+
+        <button type="submit">Create Teacher & Send Invitation</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Assign classes and manage accounts</h2>
+
+    {% for teacher in teachers %}
+        <article class="teacher-row"
+                 style="border-top:1px solid #e5e7eb;padding:18px 0">
+
+            <h3>
+                {{ teacher.full_name }}
+                <small>({{ teacher.username }})</small>
+            </h3>
+
+            <p>Email: {{ teacher.email or 'Not provided' }}</p>
+            <p>Status: {{ 'Active' if teacher.is_active else 'Inactive' }}</p>
+
+            <form class="assign-form" data-teacher="{{ teacher.id }}">
+
+                <div class="content-grid">
+                    {% for classroom in classes %}
+                        <label>
+                            <input
+                                type="checkbox"
+                                value="{{ classroom.id }}"
+                                {% if classroom.id in assignments[teacher.id] %}checked{% endif %}
+                            >
+                            {{ classroom.class_name }} -
+                            {{ classroom.section }}
+                            ({{ classroom.academic_year }})
+                        </label>
+                    {% endfor %}
+                </div>
+
+                <button type="submit">Save class assignments</button>
+            </form>
+
+            <div class="form-actions">
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    onclick="toggleTeacher(
+                        {{ teacher.id }},
+                        {{ 'false' if teacher.is_active else 'true' }}
+                    )"
+                >
+                    {{ 'Deactivate' if teacher.is_active else 'Activate' }}
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    onclick="resendInvitation({{ teacher.id }})"
+                >
+                    Resend Invitation
+                </button>
+            </div>
+        </article>
+    {% else %}
+        <p>No teacher accounts yet.</p>
+    {% endfor %}
+</section>
+
+<script>
+const csrfToken = {{ csrf_token | tojson }};
+
+async function apiRequest(url, method, data) {
+    return fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: data ? JSON.stringify(data) : undefined
+    });
+}
+
+document.querySelectorAll('.assign-form').forEach(form => {
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const ids = [
+            ...form.querySelectorAll('input:checked')
+        ].map(input => Number(input.value));
+
+        try {
+            const response = await apiRequest(
+                `/api/admin/teachers/${form.dataset.teacher}/assign`,
+                'POST',
+                {class_ids: ids}
+            );
+
+            const result = await response.json();
+
+            alert(
+                result.success
+                    ? 'Class assignments saved.'
+                    : (result.error || 'Unable to save assignments.')
+            );
+        } catch (error) {
+            alert('Unable to contact the server.');
+        }
+    });
+});
+
+async function toggleTeacher(id, active) {
+    try {
+        const response = await apiRequest(
+            `/api/admin/teachers/${id}/account`,
+            'PATCH',
+            {is_active: active}
+        );
+
+        const result = await response.json();
+
+        if (result.success) {
+            location.reload();
+        } else {
+            alert(result.error || 'Unable to update account.');
+        }
+    } catch (error) {
+        alert('Unable to contact the server.');
+    }
+}
+
+async function resendInvitation(id) {
+    if (!confirm('Send a new password setup invitation to this teacher?')) {
+        return;
+    }
+
+    try {
+        const response = await apiRequest(
+            `/api/admin/teachers/${id}/invite`,
+            'POST',
+            {}
+        );
+
+        const result = await response.json();
+
+        alert(
+            result.success
+                ? 'Invitation email sent successfully.'
+                : (result.error || 'Unable to send invitation.')
+        );
+    } catch (error) {
+        alert('Unable to contact the server.');
+    }
+}
+</script>
+
+{% endblock %}

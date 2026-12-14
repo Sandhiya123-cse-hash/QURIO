@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | PLICKERS-2.0{% endblock %}
+{% block page_label %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-heading heading-row">
+    <div>
+        <p class="eyebrow">OVERVIEW</p>
+        <h1>Your classroom at a glance</h1>
+        <p>Only your assigned classes, their students and your class assessments are shown here.</p>
+    </div>
+    <a class="button-link" href="{{ url_for('tests_page') }}">Create a test <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="metric-grid" aria-label="Classroom totals">
+    <article class="metric-card"><span class="metric-icon blue">▦</span><div><p>Active classes</p><strong id="dashClasses">—</strong></div></article>
+    <article class="metric-card"><span class="metric-icon green">♙</span><div><p>Students</p><strong id="dashStudents">—</strong></div></article>
+    <article class="metric-card"><span class="metric-icon amber">☷</span><div><p>Questions</p><strong id="dashQuestions">—</strong></div></article>
+    <article class="metric-card"><span class="metric-icon violet">✓</span><div><p>Tests completed</p><strong id="dashTests">—</strong></div></article>
+</section>
+
+<section class="content-grid dashboard-grid">
+    <article class="panel">
+        <div class="panel-heading">
+            <div><p class="eyebrow">ASSESSMENTS</p><h2>Recent tests</h2></div>
+            <a class="text-link" href="{{ url_for('reports_page') }}">View reports <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Test</th><th>Class</th><th>Status</th><th>Score snapshot</th></tr></thead>
+                <tbody id="recentTests"><tr><td colspan="4">Loading recent tests…</td></tr></tbody>
+            </table>
+        </div>
+    </article>
+    <article class="panel quick-panel">
+        <p class="eyebrow">GET STARTED</p>
+        <h2>Classroom workflow</h2>
+        <a class="quick-link" href="{{ url_for('classes_page') }}"><span class="quick-number">01</span><span><strong>Set up a class</strong><small>Manage sections and student rosters</small></span><span>→</span></a>
+        <a class="quick-link" href="{{ url_for('questions') }}"><span class="quick-number">02</span><span><strong>Build your question bank</strong><small>Create or import multiple-choice questions</small></span><span>→</span></a>
+        <a class="quick-link" href="{{ url_for('tests_page') }}"><span class="quick-number">03</span><span><strong>Run an assessment</strong><small>Assign questions and control progression</small></span><span>→</span></a>
+        <a class="quick-link" href="{{ url_for('scanner_page') }}"><span class="quick-number">04</span><span><strong>Open the scanner</strong><small>Capture answers using existing student cards</small></span><span>→</span></a>
+    </article>
+</section>
+
+<section class="panel live-panel">
+    <div class="panel-heading">
+        <div><p class="eyebrow">LIVE SESSION</p><h2 id="liveHeading">No test is in progress</h2></div>
+        <a class="button-link secondary-link" href="{{ url_for('tests_page') }}">Manage tests</a>
+    </div>
+    <div id="liveQuestion" class="live-question">Start a test to display its current question and response progress here.</div>
+    <div class="live-stats">
+        <div><span>Class roster</span><strong id="liveStudents">0</strong></div>
+        <div><span>Responses received</span><strong id="liveResponses">0</strong></div>
+        <div><span>Correct</span><strong id="liveCorrect">0</strong></div>
+        <div><span>Not yet answered</span><strong id="liveUnanswered">0</strong></div>
+    </div>
+</section>
+<div id="dashboardMessage" class="message" role="status"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='dashboard_home.js') }}" defer></script>
+{% endblock %}

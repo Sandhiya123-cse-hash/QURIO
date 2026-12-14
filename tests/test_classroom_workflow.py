@@ -1,0 +1,729 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import cv2
+import app as app_module
+import database
+import qr_generator
+from services import report_service, response_processor
+
+
+class ClassroomWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary_directory.name)
+        self.output = self.root / "output"
+        self.output.mkdir()
+        self.patches = [
+            patch("database.DATABASE_PATH", self.root / "test.db"),
+            patch("app.OUTPUT_DIR", self.output),
+            patch("services.report_service.OUTPUT_DIR", self.output),
+            patch("qr_generator.OUTPUT_DIR", self.output),
+            patch("qr_generator.QR_DIR", self.output / "qr_codes"),
+            patch("qr_generator.CARD_DIR", self.output / "cards"),
+            patch("qr_generator.MANIFEST_PATH", self.output / "qr_manifest.json"),
+            patch("qr_generator.PDF_PATH", self.output / "student_qr_cards.pdf")
+        ]
+        for patcher in self.patches:
+            patcher.start()
+        database.init_db()
+        self.original_scanner = app_module.scanner
+        self.original_camera = app_module.camera
+        self.original_active_question = app_module.active_question_id
+        self.original_scanning = app_module.scanning
+        app_module.scanner = None
+        app_module.camera = None
+        app_module.active_question_id = None
+        app_module.scanning = False
+        app_module.app.config.update(TESTING=True)
+        self.client = app_module.app.test_client()
+
+    def tearDown(self):
+        app_module.scanner = self.original_scanner
+        app_module.camera = self.original_camera
+        app_module.active_question_id = self.original_active_question
+        app_module.scanning = self.original_scanning
+        for patcher in reversed(self.patches):
+            patcher.stop()
+        self.temporary_directory.cleanup()
+
+    def create_class(self):
+        response = self.client.post("/api/classes", json={
+            "class_name": "Class 10",
+            "section": "A",
+            "academic_year": "2026-27"
+        })
+        self.assertEqual(response.status_code, 201)
+        return response.json["class"]["id"]
+
+    def add_student(self, class_id, code, name):
+        response = self.client.post(
+            f"/api/classes/{class_id}/students",
+            json={"student_code": code, "student_name": name}
+        )
+        self.assertEqual(response.status_code, 201)
+        return response.json["student"]
+
+    def add_question(self, text, answer):
+        response = self.client.post("/api/questions", json={
+            "question_text": text,
+            "option_a": "One",
+            "option_b": "Two",
+            "option_c": "Three",
+            "option_d": "Four",
+            "correct_answer": answer
+        })
+        self.assertEqual(response.status_code, 201)
+        return response.json["question"]["id"]
+
+    def create_test(self, class_id, title, question_ids):
+        response = self.client.post("/api/tests", json={
+            "class_id": class_id,
+            "test_name": title,
+            "question_ids": question_ids
+        })
+        self.assertEqual(response.status_code, 201)
+        return response.json["test"]["id"]
+
+    def test_class_roster_manual_import_search_and_duplicate_validation(self):
+        class_id = self.create_class()
+        self.add_student(class_id, "STU001", "Ada Lovelace")
+        duplicate = self.client.post(
+            f"/api/classes/{class_id}/students",
+            json={"student_code": "stu001", "student_name": "Duplicate"}
+        )
+        self.assertEqual(duplicate.status_code, 409)
+
+        imported = self.client.post(
+            f"/api/classes/{class_id}/students/import",
+            json={"students": [
+                {"student_code": "STU002", "student_name": "Grace Hopper"},
+                {"student_code": "STU003", "student_name": "Katherine Johnson"}
+            ]}
+        )
+        self.assertEqual(imported.status_code, 201)
+        self.assertEqual(imported.json["imported"], 2)
+
+        invalid_import = self.client.post(
+            f"/api/classes/{class_id}/students/import",
+            json={"students": [
+                {"student_code": "STU004", "student_name": "First"},
+                {"student_code": "stu004", "student_name": "Duplicate"}
+            ]}
+        )
+        self.assertEqual(invalid_import.status_code, 400)
+        self.assertEqual(len(database.get_students(class_id)), 3)
+
+        search = self.client.get(
+            f"/api/classes/{class_id}/students?search=grace"
+        )
+        self.assertEqual([row["student_code"] for row in search.json], ["STU002"])
+
+    def test_class_archive_restore_and_safe_delete(self):
+        class_id = self.create_class()
+        active_delete = self.client.delete(f"/api/classes/{class_id}")
+        self.assertEqual(active_delete.status_code, 409)
+
+        archived = self.client.post(
+            f"/api/classes/{class_id}/archive",
+            json={"archived": True}
+        )
+        self.assertEqual(archived.status_code, 200)
+        self.assertEqual(self.client.get("/api/classes").json, [])
+        archived_class = self.client.get(
+            "/api/classes?include_archived=1"
+        ).json[0]
+        self.assertTrue(archived_class["is_archived"])
+
+        restored = self.client.post(
+            f"/api/classes/{class_id}/archive",
+            json={"archived": False}
+        )
+        self.assertEqual(restored.status_code, 200)
+        self.assertEqual(
+            self.client.delete(f"/api/classes/{class_id}").status_code,
+            409
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/classes/{class_id}/archive",
+                json={"archived": True}
+            ).status_code,
+            200
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/classes/{class_id}").status_code,
+            200
+        )
+
+    def test_archived_class_with_tests_cannot_be_permanently_deleted(self):
+        class_id = self.create_class()
+        question_id = self.add_question("Question?", "A")
+        test_id = self.create_test(class_id, "Preserved test", [question_id])
+        self.assertEqual(
+            self.client.post(
+                f"/api/classes/{class_id}/archive",
+                json={"archived": True}
+            ).status_code,
+            200
+        )
+
+        deleted = self.client.delete(f"/api/classes/{class_id}")
+
+        self.assertEqual(deleted.status_code, 409)
+        self.assertTrue(database.get_class(class_id)["is_archived"])
+        self.assertEqual(
+            self.client.get(f"/api/tests?class_id={class_id}").json[0]["id"],
+            test_id
+        )
+
+    def test_archived_class_tests_can_be_deleted_without_affecting_other_class(self):
+        first_class_id = self.create_class()
+        second_class = self.client.post("/api/classes", json={
+            "class_name": "Class 9",
+            "section": "B",
+            "academic_year": "2026-27"
+        }).json["class"]
+        second_class_id = second_class["id"]
+        first_student = self.add_student(first_class_id, "STU001", "Ada")
+        second_student = self.add_student(second_class_id, "STU002", "Grace")
+
+        exclusive_question_id = self.add_question("First-only?", "A")
+        shared_question_id = self.add_question("Shared?", "B")
+        remaining_question_id = self.add_question("Second-only?", "C")
+        other_class_question_id = self.add_question("Other class?", "D")
+
+        first_test_id = self.create_test(
+            first_class_id,
+            "First test",
+            [exclusive_question_id, shared_question_id]
+        )
+        remaining_test_id = self.create_test(
+            first_class_id,
+            "Remaining test",
+            [shared_question_id, remaining_question_id]
+        )
+        other_test_id = self.create_test(
+            second_class_id,
+            "Other class test",
+            [shared_question_id, other_class_question_id]
+        )
+
+        for test_id, student, answer in (
+            (first_test_id, first_student, "A"),
+            (other_test_id, second_student, "B"),
+            (remaining_test_id, first_student, "B")
+        ):
+            started = self.client.post(f"/api/tests/{test_id}/start")
+            self.assertEqual(started.status_code, 200)
+            self.assertEqual(
+                response_processor.process_response(
+                    student["student_token"],
+                    answer
+                )["status"],
+                "recorded"
+            )
+            self.assertEqual(
+                self.client.post(f"/api/tests/{test_id}/finish").status_code,
+                200
+            )
+
+        for class_id in (first_class_id, second_class_id):
+            cards = self.client.get(f"/classes/{class_id}/cards.pdf")
+            self.assertEqual(cards.status_code, 200)
+            cards.close()
+
+        report_paths = {}
+        for test_id in (first_test_id, remaining_test_id, other_test_id):
+            report_paths[test_id] = (
+                report_service.generate_pdf_report(test_id),
+                report_service.generate_excel_report(test_id)
+            )
+            self.assertTrue(all(path.is_file() for path in report_paths[test_id]))
+
+        active_delete = self.client.delete(f"/api/tests/{first_test_id}")
+        self.assertEqual(active_delete.status_code, 409)
+        active_bulk_delete = self.client.delete(
+            f"/api/tests?class_id={first_class_id}"
+        )
+        self.assertEqual(active_bulk_delete.status_code, 409)
+        self.assertEqual(len(database.get_tests(first_class_id)), 2)
+
+        self.assertEqual(
+            self.client.post(
+                f"/api/classes/{first_class_id}/archive",
+                json={"archived": True}
+            ).status_code,
+            200
+        )
+        archived_tests = self.client.get(
+            f"/api/tests?class_id={first_class_id}"
+        )
+        self.assertEqual(len(archived_tests.json), 2)
+
+        deleted_one = self.client.delete(f"/api/tests/{first_test_id}")
+        self.assertEqual(deleted_one.status_code, 200)
+        self.assertIsNone(database.get_test(first_test_id))
+        self.assertIsNone(database.get_question_by_id(exclusive_question_id))
+        self.assertIsNotNone(database.get_question_by_id(shared_question_id))
+        self.assertIsNotNone(database.get_test(remaining_test_id))
+        self.assertIsNotNone(database.get_test(other_test_id))
+        self.assertFalse(any(path.exists() for path in report_paths[first_test_id]))
+        self.assertTrue(all(path.is_file() for path in report_paths[remaining_test_id]))
+        self.assertTrue(all(path.is_file() for path in report_paths[other_test_id]))
+        with database.get_connection() as connection:
+            self.assertEqual(connection.execute(
+                "SELECT COUNT(*) FROM responses WHERE test_id = ?",
+                (first_test_id,)
+            ).fetchone()[0], 0)
+            self.assertEqual(connection.execute(
+                "SELECT COUNT(*) FROM test_students WHERE test_id = ?",
+                (first_test_id,)
+            ).fetchone()[0], 0)
+            self.assertEqual(connection.execute(
+                "SELECT COUNT(*) FROM responses WHERE test_id = ?",
+                (other_test_id,)
+            ).fetchone()[0], 1)
+
+        deleted_remaining = self.client.delete(
+            f"/api/tests?class_id={first_class_id}"
+        )
+        self.assertEqual(deleted_remaining.status_code, 200)
+        self.assertEqual(deleted_remaining.json["deleted_count"], 1)
+        self.assertIsNone(database.get_test(remaining_test_id))
+        self.assertIsNone(
+            database.get_question_by_id(remaining_question_id)
+        )
+        self.assertIsNotNone(database.get_question_by_id(shared_question_id))
+        self.assertIsNotNone(database.get_test(other_test_id))
+        self.assertFalse(any(
+            path.exists() for path in report_paths[remaining_test_id]
+        ))
+        self.assertTrue(all(
+            path.is_file() for path in report_paths[other_test_id]
+        ))
+
+        first_pdf = (
+            self.output / "cards" /
+            f"class_{first_class_id}_student_qr_cards.pdf"
+        )
+        second_pdf = (
+            self.output / "cards" /
+            f"class_{second_class_id}_student_qr_cards.pdf"
+        )
+        first_qr = (
+            self.output / "qr_codes" /
+            f"student_{first_student['id']:04d}.png"
+        )
+        second_qr = (
+            self.output / "qr_codes" /
+            f"student_{second_student['id']:04d}.png"
+        )
+        manifest_path = self.output / "qr_manifest.json"
+        self.assertTrue(first_pdf.is_file())
+        self.assertTrue(second_pdf.is_file())
+        self.assertTrue(first_qr.is_file())
+        self.assertTrue(second_qr.is_file())
+
+        deleted_class = self.client.delete(f"/api/classes/{first_class_id}")
+        self.assertEqual(deleted_class.status_code, 200)
+        self.assertIsNone(database.get_class(first_class_id))
+        self.assertFalse(first_pdf.exists())
+        self.assertFalse(first_qr.exists())
+        self.assertTrue(second_pdf.is_file())
+        self.assertTrue(second_qr.is_file())
+        self.assertTrue(all(
+            path.is_file() for path in report_paths[other_test_id]
+        ))
+        remaining_manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8")
+        )
+        self.assertNotIn(first_student["student_token"], remaining_manifest)
+        self.assertIn(second_student["student_token"], remaining_manifest)
+
+        retained_student = database.get_student_by_id(first_student["id"])
+        self.assertEqual(
+            retained_student["student_token"],
+            first_student["student_token"]
+        )
+        self.assertIsNone(retained_student["class_id"])
+        self.assertIsNotNone(database.get_student_by_id(second_student["id"]))
+        payload, _, _ = cv2.QRCodeDetector().detectAndDecode(
+            cv2.imread(str(second_qr))
+        )
+        self.assertEqual(payload, f"S{second_student['id']:03d}")
+        self.assertEqual(
+            self.client.get(
+                f"/api/tests/{other_test_id}/results"
+            ).status_code,
+            200
+        )
+
+        database.init_db()
+        restarted_client = app_module.app.test_client()
+        self.assertIsNone(database.get_class(first_class_id))
+        self.assertIsNotNone(database.get_class(second_class_id))
+        self.assertEqual(
+            restarted_client.get(
+                f"/api/tests?class_id={second_class_id}"
+            ).json[0]["id"],
+            other_test_id
+        )
+        self.assertTrue(second_qr.is_file())
+
+    def test_class_delete_cleans_only_its_generated_files(self):
+        first_class_id = self.create_class()
+        second_class_response = self.client.post("/api/classes", json={
+            "class_name": "Class 9",
+            "section": "B",
+            "academic_year": "2026-27"
+        })
+        self.assertEqual(second_class_response.status_code, 201)
+        second_class_id = second_class_response.json["class"]["id"]
+        first_student = self.add_student(first_class_id, "STU001", "Ada")
+        second_student = self.add_student(second_class_id, "STU002", "Grace")
+
+        for class_id in (first_class_id, second_class_id):
+            response = self.client.get(f"/classes/{class_id}/cards.pdf")
+            self.assertEqual(response.status_code, 200)
+            response.close()
+        custom_size_response = self.client.get(
+            f"/classes/{first_class_id}/cards.pdf?size_cm=12"
+        )
+        self.assertEqual(custom_size_response.status_code, 200)
+        custom_size_response.close()
+
+        first_pdf = (
+            self.output / "cards" /
+            f"class_{first_class_id}_student_qr_cards.pdf"
+        )
+        first_custom_pdf = (
+            self.output / "cards" /
+            f"class_{first_class_id}_student_qr_cards_12cm.pdf"
+        )
+        second_pdf = (
+            self.output / "cards" /
+            f"class_{second_class_id}_student_qr_cards.pdf"
+        )
+        first_card = (
+            self.output / "cards" /
+            f"student_{first_student['id']:04d}.png"
+        )
+        second_card = (
+            self.output / "cards" /
+            f"student_{second_student['id']:04d}.png"
+        )
+        first_qr = (
+            self.output / "qr_codes" /
+            f"student_{first_student['id']:04d}.png"
+        )
+        second_qr = (
+            self.output / "qr_codes" /
+            f"student_{second_student['id']:04d}.png"
+        )
+        for path in (
+            first_pdf, first_custom_pdf, second_pdf,
+            first_card, second_card, first_qr, second_qr
+        ):
+            self.assertTrue(path.is_file())
+
+        first_card_variant = (
+            self.output / "cards" /
+            f"student_{first_student['id']:04d}_legacy.png"
+        )
+        first_qr_variant = (
+            self.output / "qr_codes" /
+            f"student_{first_student['id']:04d}_legacy.png"
+        )
+        first_qr_backup = (
+            self.output / "qr_codes" /
+            f"student_{first_student['id']:04d}_legacy.png.bak"
+        )
+        first_card_variant.write_bytes(b"legacy card")
+        first_qr_variant.write_bytes(b"legacy QR")
+        first_qr_backup.write_bytes(b"legacy QR backup")
+        first_class_backup = (
+            self.output / "cards" /
+            f"class_{first_class_id}_backup.pdf"
+        )
+        first_class_backup.write_bytes(b"class backup")
+        first_card_class_dir = (
+            self.output / "cards" / f"class_{first_class_id}"
+        )
+        first_qr_class_dir = (
+            self.output / "qr_codes" / f"class_{first_class_id}"
+        )
+        first_output_class_dir = self.output / f"class_{first_class_id}"
+        for directory in (
+            first_card_class_dir,
+            first_qr_class_dir,
+            first_output_class_dir
+        ):
+            directory.mkdir()
+            (directory / "legacy.png").write_bytes(b"legacy output")
+
+        second_qr_class_dir = (
+            self.output / "qr_codes" / f"class_{second_class_id}"
+        )
+        second_qr_class_dir.mkdir()
+        second_class_qr = second_qr_class_dir / "student.png"
+        second_class_qr.write_bytes(b"second class QR")
+        first_output_backup = (
+            self.output / f"class_{first_class_id}_backup.tmp"
+        )
+        first_output_backup.write_bytes(b"class backup")
+
+        manifest_path = self.output / "qr_manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest[first_student["student_token"]]["class_id"] = first_class_id
+        manifest[second_student["student_token"]]["class_id"] = second_class_id
+        manifest["shared-student-reference"] = {
+            "student_id": first_student["id"],
+            "class_id": second_class_id
+        }
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+        report_path = self.output / "reports" / "keep.pdf"
+        report_path.parent.mkdir(parents=True)
+        report_path.write_bytes(b"unrelated report")
+
+        active_delete = self.client.delete(f"/api/classes/{first_class_id}")
+        self.assertEqual(active_delete.status_code, 409)
+        self.assertTrue(first_pdf.is_file())
+
+        archived = self.client.post(
+            f"/api/classes/{first_class_id}/archive",
+            json={"archived": True}
+        )
+        self.assertEqual(archived.status_code, 200)
+        archived_classes = self.client.get(
+            "/api/classes?include_archived=1"
+        ).json
+        self.assertTrue(next(
+            item for item in archived_classes
+            if item["id"] == first_class_id
+        )["is_archived"])
+
+        restored = self.client.post(
+            f"/api/classes/{first_class_id}/archive",
+            json={"archived": False}
+        )
+        self.assertEqual(restored.status_code, 200)
+        self.assertTrue(first_pdf.is_file())
+        payload, _, _ = cv2.QRCodeDetector().detectAndDecode(
+            cv2.imread(str(first_qr))
+        )
+        self.assertEqual(payload, f"S{first_student['id']:03d}")
+        rearchived = self.client.post(
+            f"/api/classes/{first_class_id}/archive",
+            json={"archived": True}
+        )
+        self.assertEqual(rearchived.status_code, 200)
+
+        deleted = self.client.delete(f"/api/classes/{first_class_id}")
+
+        self.assertEqual(deleted.status_code, 200)
+        self.assertIsNone(database.get_class(first_class_id))
+        self.assertIsNotNone(database.get_class(second_class_id))
+        for path in (
+            first_pdf,
+            first_custom_pdf,
+            first_card,
+            first_qr,
+            first_card_variant,
+            first_qr_variant,
+            first_qr_backup,
+            first_class_backup,
+            first_card_class_dir,
+            first_qr_class_dir,
+            first_output_class_dir,
+            first_output_backup
+        ):
+            self.assertFalse(path.exists())
+        for path in (
+            second_pdf,
+            second_card,
+            second_qr,
+            report_path
+        ):
+            self.assertTrue(path.is_file())
+        self.assertTrue(second_qr_class_dir.is_dir())
+        self.assertTrue(second_class_qr.is_file())
+        remaining_manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8")
+        )
+        self.assertNotIn(first_student["student_token"], remaining_manifest)
+        self.assertIn(second_student["student_token"], remaining_manifest)
+        self.assertIn("shared-student-reference", remaining_manifest)
+
+        retained_student = database.get_student_by_id(first_student["id"])
+        self.assertIsNotNone(retained_student)
+        self.assertIsNone(retained_student["class_id"])
+        payload, _, _ = cv2.QRCodeDetector().detectAndDecode(
+            cv2.imread(str(second_qr))
+        )
+        self.assertEqual(payload, f"S{second_student['id']:03d}")
+        second_class_cards = self.client.get(
+            f"/classes/{second_class_id}/cards.pdf"
+        )
+        self.assertEqual(second_class_cards.status_code, 200)
+        second_class_cards.close()
+
+    def test_class_cleanup_preserves_shared_student_files(self):
+        qr_generator.QRGenerator()
+        exclusive_student_id = 50
+        shared_student_id = 51
+        class_pdf = (
+            self.output / "cards" /
+            "class_4_student_qr_cards_12cm.pdf"
+        )
+        class_pdf.write_bytes(b"class PDF")
+
+        for student_id in (exclusive_student_id, shared_student_id):
+            (self.output / "cards" / f"student_{student_id:04d}.png").write_bytes(
+                b"card"
+            )
+            (self.output / "qr_codes" / f"student_{student_id:04d}.png").write_bytes(
+                b"QR"
+            )
+
+        cleanup_plan = qr_generator.QRGenerator.get_class_cleanup_plan(
+            4,
+            [exclusive_student_id, shared_student_id],
+            [shared_student_id]
+        )
+        qr_generator.QRGenerator.cleanup_class_generated_files(
+            4,
+            cleanup_plan
+        )
+
+        self.assertFalse(class_pdf.exists())
+        self.assertFalse(
+            (self.output / "cards" / "student_0050.png").exists()
+        )
+        self.assertFalse(
+            (self.output / "qr_codes" / "student_0050.png").exists()
+        )
+        self.assertTrue(
+            (self.output / "cards" / "student_0051.png").is_file()
+        )
+        self.assertTrue(
+            (self.output / "qr_codes" / "student_0051.png").is_file()
+        )
+
+    def test_teacher_controlled_test_scoring_and_repeat_question(self):
+        class_id = self.create_class()
+        first = self.add_student(class_id, "STU001", "Ada")
+        second = self.add_student(class_id, "STU002", "Grace")
+        other_class = self.client.post("/api/classes", json={
+            "class_name": "Class 9",
+            "section": "B",
+            "academic_year": "2026-27"
+        }).json["class"]["id"]
+        outsider = self.add_student(other_class, "STU099", "Outside student")
+        q1 = self.add_question("Question one?", "A")
+        q2 = self.add_question("Question two?", "B")
+        test_id = self.create_test(class_id, "Unit test", [q1, q2])
+        details = self.client.get(f"/api/tests/{test_id}")
+        self.assertEqual(
+            [question["id"] for question in details.json["test"]["questions"]],
+            [q1, q2]
+        )
+
+        started = self.client.post(f"/api/tests/{test_id}/start")
+        self.assertEqual(started.status_code, 200)
+        self.assertEqual(
+            response_processor.process_response(outsider["student_token"], "A")["status"],
+            "wrong_class"
+        )
+        self.assertEqual(
+            self.client.get("/api/active-question").json["question"]["id"],
+            q1
+        )
+        self.assertEqual(
+            response_processor.process_response(first["student_token"], "A")["status"],
+            "recorded"
+        )
+        self.assertEqual(
+            response_processor.process_response(first["student_token"], "A")["status"],
+            "duplicate"
+        )
+        self.assertEqual(
+            response_processor.process_response(second["student_token"], "D")["status"],
+            "recorded"
+        )
+
+        advanced = self.client.post(f"/api/tests/{test_id}/next")
+        self.assertEqual(advanced.status_code, 200)
+        self.assertEqual(advanced.json["test"]["question"]["id"], q2)
+        self.assertEqual(
+            response_processor.process_response(first["student_token"], "B")["status"],
+            "recorded"
+        )
+        self.assertEqual(
+            self.client.post(f"/api/tests/{test_id}/next").status_code,
+            409
+        )
+
+        finished = self.client.post(f"/api/tests/{test_id}/finish")
+        self.assertEqual(finished.status_code, 200)
+        report = finished.json["report"]
+        self.assertEqual(report["summary"]["total_students"], 2)
+        self.assertEqual(report["summary"]["total_correct"], 2)
+        self.assertEqual(report["summary"]["total_wrong"], 1)
+        self.assertEqual(report["summary"]["total_unanswered"], 1)
+        self.assertEqual(report["summary"]["class_accuracy"], 50.0)
+        self.assertEqual(report["students"][0]["score"], "2/2")
+
+        repeat_test = self.create_test(class_id, "Repeat", [q1])
+        self.assertEqual(self.client.post(f"/api/tests/{repeat_test}/start").status_code, 200)
+        self.assertEqual(
+            response_processor.process_response(first["student_token"], "A")["status"],
+            "recorded"
+        )
+
+    def test_class_qr_pdf_is_class_scoped_and_report_exports_download(self):
+        class_id = self.create_class()
+        student = self.add_student(class_id, "STU001", "Ada Lovelace")
+        cards = self.client.get(f"/classes/{class_id}/cards.pdf")
+        self.assertEqual(cards.status_code, 200)
+        self.assertTrue(cards.data.startswith(b"%PDF"))
+        cards.close()
+        qr_path = self.output / "qr_codes" / f"student_{student['id']:04d}.png"
+        qr_image = cv2.imread(str(qr_path))
+        payload, _, _ = cv2.QRCodeDetector().detectAndDecode(qr_image)
+        self.assertEqual(payload, f"S{student['id']:03d}")
+        original_mtime = qr_path.stat().st_mtime_ns
+        again = self.client.get(f"/classes/{class_id}/cards.pdf")
+        self.assertEqual(again.status_code, 200)
+        again.close()
+        self.assertEqual(qr_path.stat().st_mtime_ns, original_mtime)
+
+        question_id = self.add_question("Capital?", "A")
+        test_id = self.create_test(class_id, "Export test", [question_id])
+        self.assertEqual(self.client.post(f"/api/tests/{test_id}/start").status_code, 200)
+        response_processor.process_response(
+            f"S{student['id']:03d}",
+            "A",
+            identifier_type="student_id"
+        )
+        self.assertEqual(self.client.post(f"/api/tests/{test_id}/finish").status_code, 200)
+
+        pdf = self.client.get(f"/reports/{test_id}.pdf")
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf.mimetype, "application/pdf")
+        self.assertTrue(pdf.data.startswith(b"%PDF"))
+        pdf.close()
+
+        excel = self.client.get(f"/reports/{test_id}.xlsx")
+        self.assertEqual(excel.status_code, 200)
+        self.assertIn("spreadsheetml", excel.mimetype)
+        self.assertTrue(excel.data.startswith(b"PK"))
+        excel.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

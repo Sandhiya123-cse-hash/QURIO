@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Tests | PLICKERS-2.0{% endblock %}
+{% block page_label %}Tests{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">ASSESSMENT WORKFLOW</p>
+    <h1>Tests</h1>
+    <p>Assign a question set to one class, then progress through each question when you are ready.</p>
+</section>
+
+<section class="content-grid test-layout">
+    <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">BUILD AN ASSESSMENT</p><h2>Create a test</h2></div></div>
+        <form id="testForm" class="stack-form">
+            <label>Class and section<select id="testClass" required><option value="">Choose a class</option></select></label>
+            <label>Test name<input id="testName" type="text" placeholder="e.g. Unit 3 review" required></label>
+            <div class="panel-heading"><h3>Choose questions</h3><span id="questionSelectionCount" class="text-muted">0 selected</span></div>
+            <div id="questionBank" class="question-selection"><p class="text-muted">Loading questions…</p></div>
+            <button type="submit">Save test</button>
+        </form>
+        <div id="testMessage" class="message" role="status"></div>
+    </article>
+    <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">SAVED ASSESSMENTS</p><h2>Tests</h2></div></div>
+        <div class="table-wrapper"><table>
+            <thead><tr><th>Test</th><th>Class</th><th>Questions</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="testTable"><tr><td colspan="5">Loading tests…</td></tr></tbody>
+        </table></div>
+    </article>
+</section>
+
+<section class="panel workflow-panel" id="activeTestPanel" hidden>
+    <div class="panel-heading">
+        <div><p class="eyebrow">TEACHER-CONTROLLED SESSION</p><h2 id="activeTestTitle">Test in progress</h2><p id="activeTestClass" class="text-muted"></p></div>
+        <span id="questionProgress" class="progress-pill">Question 0 of 0</span>
+    </div>
+    <div class="current-question-card">
+        <span class="eyebrow">CURRENT QUESTION</span>
+        <h3 id="currentQuestion">Loading current question…</h3>
+        <div id="currentOptions" class="current-options"></div>
+    </div>
+    <div class="response-overview">
+        <div><span>Roster</span><strong id="testRosterCount">0</strong></div>
+        <div><span>Responses</span><strong id="testResponseCount">0</strong></div>
+        <div><span>Correct</span><strong id="testCorrectCount">0</strong></div>
+        <div><span>Unanswered</span><strong id="testUnansweredCount">0</strong></div>
+    </div>
+    <div class="table-wrapper"><table>
+        <thead><tr><th>Student code</th><th>Student</th><th>Answer</th><th>Result</th></tr></thead>
+        <tbody id="questionResponseTable"><tr><td colspan="4">Waiting for responses.</td></tr></tbody>
+    </table></div>
+    <div class="form-actions workflow-actions">
+        <a class="button-link secondary-link" href="{{ url_for('scanner_page') }}">Open scanner</a>
+        <button id="nextQuestion" type="button" class="btn-secondary">Review complete — Next question</button>
+        <button id="finishTest" type="button" class="btn-success">Finish test</button>
+    </div>
+    <div id="workflowMessage" class="message" role="status"></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='test_workflow.js') }}" defer></script>
+{% endblock %}

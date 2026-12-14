@@ -1,0 +1,116 @@
+
+{% extends "base.html" %}
+
+{% block title %}Question Intelligence | PLICKERS-2.0{% endblock %}
+{% block page_label %}Question Intelligence{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <p class="eyebrow">AI-POWERED QUESTION ANALYSIS</p>
+    <h1>Question Intelligence</h1>
+    <p>Understand question difficulty, student mistakes and learning trends.</p>
+</section>
+
+<div id="intelligenceMessage" class="message" role="status">
+    Loading question analytics...
+</div>
+
+<section class="report-metrics">
+    <div>
+        <span>Total questions</span>
+        <strong id="totalQuestions">0</strong>
+    </div>
+    <div>
+        <span>Total responses</span>
+        <strong id="totalResponses">0</strong>
+    </div>
+    <div>
+        <span>Average accuracy</span>
+        <strong id="averageAccuracy">0%</strong>
+    </div>
+    <div>
+        <span>Questions needing attention</span>
+        <strong id="attentionCount">0</strong>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">QUESTION PERFORMANCE</p>
+            <h2>Question analysis</h2>
+        </div>
+        <button type="button" id="refreshIntelligence" class="button-link">
+            Refresh analysis
+        </button>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="wide-results-table">
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Responses</th>
+                    <th>Correct</th>
+                    <th>Incorrect</th>
+                    <th>Accuracy</th>
+                    <th>Difficulty</th>
+                    <th>Common wrong answer</th>
+                </tr>
+            </thead>
+            <tbody id="intelligenceRows">
+                <tr>
+                    <td colspan="7">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">ANSWER DISTRIBUTION</p>
+            <h2>Student answer patterns</h2>
+        </div>
+    </div>
+
+    <div id="answerDistribution">
+        <p class="text-muted">Answer distribution will appear here.</p>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">LEARNING PERFORMANCE</p>
+            <h2>Correct vs incorrect answers</h2>
+        </div>
+    </div>
+
+    <div id="accuracyAnalysis">
+        <p class="text-muted">Accuracy analysis will appear here.</p>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">SMART TEACHER ASSISTANT</p>
+            <h2>Improvement suggestions</h2>
+        </div>
+    </div>
+
+    <div id="intelligenceSuggestions">
+        <p class="text-muted">Suggestions will appear here.</p>
+    </div>
+</section>
+
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='question_intelligence.js') }}" defer></script>
+{% endblock %}

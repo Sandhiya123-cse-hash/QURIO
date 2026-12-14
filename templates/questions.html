@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Questions | PLICKERS-2.0{% endblock %}
+{% block page_label %}Question bank{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">QUESTION BANK</p>
+    <h1>Questions</h1>
+    <p>Create, organize, and reuse multiple-choice questions across class assessments.</p>
+</section>
+<section class="content-grid question-layout">
+    <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">QUESTION EDITOR</p><h2 id="questionFormTitle">Create a question</h2></div></div>
+        <form id="manualQuestionForm" class="stack-form">
+            <input id="questionId" type="hidden">
+            <label>Question text<textarea id="questionTitle" placeholder="Enter your question" required></textarea></label>
+            <div class="options-grid">
+                <label>Option A<input type="text" id="optionA" required></label>
+                <label>Option B<input type="text" id="optionB" required></label>
+                <label>Option C<input type="text" id="optionC" required></label>
+                <label>Option D<input type="text" id="optionD" required></label>
+            </div>
+            <label>Correct answer<select id="correctAnswer" required><option value="">Select correct option</option><option value="A">Option A</option><option value="B">Option B</option><option value="C">Option C</option><option value="D">Option D</option></select></label>
+            <div class="form-actions"><button type="submit" id="saveQuestion">Save question</button><button type="button" class="btn-secondary" id="cancelQuestionEdit" hidden>Cancel edit</button></div>
+            <div id="manualMessage" class="message" role="status"></div>
+        </form>
+    </article>
+    <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">BULK IMPORT</p><h2>Import questions</h2></div></div>
+        <div class="import-info"><p>Upload CSV or XLSX with the columns:</p><code>Question, Option A, Option B, Option C, Option D, Correct Answer</code></div>
+        <label class="file-picker">Choose a CSV or Excel file<input type="file" id="questionFile" accept=".csv,.xlsx"></label>
+        <div class="form-actions">
+            <button type="button" id="questionTemplate" class="btn-secondary">Download template</button>
+            <button type="button" id="previewButton" class="btn-secondary">Preview questions</button>
+            <button type="button" id="importButton" class="btn-success" disabled>Confirm import</button>
+        </div>
+        <div id="importMessage" class="message" role="status"></div>
+        <div class="preview-section">
+            <h3>Import preview <span id="previewCount" class="text-muted">0 questions</span></h3>
+            <div class="table-wrapper"><table><thead><tr><th>Question</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Correct</th></tr></thead><tbody id="previewQuestionTable"><tr><td colspan="6">Choose a file to preview.</td></tr></tbody></table></div>
+        </div>
+    </article>
+</section>
+<section class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">REUSABLE LIBRARY</p><h2>Question bank</h2></div><span id="questionCount" class="count-pill">0 questions</span></div>
+    <div class="table-wrapper"><table><thead><tr><th>Question</th><th>Options</th><th>Correct answer</th><th>Usage</th><th>Actions</th></tr></thead><tbody id="questionBankTable"><tr><td colspan="5">Loading questions…</td></tr></tbody></table></div>
+</section>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("manualQuestionForm");
+    const message = document.getElementById("manualMessage");
+    const fields = ["questionTitle", "optionA", "optionB", "optionC", "optionD", "correctAnswer"];
+    const cancel = document.getElementById("cancelQuestionEdit");
+    function clearEdit() {
+        form.reset();
+        document.getElementById("questionId").value = "";
+        document.getElementById("questionFormTitle").textContent = "Create a question";
+        document.getElementById("saveQuestion").textContent = "Save question";
+        cancel.hidden = true;
+    }
+    window.beginQuestionEdit = function (question) {
+        document.getElementById("questionId").value = question.id;
+        fields.forEach((id, index) => {
+            document.getElementById(id).value = [
+                question.question_text, question.option_a, question.option_b,
+                question.option_c, question.option_d, question.correct_answer
+            ][index];
+        });
+        document.getElementById("questionFormTitle").textContent = "Edit question";
+        document.getElementById("saveQuestion").textContent = "Save changes";
+        cancel.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    cancel.addEventListener("click", clearEdit);
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const question = {
+            question_text: document.getElementById("questionTitle").value.trim(),
+            option_a: document.getElementById("optionA").value.trim(),
+            option_b: document.getElementById("optionB").value.trim(),
+            option_c: document.getElementById("optionC").value.trim(),
+            option_d: document.getElementById("optionD").value.trim(),
+            correct_answer: document.getElementById("correctAnswer").value
+        };
+        const questionId = document.getElementById("questionId").value;
+        try {
+            const response = await fetch(questionId ? `/api/questions/${questionId}` : "/api/questions", {
+                method: questionId ? "PATCH" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(question)
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Unable to save question.");
+            message.textContent = questionId ? "Question updated." : "Question saved.";
+            message.className = "message success";
+            clearEdit();
+            if (window.refreshQuestionBank) await window.refreshQuestionBank();
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "message error";
+        }
+    });
+});
+</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='question_bank.js') }}" defer></script>
+<script src="{{ url_for('static', filename='question_import.js') }}" defer></script>
+{% endblock %}
