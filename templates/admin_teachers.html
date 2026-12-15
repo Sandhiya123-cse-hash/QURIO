@@ -1,28 +1,193 @@
-
 {% extends "base.html" %}
 
-{% block title %}Teacher Accounts | PLICKERS 2.0{% endblock %}
+{% block title %}Teacher Accounts | QURIO{% endblock %}
 {% block page_label %}Teacher accounts{% endblock %}
 
 {% block content %}
 
+<style>
+/* Teacher account cards */
+.teacher-row {
+    border-top: 1px solid #eaddea;
+    padding: 22px 0;
+}
+
+.teacher-row h3 {
+    color: #563568;
+    margin-bottom: 10px;
+}
+
+.teacher-row p {
+    margin: 7px 0;
+    color: #51445a;
+}
+
+/* Class selection area */
+.class-selection {
+    position: relative;
+    margin-top: 15px;
+    max-width: 420px;
+}
+
+.select-class-btn {
+    background: #563568;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 20px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.select-class-btn:hover {
+    background: #704583;
+}
+
+/* Dropdown */
+.class-dropdown {
+    display: none;
+    margin-top: 10px;
+    padding: 15px;
+    background: #fff;
+    border: 1px solid #e5d5e8;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(50, 20, 60, 0.10);
+    max-height: 230px;
+    overflow-y: auto;
+}
+
+.class-dropdown.show {
+    display: block;
+}
+
+.class-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 5px;
+    border-bottom: 1px solid #f1eaf2;
+    cursor: pointer;
+}
+
+.class-option:last-child {
+    border-bottom: none;
+}
+
+.class-option input {
+    accent-color: #563568;
+}
+
+/* Selected class display */
+.selected-heading {
+    font-size: 13px;
+    font-weight: 600;
+    color: #563568;
+    margin-top: 17px;
+    margin-bottom: 8px;
+}
+
+.selected-classes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.selected-class-tag {
+    display: inline-block;
+    background: #f1e5f4;
+    color: #563568;
+    border-radius: 20px;
+    padding: 7px 13px;
+    font-size: 13px;
+}
+
+.no-selection {
+    color: #888;
+    font-size: 13px;
+}
+
+/* Buttons */
+.assign-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.assign-save-btn {
+    background: #c64d96;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 19px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.assign-save-btn:hover {
+    background: #ad3e82;
+}
+
+.invitation-btn {
+    background: #edf4f0;
+    color: #263f35;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 18px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.invitation-btn:hover {
+    background: #dcebe2;
+}
+
+@media (max-width: 600px) {
+    .class-selection {
+        max-width: 100%;
+    }
+
+    .class-dropdown {
+        width: 100%;
+    }
+}
+</style>
+
+
 <section class="page-heading">
+
     <p class="eyebrow">ACCOUNT MANAGEMENT</p>
+
     <h1>Teacher accounts</h1>
+
     <p>Create teacher accounts and send password setup invitations.</p>
+
 </section>
+
 
 {% with messages=get_flashed_messages(with_categories=true) %}
     {% for category,message in messages %}
-        <div class="message {{ category }}">{{ message }}</div>
+        <div class="message {{ category }}">
+            {{ message }}
+        </div>
     {% endfor %}
 {% endwith %}
 
+
+<!-- CREATE TEACHER ACCOUNT -->
+
 <section class="panel">
+
     <h2>Create teacher account</h2>
 
     <form method="POST" class="stack-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token }}"
+        >
 
         <label>
             Teacher full name
@@ -39,156 +204,356 @@
             <input name="email" type="email" required>
         </label>
 
-        <button type="submit">Create Teacher & Send Invitation</button>
+        <button type="submit">
+            Create Teacher & Send Invitation
+        </button>
+
     </form>
+
 </section>
 
+
+<!-- TEACHER ACCOUNTS AND CLASS ASSIGNMENT -->
+
 <section class="panel">
+
     <h2>Assign classes and manage accounts</h2>
 
     {% for teacher in teachers %}
-        <article class="teacher-row"
-                 style="border-top:1px solid #e5e7eb;padding:18px 0">
+
+        <article class="teacher-row" data-teacher="{{ teacher.id }}">
 
             <h3>
                 {{ teacher.full_name }}
                 <small>({{ teacher.username }})</small>
             </h3>
 
-            <p>Email: {{ teacher.email or 'Not provided' }}</p>
-            <p>Status: {{ 'Active' if teacher.is_active else 'Inactive' }}</p>
+            <p>
+                Email: {{ teacher.email or 'Not provided' }}
+            </p>
 
-            <form class="assign-form" data-teacher="{{ teacher.id }}">
+            <p>
+                Status:
+                <strong>
+                    {{ 'Active' if teacher.is_active else 'Inactive' }}
+                </strong>
+            </p>
 
-                <div class="content-grid">
+
+            <!-- INDIVIDUAL CLASS SELECTION -->
+
+            <div class="class-selection">
+
+                <button
+                    type="button"
+                    class="select-class-btn"
+                    onclick="toggleClassDropdown(this)"
+                >
+                    Select Classes ▼
+                </button>
+
+
+                <!-- DROPDOWN -->
+
+                <div class="class-dropdown">
+
                     {% for classroom in classes %}
-                        <label>
+
+                        <label class="class-option">
+
                             <input
                                 type="checkbox"
+                                class="class-checkbox"
                                 value="{{ classroom.id }}"
-                                {% if classroom.id in assignments[teacher.id] %}checked{% endif %}
+                                data-label="{{ classroom.class_name }} - {{ classroom.section }} ({{ classroom.academic_year }})"
+                                {% if classroom.id in assignments[teacher.id] %}
+                                    checked
+                                {% endif %}
                             >
+
+                            <span>
+                                {{ classroom.class_name }} -
+                                {{ classroom.section }}
+                                ({{ classroom.academic_year }})
+                            </span>
+
+                        </label>
+
+                    {% else %}
+
+                        <p>No available classes.</p>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <!-- SELECTED CLASSES FOR THIS TEACHER ONLY -->
+
+            <p class="selected-heading">
+                Selected Classes:
+            </p>
+
+            <div class="selected-classes">
+
+                {% for classroom in classes %}
+
+                    {% if classroom.id in assignments[teacher.id] %}
+
+                        <span class="selected-class-tag">
                             {{ classroom.class_name }} -
                             {{ classroom.section }}
                             ({{ classroom.academic_year }})
-                        </label>
-                    {% endfor %}
-                </div>
+                        </span>
 
-                <button type="submit">Save class assignments</button>
-            </form>
+                    {% endif %}
 
-            <div class="form-actions">
+                {% endfor %}
+
+                {% if not assignments[teacher.id] %}
+
+                    <span class="no-selection">
+                        No classes selected.
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- ACTION BUTTONS -->
+
+            <div class="assign-actions">
+
                 <button
                     type="button"
-                    class="btn-secondary"
-                    onclick="toggleTeacher(
-                        {{ teacher.id }},
-                        {{ 'false' if teacher.is_active else 'true' }}
-                    )"
+                    class="assign-save-btn"
+                    onclick="saveAssignments(this)"
                 >
-                    {{ 'Deactivate' if teacher.is_active else 'Activate' }}
+                    Save Assignments
                 </button>
 
                 <button
                     type="button"
-                    class="btn-secondary"
+                    class="invitation-btn"
                     onclick="resendInvitation({{ teacher.id }})"
                 >
                     Resend Invitation
                 </button>
+
             </div>
+
         </article>
+
     {% else %}
+
         <p>No teacher accounts yet.</p>
+
     {% endfor %}
+
 </section>
 
+
 <script>
+
 const csrfToken = {{ csrf_token | tojson }};
 
+
+// API REQUEST
+
 async function apiRequest(url, method, data) {
+
     return fetch(url, {
+
         method: method,
+
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': csrfToken
         },
+
         body: data ? JSON.stringify(data) : undefined
+
     });
+
 }
 
-document.querySelectorAll('.assign-form').forEach(form => {
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
 
-        const ids = [
-            ...form.querySelectorAll('input:checked')
-        ].map(input => Number(input.value));
+// OPEN AND CLOSE INDIVIDUAL DROPDOWN
 
-        try {
-            const response = await apiRequest(
-                `/api/admin/teachers/${form.dataset.teacher}/assign`,
-                'POST',
-                {class_ids: ids}
-            );
+function toggleClassDropdown(button) {
 
-            const result = await response.json();
+    const card = button.closest('.teacher-row');
 
-            alert(
-                result.success
-                    ? 'Class assignments saved.'
-                    : (result.error || 'Unable to save assignments.')
-            );
-        } catch (error) {
-            alert('Unable to contact the server.');
-        }
+    const dropdown = card.querySelector('.class-dropdown');
+
+    dropdown.classList.toggle('show');
+
+}
+
+
+// UPDATE SELECTED CLASS NAMES
+
+document.querySelectorAll('.teacher-row').forEach(card => {
+
+    const checkboxes = card.querySelectorAll('.class-checkbox');
+
+    const selectedContainer = card.querySelector('.selected-classes');
+
+    checkboxes.forEach(checkbox => {
+
+        checkbox.addEventListener('change', () => {
+
+            updateSelectedClasses(card);
+
+        });
+
     });
+
 });
 
-async function toggleTeacher(id, active) {
+
+// DISPLAY SELECTED CLASSES FOR THE CURRENT STAFF MEMBER
+
+function updateSelectedClasses(card) {
+
+    const checkboxes = card.querySelectorAll('.class-checkbox');
+
+    const selectedContainer = card.querySelector('.selected-classes');
+
+    selectedContainer.innerHTML = '';
+
+    const selected = [...checkboxes].filter(
+        checkbox => checkbox.checked
+    );
+
+    if (selected.length === 0) {
+
+        selectedContainer.innerHTML =
+            '<span class="no-selection">No classes selected.</span>';
+
+        return;
+
+    }
+
+    selected.forEach(checkbox => {
+
+        const tag = document.createElement('span');
+
+        tag.className = 'selected-class-tag';
+
+        tag.textContent = checkbox.dataset.label;
+
+        selectedContainer.appendChild(tag);
+
+    });
+
+}
+
+
+// SAVE CLASS ASSIGNMENTS
+
+async function saveAssignments(button) {
+
+    const card = button.closest('.teacher-row');
+
+    const teacherId = card.dataset.teacher;
+
+    const checkboxes = card.querySelectorAll('.class-checkbox');
+
+    const ids = [...checkboxes]
+        .filter(checkbox => checkbox.checked)
+        .map(checkbox => Number(checkbox.value));
+
+    button.disabled = true;
+
+    button.textContent = 'Saving...';
+
     try {
+
         const response = await apiRequest(
-            `/api/admin/teachers/${id}/account`,
-            'PATCH',
-            {is_active: active}
+
+            `/api/admin/teachers/${teacherId}/assign`,
+
+            'POST',
+
+            { class_ids: ids }
+
         );
 
         const result = await response.json();
 
-        if (result.success) {
-            location.reload();
+        if (response.ok && result.success) {
+
+            alert('Class assignments saved successfully.');
+
+            card.querySelector('.class-dropdown').classList.remove('show');
+
         } else {
-            alert(result.error || 'Unable to update account.');
+
+            alert(result.error || 'Unable to save class assignments.');
+
         }
+
     } catch (error) {
+
         alert('Unable to contact the server.');
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent = 'Save Assignments';
+
     }
+
 }
 
+
+// RESEND INVITATION
+
 async function resendInvitation(id) {
+
     if (!confirm('Send a new password setup invitation to this teacher?')) {
+
         return;
+
     }
 
     try {
+
         const response = await apiRequest(
+
             `/api/admin/teachers/${id}/invite`,
+
             'POST',
+
             {}
+
         );
 
         const result = await response.json();
 
         alert(
-            result.success
+
+            response.ok && result.success
+
                 ? 'Invitation email sent successfully.'
+
                 : (result.error || 'Unable to send invitation.')
+
         );
+
     } catch (error) {
+
         alert('Unable to contact the server.');
+
     }
+
 }
+
 </script>
 
 {% endblock %}
