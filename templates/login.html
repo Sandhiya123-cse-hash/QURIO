@@ -1,2 +1,83 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in | PLICKERS 2.0</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><style>body{min-height:100vh;display:grid;place-items:center;background:#f3f7f4}.auth-card{width:min(430px,calc(100% - 32px));background:white;padding:34px;border-radius:18px;box-shadow:0 18px 48px rgba(20,45,30,.12);border:1px solid #dfe8e1}.auth-card h1{margin:0 0 8px}.auth-card p{color:#68756d}.auth-card label{display:block;font-weight:600;margin:18px 0 6px}.auth-card input{width:100%;padding:13px;border:1px solid #d4e0d7;border-radius:9px;outline-color:#16865b}.auth-card button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:9px;background:#16865b;color:white;font-weight:700}.error{color:#b42318;background:#fef3f2;padding:10px;border-radius:8px}.auth-card h1{color:#202a25}.auth-card .eyebrow{color:#16865b;font-weight:800;letter-spacing:.12em}.auth-card button:hover{background:#0f6544}.auth-card input:focus{border-color:#16865b;box-shadow:0 0 0 3px rgba(22,134,91,.13)}
-</style></head><body><main class="auth-card"><p class="eyebrow">PLICKERS 2.0</p><h1>Welcome back</h1><p>Sign in with the credentials provided by your System Administrator.</p>{% if error %}<p class="error">{{ error }}</p>{% endif %}<form method="post"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required autofocus><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button></form></main></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#563568">
+  <title>Sign in | QURIO</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+
+<body class="qurio-auth">
+  <main class="portal-wrap">
+
+    <section class="portal-brand" aria-label="QURIO introduction">
+
+      <a class="qurio-logo" href="{{ url_for('login') }}">
+        <span class="logo-symbol">Q</span>
+        <span>
+          <strong>QURIO</strong>
+          <small>SMART CLASSROOM RESPONSE SYSTEM</small>
+        </span>
+      </a>
+
+      <div class="brand-message">
+        <h1>Make Every<br><em>Response Matter.</em></h1>
+      </div>
+
+      <div class="brand-foot">
+        A smarter way to connect teaching and learning.
+      </div>
+
+      <div class="decor decor-one"></div>
+      <div class="decor decor-two"></div>
+
+    </section>
+
+    <section class="portal-content">
+
+      <div class="portal-heading">
+        <span class="secure-tag"><i></i> SECURE PORTAL</span>
+        <h2>Welcome to QURIO</h2>
+        <p>Choose your account type to continue.</p>
+      </div>
+
+      <div class="role-cards">
+
+        <a class="role-card" href="{{ url_for('admin_login') }}">
+          <span class="role-icon admin-icon" aria-hidden="true">♙</span>
+
+          <span class="role-copy">
+            <strong>Administrator</strong>
+            <small>Manage the platform, staff and classroom setup.</small>
+          </span>
+
+          <span class="role-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a class="role-card" href="{{ url_for('staff_login') }}">
+          <span class="role-icon staff-icon" aria-hidden="true">▤</span>
+
+          <span class="role-copy">
+            <strong>Staff Member</strong>
+            <small>Access your classes, activities and student responses.</small>
+          </span>
+
+          <span class="role-arrow" aria-hidden="true">→</span>
+        </a>
+
+      </div>
+
+      <p class="portal-note">
+        <span>⌑</span> Secure access for authorised QURIO users only.
+      </p>
+
+      <footer>
+        QURIO <span>·</span> Smart Classroom Response System
+      </footer>
+
+    </section>
+
+  </main>
+</body>
+</html>

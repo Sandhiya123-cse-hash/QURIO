@@ -135,11 +135,11 @@ def enforce_login_and_roles():
     if app.config.get('TESTING') and not app.config.get('AUTH_ENFORCEMENT_TESTING'):
         return None
     if (
-      request.endpoint == 'static'
-      or request.path == '/login'
-      or request.path.startswith('/teacher/setup/')
+    request.endpoint == 'static'
+    or request.path in ('/login', '/admin-login', '/staff-login')
+    or request.path.startswith('/teacher/setup/')
     ):
-      return None
+        return None
     if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and session.get('user_id'):
         expected = session.get('csrf_token', '')
         supplied = request.headers.get('X-CSRFToken') or request.form.get('csrf_token', '')
@@ -204,14 +204,61 @@ def enforce_login_and_roles():
     return None
 
 
-@app.route('/login', methods=['GET', 'POST'])
+@app.route('/login', methods=['GET'])
 def login():
-    if request.method == 'POST':
-        user = auth_module.login_user(request.form.get('username', ''), request.form.get('password', ''))
-        if not user:
-            return render_template('login.html', error='Invalid username or password, or account is inactive.')
-        return redirect(url_for('change_password' if user.get('must_change_password') else ('admin_dashboard' if user['role']=='admin' else 'index')))
+    """Role-selection page for QURIO sign-in."""
     return render_template('login.html')
+
+
+def _process_role_login(expected_role):
+
+    user = auth_module.login_user(
+        request.form.get('username', ''),
+        request.form.get('password', '')
+    )
+
+    if not user or user.get('role') != expected_role:
+        session.clear()
+
+        template = (
+            'admin_login.html'
+            if expected_role == 'admin'
+            else 'staff_login.html'
+        )
+
+        return render_template(
+            template,
+            error='Invalid username or password, or account is inactive.'
+        )
+
+    if user.get('must_change_password'):
+        return redirect(url_for('change_password'))
+
+    return redirect(
+        url_for(
+            'admin_dashboard'
+            if expected_role == 'admin'
+            else 'index'
+        )
+    )
+
+
+@app.route('/admin-login', methods=['GET', 'POST'])
+def admin_login():
+
+    if request.method == 'POST':
+        return _process_role_login('admin')
+
+    return render_template('admin_login.html')
+
+
+@app.route('/staff-login', methods=['GET', 'POST'])
+def staff_login():
+
+    if request.method == 'POST':
+        return _process_role_login('teacher')
+
+    return render_template('staff_login.html')
 
 
 @app.route('/logout', methods=['POST', 'GET'])
