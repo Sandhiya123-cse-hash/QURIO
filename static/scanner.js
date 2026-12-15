@@ -8,6 +8,7 @@
     const qrOverlay = document.getElementById("qrOverlay");
     const startButton = document.getElementById("startCamera");
     const stopButton = document.getElementById("stopCamera");
+    const nextQuestionButton = document.getElementById("nextQuestionButton");
     const zoomControl = document.getElementById("cameraZoom");
     const zoomLabel = document.getElementById("zoomLevel");
     const statusText = document.getElementById("scannerStatus");
@@ -293,6 +294,9 @@
                 question: result.question,
                 test: result.test
             };
+            if (nextQuestionButton) {
+                 nextQuestionButton.disabled = !result.test;
+            }
 
             const classLabel = document.getElementById("activeClass");
             const testLabel = document.getElementById("activeTest");
@@ -654,9 +658,56 @@
         setCameraStatus("Camera stopped.", false);
     }
 
-    startButton.addEventListener("click", startCamera);
-    stopButton.addEventListener("click", stopCamera);
-    zoomControl.addEventListener("change", applyCameraZoom);
+    async function nextQuestion() {
+    if (!context || !context.test || !context.test.id) {
+        setCameraStatus("No active test. Start a test first.", scanning);
+        return;
+    }
+
+    if (nextQuestionButton) {
+        nextQuestionButton.disabled = true;
+        nextQuestionButton.textContent = "Loading...";
+    }
+
+    try {
+        await api(`/api/tests/${context.test.id}/next`, {
+            method: "POST"
+        });
+
+        await updateSession();
+
+        addLog("Moved to the next question.", "scan-success");
+
+        setCameraStatus(
+            scanning
+                ? "Next question is active. Camera scanning continues..."
+                : "Next question is active. Start the scanner to continue.",
+            scanning
+        );
+
+    } catch (error) {
+        setCameraStatus(
+            `Unable to move to next question: ${error.message}`,
+            scanning
+        );
+
+        addLog(error.message, "scan-error");
+
+    } finally {
+        if (nextQuestionButton) {
+            nextQuestionButton.textContent = "Next Question →";
+            nextQuestionButton.disabled = !context || !context.test;
+        }
+    }
+}
+
+startButton.addEventListener("click", startCamera);
+stopButton.addEventListener("click", stopCamera);
+zoomControl.addEventListener("change", applyCameraZoom);
+
+if (nextQuestionButton) {
+    nextQuestionButton.addEventListener("click", nextQuestion);
+}
 
     window.addEventListener("pagehide", stopCamera);
 
