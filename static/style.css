@@ -2820,3 +2820,31 @@ tr:hover td { background: #fcf9fd; }
 .scan-overlay { border-color: rgba(226, 210, 235, .45); }
 .scan-overlay span { background: #d9b9e6; }
 .scanner-status { color: #fff; }
+
+/* QURIO - Keep sidebar fixed while page content scrolls */
+
+.sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    align-self: start;
+    height: 100vh;
+    min-height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+/* Keep sidebar branding and profile visible */
+.sidebar .brand,
+.sidebar .sidebar-brand {
+    flex-shrink: 0;
+}
+
+/* Sidebar scrolling should not move the main page */
+.sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+}
