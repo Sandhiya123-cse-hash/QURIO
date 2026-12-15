@@ -1,4 +1,3 @@
-
 /* =====================================================
    PLICKERS 2.0 - RotQR CLASSROOM
    Main Frontend Stylesheet
@@ -2654,24 +2653,68 @@ body { background: var(--background); color: var(--text); }
     box-shadow: var(--shadow);
 }
 
-/* Plum navigation, lavender active state, crisp white labels. */
+
+/* SIDEBAR - IMPROVED VISIBILITY */
+
 .sidebar {
-    background: linear-gradient(180deg, #56304f 0%, #704264 100%);
-    color: #fff;
-    border-right: 1px solid #68405f;
+    background: linear-gradient(
+        180deg,
+        #56304f 0%,
+        #704264 100%
+    ) !important;
+
+    color: #ffffff !important;
+
+    border-right: 2px solid #b99abf !important;
+
+    box-shadow: 5px 0 18px rgba(55, 30, 60, 0.16);
+
+    position: relative;
+    z-index: 20;
 }
-.sidebar a, .sidebar-caption, .sidebar .brand-lockup,
-.sidebar .user-meta, .sidebar .logout-icon { color: #fff; }
-.sidebar-caption { opacity: .78; }
-.side-link { color: #fff !important; }
-.side-link:hover, .side-link.active {
-    color: #fff !important;
-    background: rgba(226, 210, 235, .22);
-    border-color: rgba(255,255,255,.18);
+
+.sidebar a,
+.sidebar-caption,
+.sidebar .brand-lockup,
+.sidebar .user-meta,
+.sidebar .logout-icon {
+    color: #ffffff !important;
 }
-.side-link.active { box-shadow: inset 3px 0 #e4c9ed; }
-.nav-icon { color: #fff !important; }
-.sidebar .avatar { background: #e8d9ee; color: #56304f; }
+
+.sidebar-caption {
+    opacity: 0.9;
+}
+
+.side-link {
+    color: #ffffff !important;
+    border-radius: 9px;
+    transition: all 0.2s ease;
+}
+
+.side-link:hover {
+    background: rgba(255,255,255,0.16) !important;
+    color: #ffffff !important;
+}
+
+.side-link.active {
+    background: #ead9ef !important;
+    color: #56304f !important;
+    border-left: 4px solid #ffffff !important;
+    font-weight: 800;
+}
+
+.side-link.active .nav-icon {
+    color: #56304f !important;
+}
+
+.nav-icon {
+    color: #ffffff !important;
+}
+
+.sidebar .avatar {
+    background: #ead9ef;
+    color: #56304f;
+}
 .workspace-topbar, .mobile-topbar {
     background: #fff;
     color: #56304f;
@@ -2778,446 +2821,30 @@ tr:hover td { background: #fcf9fd; }
 .scan-overlay span { background: #d9b9e6; }
 .scanner-status { color: #fff; }
 
+/* QURIO - Keep sidebar fixed while page content scrolls */
 
-/* =====================================================
-   ROTQR CLASSROOM — NEW NAVY & VIOLET THEME
-   Final theme overrides
-   ===================================================== */
-
-:root {
-    --primary: #6d4aff;
-    --primary-dark: #5435d4;
-    --primary-light: #eeeaff;
-
-    --success: #16865b;
-    --success-light: #e8f5ee;
-
-    --danger: #d6455d;
-    --danger-light: #fff0f2;
-
-    --warning: #d99a27;
-    --warning-light: #fff6e5;
-
-    --background: #f5f6fc;
-    --surface: #ffffff;
-
-    --text: #20243a;
-    --text-light: #737b91;
-
-    --border: #e5e7f0;
-    --shadow: 0 5px 20px rgba(32, 36, 58, 0.06);
-}
-
-/* Main page */
-html,
-body {
-    min-height: 100%;
-}
-
-body {
-    background: var(--background) !important;
-    color: var(--text);
-}
-
-.app-layout {
-    min-height: 100vh;
-    display: grid;
-    grid-template-columns: 258px minmax(0, 1fr);
-    background: var(--background);
-}
-
-/* Sidebar */
-.app-layout > .sidebar {
-    position: sticky;
-    top: 0;
-    left: auto;
-    width: 258px;
+.sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    align-self: start;
     height: 100vh;
     min-height: 100vh;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
     overflow-y: auto;
-    background: #17213b !important;
-    color: #edf0ff;
-    padding: 22px 15px 16px;
-    border-right: 1px solid #273354;
-    box-shadow: 5px 0 22px rgba(20, 27, 50, 0.08);
-}
-
-/* Brand */
-.brand-lockup {
-    color: #ffffff !important;
-    border-bottom: 1px solid rgba(255,255,255,.12);
-}
-
-.brand-lockup b {
-    color: #ffffff;
-}
-
-.brand-lockup small {
-    color: #aab5d4;
-}
-
-.brand-mark {
-    background: #7657ff !important;
-}
-
-.sidebar-caption {
-    color: #9daaca !important;
-}
-
-/* Sidebar links */
-.side-link {
-    color: #c5cce0 !important;
-    background: transparent !important;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    min-height: 46px;
-    transition: background .2s ease, color .2s ease;
-}
-
-.side-link:hover {
-    color: #ffffff !important;
-    background: #293657 !important;
-}
-
-.side-link.active {
-    color: #ffffff !important;
-    background: #6d4aff !important;
-    border-color: #8065ff;
-    box-shadow: 0 5px 15px rgba(109, 74, 255, .25);
-}
-
-.nav-icon {
-    color: inherit !important;
-}
-
-/* Sidebar user */
-.sidebar-user {
-    border-top: 1px solid rgba(255,255,255,.14);
-}
-
-.avatar {
-    background: #7657ff !important;
-    color: #ffffff !important;
-}
-
-.user-meta b {
-    color: #ffffff !important;
-}
-
-.user-meta small {
-    color: #aab5d4 !important;
-}
-
-.logout-icon {
-    color: #dce2f5 !important;
-}
-
-/* Main content area */
-.main-area {
-    min-width: 0;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    z-index: 1;
-    background: var(--background);
-}
-
-.workspace-topbar {
-    position: relative;
-    z-index: 2;
-    height: 62px;
     flex-shrink: 0;
-    background: #ffffff !important;
-    color: #28304a !important;
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 2px 8px rgba(32,36,58,.025);
 }
 
-.topbar-divider {
-    color: #aab0c2;
+/* Keep sidebar branding and profile visible */
+.sidebar .brand,
+.sidebar .sidebar-brand {
+    flex-shrink: 0;
 }
 
-.topbar-user {
-    color: #737b91 !important;
+/* Sidebar scrolling should not move the main page */
+.sidebar::-webkit-scrollbar {
+    width: 4px;
 }
 
-.main-area > main.main-content {
-    width: 100%;
-    max-width: 1450px;
-    flex: 1;
-    margin: 0 auto;
-    padding: 32px;
-    background: var(--background);
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
 }
-
-/* Headings */
-h1,
-h2,
-h3,
-.page-heading h1,
-.panel-heading h2 {
-    color: #20243a;
-}
-
-.page-heading p,
-.text-muted,
-.eyebrow {
-    color: #737b91;
-}
-
-/* Cards and panels */
-.panel,
-.metric-card,
-.stat-card,
-.question-card,
-.dialog,
-.inline-form,
-.import-card,
-.class-assessments,
-.class-test-item {
-    background: #ffffff;
-    border-color: var(--border);
-    box-shadow: var(--shadow);
-}
-
-.panel {
-    border-radius: 14px;
-}
-
-.panel-heading h2 {
-    color: #20243a;
-}
-
-/* Buttons */
-button,
-.button-link,
-.btn-primary,
-.primary-button,
-input[type="submit"] {
-    border-radius: 8px;
-}
-
-button[type="submit"],
-.button-link,
-.btn-primary,
-.primary-button,
-input[type="submit"] {
-    background: #6d4aff;
-    border-color: #6d4aff;
-    color: #ffffff;
-}
-
-button[type="submit"]:hover,
-.button-link:hover,
-.btn-primary:hover,
-.primary-button:hover,
-input[type="submit"]:hover {
-    background: #5435d4;
-    border-color: #5435d4;
-    color: #ffffff;
-}
-
-.btn-secondary {
-    background: #eeeff7 !important;
-    color: #303650 !important;
-    border-color: #e0e2ee !important;
-}
-
-.btn-success {
-    background: #16865b !important;
-    color: #ffffff !important;
-}
-
-.btn-danger,
-.btn-small-danger {
-    background: #d6455d !important;
-    color: #ffffff !important;
-}
-
-/* Form fields */
-input,
-select,
-textarea {
-    background: #ffffff;
-    color: #20243a;
-    border: 1px solid #dfe2ee;
-    border-radius: 8px;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-    border-color: #7657ff !important;
-    box-shadow: 0 0 0 3px rgba(109,74,255,.13) !important;
-    outline: none;
-}
-
-/* Tables */
-.table-wrapper,
-.table-wrap {
-    width: 100%;
-    overflow-x: auto;
-}
-
-table {
-    background: #ffffff;
-}
-
-thead,
-th,
-.table-wrapper thead th {
-    background: #f0efff !important;
-    color: #5140a0 !important;
-}
-
-td {
-    color: #3b4058;
-    border-color: #e9eaf2;
-}
-
-tbody tr:hover {
-    background: #f8f7ff;
-}
-
-/* Dashboard metric cards */
-.metric-card {
-    border-radius: 13px;
-}
-
-.metric-icon.blue,
-.metric-icon.green,
-.metric-icon.violet,
-.metric-icon.amber {
-    background: #eeeaff;
-    color: #6d4aff;
-}
-
-/* Links */
-.text-link,
-a.text-link {
-    color: #6244e8;
-}
-
-.text-link:hover {
-    color: #432bc0;
-}
-
-/* Scanner: keep camera preview dark */
-.camera-card {
-    background: #17213b !important;
-    color: #ffffff;
-}
-
-.camera-card h2,
-.camera-card .eyebrow,
-.camera-card .camera-details,
-.camera-card .camera-details strong,
-.scanner-status {
-    color: #ffffff;
-}
-
-.video-container {
-    background: #080d19;
-    border: 1px solid #5263a0;
-}
-
-.orientation-hint {
-    color: #f5d894;
-}
-
-/* Footer */
-.workspace-footer {
-    color: #8790a5;
-    border-top: 1px solid var(--border);
-}
-
-/* Mobile navigation */
-.mobile-topbar {
-    display: none;
-}
-
-@media (max-width: 900px) {
-    .app-layout {
-        grid-template-columns: 218px minmax(0, 1fr);
-    }
-
-    .app-layout > .sidebar {
-        width: 218px;
-        padding-left: 11px;
-        padding-right: 11px;
-    }
-
-    .main-area > main.main-content {
-        padding: 24px 20px;
-    }
-
-    .workspace-topbar {
-        padding: 0 20px;
-    }
-}
-
-@media (max-width: 680px) {
-    .app-layout {
-        display: block;
-    }
-
-    .app-layout > .sidebar {
-        display: none;
-        position: fixed;
-        inset: 0 auto 0 0;
-        width: 258px;
-        height: 100dvh;
-        min-height: 100dvh;
-        z-index: 1000;
-        overflow-y: auto;
-        box-shadow: 12px 0 30px rgba(0,0,0,.25);
-    }
-
-    .app-layout > .sidebar.sidebar-open {
-        display: flex;
-    }
-
-    .mobile-topbar {
-        position: relative;
-        z-index: 5;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 14px;
-        background: #17213b !important;
-        color: #ffffff !important;
-    }
-
-    .mobile-topbar a {
-        color: #ffffff !important;
-    }
-
-    .mobile-menu-toggle {
-        color: #ffffff !important;
-        background: transparent !important;
-    }
-
-    .workspace-topbar {
-        height: 46px;
-        padding: 0 14px;
-    }
-
-    .topbar-user {
-        display: none;
-    }
-
-    .main-area > main.main-content {
-        padding: 20px 14px;
-    }
-
-    .workspace-footer {
-        padding: 14px;
-    }
-}
-
-

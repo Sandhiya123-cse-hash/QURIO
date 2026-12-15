@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <script>(function(){const original=window.fetch.bind(window);window.fetch=function(input,init={}){const method=(init.method||"GET").toUpperCase();if(["POST","PUT","PATCH","DELETE"].includes(method)){const headers=new Headers(init.headers||{});headers.set("X-CSRFToken",document.querySelector("meta[name=csrf-token]")?.content||"");init={...init,headers};}return original(input,init);};})();</script>
-  <title>{% block title %}RotQR Classroom{% endblock %}</title>
+  <title>{% block title %}QURIO{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block head %}{% endblock %}
 </head>
@@ -15,7 +15,7 @@
   <aside class="sidebar" id="appSidebar">
     <a class="brand-lockup" href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z"/></svg></span>
-      <span><b>RotQR</b><small>CLASSROOM</small></span>
+      <span><b>QURIO SPARK</b><small>Make Every Response Matter</small></span>
     </a>
     <div class="sidebar-caption">WORKSPACE</div>
     <nav class="side-nav" aria-label="Main navigation">
@@ -44,10 +44,10 @@
   <div class="main-area">
     <div class="mobile-topbar">
       <button type="button" class="mobile-menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
-      <a class="mobile-brand" href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">▦ RotQR CLASSROOM</a>
+      <a class="mobile-brand" href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">▦ QURIO</a>
       <a href="{{ url_for('logout') }}">Logout</a>
     </div>
-    <header class="workspace-topbar"><span>RotQR Classroom <span class="topbar-divider">/</span> {% block page_label %}Classroom workspace{% endblock %}</span><span class="topbar-user">{{ current_user.full_name }} · {{ current_user.role }}</span></header>
+    <header class="workspace-topbar"><span>QURIO <span class="topbar-divider">/</span> {% block page_label %}Classroom workspace{% endblock %}</span><span class="topbar-user">{{ current_user.full_name }} · {{ current_user.role }}</span></header>
 {% else %}
 <div class="auth-shell">
 {% endif %}
@@ -58,7 +58,7 @@
   {% block content %}{% endblock %}
 </main>
 {% if current_user %}
-  <footer class="workspace-footer">RotQR Classroom · QR-based classroom response management</footer>
+  <footer class="workspace-footer">QURIO · QR-based classroom response management</footer>
   </div>
 </div>
 {% else %}

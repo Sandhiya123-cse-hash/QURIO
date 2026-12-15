@@ -172,6 +172,16 @@ def init_db():
                 completed_at TIMESTAMP
             )
         """)
+
+        test_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(tests)")
+        }
+
+        if "created_by" not in test_columns:
+            connection.execute(
+                "ALTER TABLE tests ADD COLUMN created_by INTEGER"
+            )
         connection.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS one_test_in_progress
             ON tests(status)
@@ -873,33 +883,41 @@ def import_students(class_id, students):
 # --------------------------------------------------
 # TEST WORKFLOW AND REPORT DATA
 # --------------------------------------------------
-
-def create_test(class_id, test_name, question_ids):
+def create_test(class_id, test_name, question_ids, created_by=None):
     if not isinstance(test_name, str) or not test_name.strip():
         raise ValueError("Test name is required.")
+
     if not isinstance(question_ids, list) or not question_ids:
         raise ValueError("Select at least one question.")
+
     if len(set(question_ids)) != len(question_ids):
         raise ValueError("A question cannot be selected more than once.")
 
     with get_connection() as connection:
         class_row = connection.execute("""
-            SELECT id FROM classes WHERE id = ? AND is_archived = 0
+            SELECT id FROM classes
+            WHERE id = ? AND is_archived = 0
         """, (class_id,)).fetchone()
+
         if class_row is None:
             raise ValueError("Class not found or archived.")
+
         question_count = connection.execute(
             "SELECT COUNT(*) FROM questions WHERE id IN (" +
             ",".join("?" for _ in question_ids) + ")",
             tuple(question_ids)
         ).fetchone()[0]
+
         if question_count != len(question_ids):
             raise ValueError("One or more selected questions do not exist.")
+
         cursor = connection.execute("""
-            INSERT INTO tests (class_id, test_name)
-            VALUES (?, ?)
-        """, (class_id, test_name.strip()))
+            INSERT INTO tests (class_id, test_name, created_by)
+            VALUES (?, ?, ?)
+        """, (class_id, test_name.strip(), created_by))
+
         test_id = cursor.lastrowid
+
         connection.executemany("""
             INSERT INTO test_questions (test_id, question_id, position)
             VALUES (?, ?, ?)
@@ -907,10 +925,11 @@ def create_test(class_id, test_name, question_ids):
             (test_id, question_id, position)
             for position, question_id in enumerate(question_ids, start=1)
         ])
+
         return test_id
 
 
-def get_tests(class_id=None):
+def get_tests(class_id=None, created_by=None):
     with get_connection() as connection:
         query = """
             SELECT t.*, c.class_name, c.section, c.academic_year,
@@ -919,12 +938,27 @@ def get_tests(class_id=None):
             JOIN classes c ON c.id = t.class_id
             LEFT JOIN test_questions tq ON tq.test_id = t.id
         """
-        params = ()
+
+        conditions = []
+        params = []
+
         if class_id is not None:
-            query += " WHERE t.class_id = ?"
-            params = (class_id,)
+            conditions.append("t.class_id = ?")
+            params.append(class_id)
+
+        if created_by is not None:
+            conditions.append("t.created_by = ?")
+            params.append(created_by)
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
         query += " GROUP BY t.id ORDER BY t.created_at DESC, t.id DESC"
-        return [dict(row) for row in connection.execute(query, params).fetchall()]
+
+        return [
+            dict(row)
+            for row in connection.execute(query, params).fetchall()
+        ]
 
 
 def _delete_test_in_transaction(connection, test_id):
