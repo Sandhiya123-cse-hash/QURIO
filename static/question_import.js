@@ -32,7 +32,7 @@
 
     const importButton = document.getElementById("importButton");
 
-    const previewTable = document.getElementById("previewTable");
+    const previewTable = document.getElementById("previewQuestionTable");
 
     const previewCount = document.getElementById("previewCount");
 
@@ -680,20 +680,31 @@
     });
 
     if (templateButton) {
-        templateButton.addEventListener("click", () => {
-            const csv = [
-                "Question,Option A,Option B,Option C,Option D,Correct Answer",
-                '"Capital of India?","Chennai","Delhi","Mumbai","Kolkata","B"'
-            ].join("\r\n");
-            const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "plickers_question_template.csv";
-            link.click();
-            URL.revokeObjectURL(url);
-        });
-    }
+    templateButton.addEventListener("click", () => {
 
+        const csv = [
+            "Question,Option A,Option B,Option C,Option D,Correct Answer",
+            '"Capital of India?","Chennai","Delhi","Mumbai","Kolkata","B"'
+        ].join("\r\n");
+
+        const blob = new Blob(
+            ["\uFEFF" + csv],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "plickers_question_template.csv";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+}
 
     // ==========================================
     // INITIAL STATE
