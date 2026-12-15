@@ -570,6 +570,14 @@ def classes_page():
     return render_template("classes.html")
 
 
+@app.route("/classes/<int:class_id>/students")
+def class_students_page(class_id):
+    classroom = database.get_class(class_id)
+    if classroom is None:
+        abort(404)
+    return render_template("class_students.html", classroom=classroom)
+
+
 @app.route("/students")
 def students_page():
     return render_template("classes.html")

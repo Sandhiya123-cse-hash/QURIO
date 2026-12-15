@@ -2,7 +2,9 @@
 
 (() => {
     const classList = document.getElementById("classList");
-    if (!classList) return;
+    const roster = document.getElementById("studentRoster");
+    const isStudentPage = Boolean(roster);
+    if (!classList && !roster) return;
 
     const byId = id => document.getElementById(id);
     const isAdmin = document.body.dataset.role === "admin";
@@ -32,47 +34,48 @@
 
     function showMessage(id, text, type = "success") {
         const element = byId(id);
+        if (!element) return;
         element.textContent = text;
         element.className = text ? `message ${type}` : "message";
     }
 
-   
-async function loadClasses() {
-    const showArchived = byId("showArchived").checked;
-    classes = await api(`/api/classes${showArchived ? "?include_archived=1" : ""}`);
+    async function loadClasses() {
+        const showArchived = isStudentPage || byId("showArchived").checked;
+        classes = await api(`/api/classes${showArchived ? "?include_archived=1" : ""}`);
 
-    const queryId = Number(new URLSearchParams(location.search).get("class_id"));
-
-    if (queryId && classes.some(item =>
-        Number(item.id) === queryId && !item.is_archived
-    )) {
-        selectClass(queryId);
-    } else if (!selectedClassId ||
-        !classes.some(item => Number(item.id) === selectedClassId)) {
-        clearSelectedClass();
+        if (isStudentPage) {
+            const classId = Number(roster.dataset.classId);
+            if (classes.some(item => Number(item.id) === classId)) {
+                selectClass(classId);
+            } else {
+                showMessage("classMessage", "This class is not available.", "error");
+                byId("studentTable").innerHTML =
+                    '<tr><td colspan="4">This class is not available.</td></tr>';
+            }
+        } else if (selectedClassId &&
+            !classes.some(item => Number(item.id) === selectedClassId)) {
+            clearSelectedClass();
+        }
+        renderClasses();
     }
-
-    renderClasses();
-}
-
 
     function clearSelectedClass() {
         selectedClassId = null;
-        byId("studentRoster").hidden = true;
+        if (roster) roster.hidden = true;
     }
 
     function selectClass(id) {
         const classroom = classes.find(item => Number(item.id) === id);
         if (!classroom) return;
         selectedClassId = id;
-        byId("studentRoster").hidden = false;
+        if (!roster) return;
+        roster.hidden = false;
         byId("selectedClassTitle").textContent = `${classroom.class_name} — ${classroom.section}`;
         byId("selectedClassMeta").textContent =
             `${classroom.academic_year}${classroom.is_archived ? " · Archived (read-only)" : ""}`;
         updateCardLinks();
-        byId("classTestLink").href = `/tests?class_id=${id}`;
-        const page = window.location.pathname === "/students" ? "/students" : "/classes";
-        history.replaceState(null, "", `${page}?class_id=${id}#studentRoster`);
+        const classTestLink = byId("classTestLink");
+        if (classTestLink) classTestLink.href = `/tests?class_id=${id}`;
         loadStudents();
         if (!isAdmin) loadClassTests(id);
         renderClasses();
@@ -132,16 +135,17 @@ async function loadClasses() {
     
 
 function renderClasses() {
+    if (!classList) return;
     const showArchived = byId("showArchived").checked;
 
     classList.innerHTML = classes.length ? classes.map(item => {
-        const selected = Number(item.id) === selectedClassId;
-
         return `
             <article
-                class="class-item ${selected ? "selected" : ""}"
+                class="class-item"
                 data-class-id="${Number(item.id)}"
-                style="cursor:pointer;"
+                role="group"
+                tabindex="0"
+                aria-label="${escapeHtml(item.class_name)} ${escapeHtml(item.section)}; press Enter to open students"
             >
                 <div class="class-avatar">
                     ${escapeHtml(item.class_name.slice(0, 1).toUpperCase())}
@@ -163,7 +167,7 @@ function renderClasses() {
                     </small>
                 </div>
 
-                ${selected && isAdmin ? `
+                ${isAdmin ? `
                     <div class="class-item-actions">
                         <button class="icon-button edit-class"
                             data-id="${Number(item.id)}" type="button">
@@ -224,10 +228,11 @@ function renderClasses() {
         }
     }
 
-    byId("classForm").addEventListener("submit", async event => {
+    const classForm = byId("classForm");
+    if (classForm) classForm.addEventListener("submit", async event => {
         event.preventDefault();
         try {
-            const data = await api("/api/classes", {
+            await api("/api/classes", {
                 method: "POST",
                 body: JSON.stringify({
                     class_name: byId("className").value.trim(),
@@ -238,30 +243,28 @@ function renderClasses() {
             byId("classForm").reset();
             showMessage("classMessage", "Class created.");
             await refreshClasses();
-            selectClass(Number(data.class.id));
         } catch (error) {
             showMessage("classMessage", error.message, "error");
         }
     });
 
-    classList.addEventListener("click", async event => {
+    if (classList) classList.addEventListener("click", async event => {
     const button = event.target.closest("button[data-id]");
 
-    // Clicking the class card selects and opens that class.
     if (!button) {
         const card = event.target.closest(".class-item[data-class-id]");
         if (card) {
-            selectClass(Number(card.dataset.classId));
+            window.location.assign(`/classes/${Number(card.dataset.classId)}/students`);
         }
         return;
     }
 
+    event.preventDefault();
+    event.stopPropagation();
     const id = Number(button.dataset.id);
         const classroom = classes.find(item => Number(item.id) === id);
         try {
-            if (button.classList.contains("select-class")) {
-                selectClass(id);
-            } else if (button.classList.contains("edit-class") && classroom) {
+            if (button.classList.contains("edit-class") && classroom) {
                 editingClassId = id;
                 byId("editClassName").value = classroom.class_name;
                 byId("editClassSection").value = classroom.section;
@@ -319,7 +322,16 @@ function renderClasses() {
         }
     });
 
-    classTests.addEventListener("click", async event => {
+    if (classList) classList.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        if (event.target.closest("button")) return;
+        const card = event.target.closest(".class-item[data-class-id]");
+        if (!card) return;
+        event.preventDefault();
+        window.location.assign(`/classes/${Number(card.dataset.classId)}/students`);
+    });
+
+    if (classTests) classTests.addEventListener("click", async event => {
         const button = event.target.closest(".delete-test[data-test-id]");
         if (!button) return;
         const testId = Number(button.dataset.testId);
@@ -342,7 +354,8 @@ function renderClasses() {
         }
     });
 
-    byId("saveClassEdit").addEventListener("click", async () => {
+    const saveClassEdit = byId("saveClassEdit");
+    if (saveClassEdit) saveClassEdit.addEventListener("click", async () => {
         try {
             await api(`/api/classes/${editingClassId}`, {
                 method: "PATCH",
@@ -364,7 +377,8 @@ function renderClasses() {
         button.addEventListener("click", () => button.closest("dialog").close());
     });
 
-    byId("studentForm").addEventListener("submit", async event => {
+    const studentForm = byId("studentForm");
+    if (studentForm) studentForm.addEventListener("submit", async event => {
         event.preventDefault();
         if (!selectedClassId) return;
         try {
@@ -384,7 +398,8 @@ function renderClasses() {
         }
     });
 
-    byId("studentTable").addEventListener("click", async event => {
+    const studentTable = byId("studentTable");
+    if (studentTable) studentTable.addEventListener("click", async event => {
         const button = event.target.closest("button[data-id]");
         if (!button) return;
         const studentId = Number(button.dataset.id);
@@ -406,7 +421,8 @@ function renderClasses() {
         }
     });
 
-    byId("saveStudentEdit").addEventListener("click", async () => {
+    const saveStudentEdit = byId("saveStudentEdit");
+    if (saveStudentEdit) saveStudentEdit.addEventListener("click", async () => {
         try {
             await api(`/api/classes/${selectedClassId}/students/${editingStudentId}`, {
                 method: "PATCH",
@@ -422,8 +438,10 @@ function renderClasses() {
         }
     });
 
-    byId("studentSearch").addEventListener("input", () => loadStudents());
-    byId("showArchived").addEventListener("change", refreshClasses);
+    const studentSearch = byId("studentSearch");
+    if (studentSearch) studentSearch.addEventListener("input", () => loadStudents());
+    const showArchived = byId("showArchived");
+    if (showArchived) showArchived.addEventListener("change", refreshClasses);
 
     function normalizeHeader(value) {
         const header = String(value ?? "").replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -444,7 +462,8 @@ function renderClasses() {
         byId("confirmStudentImport").disabled = rows.length === 0;
     }
 
-    byId("previewStudents").addEventListener("click", async () => {
+    const previewStudents = byId("previewStudents");
+    if (previewStudents) previewStudents.addEventListener("click", async () => {
         const file = byId("studentFile").files[0];
         displayStudentPreview([]);
         showMessage("studentImportMessage", "");
@@ -489,7 +508,8 @@ function renderClasses() {
         }
     });
 
-    byId("confirmStudentImport").addEventListener("click", async () => {
+    const confirmStudentImport = byId("confirmStudentImport");
+    if (confirmStudentImport) confirmStudentImport.addEventListener("click", async () => {
         if (!importedStudents.length || !selectedClassId) return;
         if (!window.confirm(`Import ${importedStudents.length} students into this class?`)) return;
         byId("confirmStudentImport").disabled = true;
@@ -510,7 +530,8 @@ function renderClasses() {
         }
     });
 
-    byId("studentTemplate").addEventListener("click", () => {
+    const studentTemplate = byId("studentTemplate");
+    if (studentTemplate) studentTemplate.addEventListener("click", () => {
         const csv = "Student Code,Student Name\r\nSTU001,Arun Kumar\r\nSTU002,Priya";
         const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
         const link = document.createElement("a");

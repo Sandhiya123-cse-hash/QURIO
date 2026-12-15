@@ -1340,7 +1340,9 @@ footer {
 }
 
 .class-layout {
+    width: 100%;
     grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+    align-items: start;
 }
 
 .inline-toggle {
@@ -1368,7 +1370,19 @@ footer {
     padding: 12px 10px;
     border: 1px solid #edf0f5;
     border-radius: 10px;
+    cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.class-item:hover,
+.class-item:focus-visible {
+    border-color: #bdc9ff;
+    background: #f6f7ff;
+    outline: none;
+}
+
+.class-roster-navigation {
+    margin-bottom: 18px;
 }
 
 .class-item.selected {

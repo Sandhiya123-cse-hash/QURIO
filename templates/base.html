@@ -21,12 +21,12 @@
     <nav class="side-nav" aria-label="Main navigation">
       {% if current_user.role == 'admin' %}
       <a class="side-link {% if request.path.startswith('/admin') %}active{% endif %}" href="{{ url_for('admin_dashboard') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
-      <a class="side-link {% if request.path in ['/classes','/students'] %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">▦</span><span>Classes &amp; Students</span></a>
+      <a class="side-link {% if request.path.startswith('/classes') or request.path == '/students' %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">▦</span><span>Classes &amp; Students</span></a>
       <a class="side-link {% if request.path == '/admin/teachers' %}active{% endif %}" href="{{ url_for('admin_teachers') }}"><span class="nav-icon">♙</span><span>Teacher Accounts</span></a>
       <a class="side-link {% if request.path in ['/results','/reports'] %}active{% endif %}" href="{{ url_for('reports_page') }}"><span class="nav-icon">▤</span><span>Results &amp; Reports</span></a>
       {% else %}
       <a class="side-link {% if request.path == '/' %}active{% endif %}" href="{{ url_for('index') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
-      <a class="side-link {% if request.path in ['/classes','/students'] %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">♙</span><span>Classes &amp; Students</span></a>
+      <a class="side-link {% if request.path.startswith('/classes') or request.path == '/students' %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">♙</span><span>Classes &amp; Students</span></a>
       <div class="sidebar-caption nav-spacer">TEACHING TOOLS</div>
       <a class="side-link {% if request.path == '/questions' %}active{% endif %}" href="{{ url_for('questions') }}"><span class="nav-icon">☷</span><span>Question Bank</span></a>
       <a class="side-link {% if request.path == '/tests' %}active{% endif %}" href="{{ url_for('tests_page') }}"><span class="nav-icon">✓</span><span>Tests &amp; Assignment</span></a>

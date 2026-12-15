@@ -1,14 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Classes & Students | PLICKERS-2.0{% endblock %}
 {% block page_label %}Classes & Students{% endblock %}
-{% block head %}
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-{% endblock %}
 {% block content %}
 <section class="page-heading">
     <p class="eyebrow">CLASSROOM SETUP</p>
     <h1>Classes &amp; students</h1>
-    <p>{% if current_user.role == 'admin' %}Manage school classes, teacher assignments and student rosters.{% else %}View your assigned classes and student rosters.{% endif %}</p>
+    <p>{% if current_user.role == 'admin' %}Manage school classes and teacher assignments.{% else %}View your assigned classes.{% endif %}</p>
 </section>
 
 <section class="content-grid class-layout">
@@ -32,60 +29,6 @@
     </article>
 </section>
 
-<section class="panel roster-panel" id="studentRoster" hidden>
-    <div class="panel-heading roster-heading">
-        <div><p class="eyebrow">ACTIVE CLASS</p><h2 id="selectedClassTitle">Select a class</h2><p id="selectedClassMeta" class="text-muted"></p></div>
-    <div class="card-export-controls" {% if current_user.role != 'admin' %}hidden{% endif %}>
-        <span class="text-muted">Two cards per A4 landscape page · compact QR</span>
-        <a id="cardsDownload" class="button-link" href="#">Download class cards PDF</a>
-    </div>
-    </div>
-
-    <section class="class-assessments" {% if current_user.role == 'admin' %}hidden{% endif %}>
-        <div class="panel-heading">
-            <div><p class="eyebrow">ASSESSMENTS</p><h3>Tests and assigned questions</h3></div>
-            <a id="classTestLink" class="text-link" href="{{ url_for('tests_page') }}">Create or assign a test →</a>
-        </div>
-        <div id="classTests" class="class-test-list"><p class="text-muted">Loading this class's tests…</p></div>
-    </section>
-
-    <div class="roster-toolbar">
-        <div class="roster-count"><strong id="studentCount">0</strong><span>students</span></div>
-        <label class="search-field">⌕ <input type="search" id="studentSearch" placeholder="Search name or student code"></label>
-    </div>
-
-    <div class="content-grid import-layout" {% if current_user.role != 'admin' %}hidden{% endif %}>
-        <form id="studentForm" class="inline-form">
-            <h3>Add a student</h3>
-            <label>Student code<input type="text" id="studentCode" placeholder="STU001" required></label>
-            <label>Student name<input type="text" id="studentName" placeholder="Student name" required></label>
-            <button type="submit">Add student</button>
-        </form>
-        <div class="import-card">
-            <h3>Import a roster</h3>
-            <p>Use a CSV or XLSX file with <strong>Student Code</strong> and <strong>Student Name</strong> columns.</p>
-            <div class="form-actions">
-                <button id="studentTemplate" type="button" class="btn-secondary">Download template</button>
-                <input type="file" id="studentFile" accept=".csv,.xlsx">
-            </div>
-            <button id="previewStudents" type="button" class="btn-secondary">Preview import</button>
-            <div id="studentImportMessage" class="message" role="status"></div>
-        </div>
-    </div>
-
-    <div id="studentPreviewWrap" class="preview-section" hidden>
-        <div class="panel-heading"><h3>Import preview</h3><button id="confirmStudentImport" type="button" class="btn-success" disabled>Confirm import</button></div>
-        <div class="table-wrapper"><table><thead><tr><th>Student code</th><th>Student name</th></tr></thead><tbody id="studentPreview"></tbody></table></div>
-    </div>
-    <div id="studentMessage" class="message" role="status"></div>
-    <div class="table-wrapper">
-        <table>
-            <thead><tr><th>Student code</th><th>Student name</th><th>QR identifier</th><th>Card &amp; actions</th></tr></thead>
-            <tbody id="studentTable"><tr><td colspan="4">Select a class to load its roster.</td></tr></tbody>
-        </table>
-    </div>
-</section>
-
 <dialog id="classDialog" class="dialog">
     <form method="dialog" id="editClassForm">
         <h2>Edit class details</h2>
@@ -93,14 +36,6 @@
         <label>Section<input type="text" id="editClassSection" required></label>
         <label>Academic year<input type="text" id="editAcademicYear" required></label>
         <div class="form-actions"><button type="button" id="saveClassEdit">Save changes</button><button type="button" class="btn-secondary" data-close-dialog>Cancel</button></div>
-    </form>
-</dialog>
-<dialog id="studentDialog" class="dialog">
-    <form method="dialog">
-        <h2>Edit student</h2>
-        <label>Student code<input type="text" id="editStudentCode" required></label>
-        <label>Student name<input type="text" id="editStudentName" required></label>
-        <div class="form-actions"><button type="button" id="saveStudentEdit">Save changes</button><button type="button" class="btn-secondary" data-close-dialog>Cancel</button></div>
     </form>
 </dialog>
 {% endblock %}
