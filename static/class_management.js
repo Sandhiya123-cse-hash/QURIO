@@ -36,18 +36,25 @@
         element.className = text ? `message ${type}` : "message";
     }
 
-    async function loadClasses() {
-        const showArchived = byId("showArchived").checked;
-        classes = await api(`/api/classes${showArchived ? "?include_archived=1" : ""}`);
-        if (!classes.some(item => Number(item.id) === selectedClassId)) {
-            const queryId = Number(new URLSearchParams(location.search).get("class_id"));
-            const candidate = classes.find(item => Number(item.id) === queryId && !item.is_archived)
-                || classes.find(item => !item.is_archived);
-            if (candidate) selectClass(Number(candidate.id));
-            else clearSelectedClass();
-        }
-        renderClasses();
+   
+async function loadClasses() {
+    const showArchived = byId("showArchived").checked;
+    classes = await api(`/api/classes${showArchived ? "?include_archived=1" : ""}`);
+
+    const queryId = Number(new URLSearchParams(location.search).get("class_id"));
+
+    if (queryId && classes.some(item =>
+        Number(item.id) === queryId && !item.is_archived
+    )) {
+        selectClass(queryId);
+    } else if (!selectedClassId ||
+        !classes.some(item => Number(item.id) === selectedClassId)) {
+        clearSelectedClass();
     }
+
+    renderClasses();
+}
+
 
     function clearSelectedClass() {
         selectedClassId = null;
@@ -122,24 +129,73 @@
         }
     }
 
-    function renderClasses() {
-        const showArchived = byId("showArchived").checked;
-        classList.innerHTML = classes.length ? classes.map(item => `
-            <article class="class-item ${Number(item.id) === selectedClassId ? "selected" : ""}">
-                <div class="class-avatar">${escapeHtml(item.class_name.slice(0, 1).toUpperCase())}</div>
+    
+
+function renderClasses() {
+    const showArchived = byId("showArchived").checked;
+
+    classList.innerHTML = classes.length ? classes.map(item => {
+        const selected = Number(item.id) === selectedClassId;
+
+        return `
+            <article
+                class="class-item ${selected ? "selected" : ""}"
+                data-class-id="${Number(item.id)}"
+                style="cursor:pointer;"
+            >
+                <div class="class-avatar">
+                    ${escapeHtml(item.class_name.slice(0, 1).toUpperCase())}
+                </div>
+
                 <div class="class-item-main">
-                    <strong>${escapeHtml(item.class_name)} <span class="section-badge">${escapeHtml(item.section)}</span></strong>
-                    <small>${escapeHtml(item.academic_year)} · ${Number(item.student_count)} students${!isAdmin ? ` · ${Number(item.test_count)} tests` : ""}${item.is_archived ? " · Archived" : ""}</small>
+                    <strong>
+                        ${escapeHtml(item.class_name)}
+                        <span class="section-badge">
+                            ${escapeHtml(item.section)}
+                        </span>
+                    </strong>
+
+                    <small>
+                        ${escapeHtml(item.academic_year)}
+                        · ${Number(item.student_count)} students
+                        ${!isAdmin ? ` · ${Number(item.test_count)} tests` : ""}
+                        ${item.is_archived ? " · Archived" : ""}
+                    </small>
                 </div>
-                <div class="class-item-actions">
-                    <button class="btn-small select-class" data-id="${Number(item.id)}" type="button">${Number(item.id) === selectedClassId ? "Selected" : "Manage"}</button>
-                    ${isAdmin ? `<button class="icon-button edit-class" data-id="${Number(item.id)}" type="button">Edit</button>
-                    <button class="icon-button archive-class" data-id="${Number(item.id)}" data-archived="${Number(item.is_archived)}" type="button">${item.is_archived ? "Restore" : "Archive"}</button>
-                    <button class="icon-button delete-class" data-id="${Number(item.id)}" type="button"${item.is_archived && Number(item.test_count) > 0 ? " disabled title=\"Delete this class's tests first.\"" : ""}>${item.is_archived ? "Permanently Delete Class" : "Delete"}</button>` : ""}
-                </div>
+
+                ${selected && isAdmin ? `
+                    <div class="class-item-actions">
+                        <button class="icon-button edit-class"
+                            data-id="${Number(item.id)}" type="button">
+                            Edit
+                        </button>
+
+                        <button class="icon-button archive-class"
+                            data-id="${Number(item.id)}"
+                            data-archived="${Number(item.is_archived)}"
+                            type="button">
+                            ${item.is_archived ? "Restore" : "Archive"}
+                        </button>
+
+                        <button class="icon-button delete-class"
+                            data-id="${Number(item.id)}"
+                            type="button"
+                            ${item.is_archived && Number(item.test_count) > 0
+                                ? "disabled title=\"Delete this class's tests first.\""
+                                : ""}>
+                            Delete
+                        </button>
+                    </div>
+                ` : ""}
             </article>
-        `).join("") : `<p class="empty-state">${showArchived ? "No classes found." : "No active classes yet. Create your first class to get started."}</p>`;
-    }
+        `;
+    }).join("") : `
+        <p class="empty-state">
+            ${showArchived ? "No classes found." : "No active classes yet."}
+        </p>
+    `;
+}
+
 
     async function refreshClasses() {
         await loadClasses();
@@ -189,9 +245,18 @@
     });
 
     classList.addEventListener("click", async event => {
-        const button = event.target.closest("button[data-id]");
-        if (!button) return;
-        const id = Number(button.dataset.id);
+    const button = event.target.closest("button[data-id]");
+
+    // Clicking the class card selects and opens that class.
+    if (!button) {
+        const card = event.target.closest(".class-item[data-class-id]");
+        if (card) {
+            selectClass(Number(card.dataset.classId));
+        }
+        return;
+    }
+
+    const id = Number(button.dataset.id);
         const classroom = classes.find(item => Number(item.id) === id);
         try {
             if (button.classList.contains("select-class")) {
