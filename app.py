@@ -1,4 +1,3 @@
-
 import os
 import logging
 import sqlite3
@@ -179,7 +178,12 @@ def enforce_login_and_roles():
             if request.view_args and 'test_id' in request.view_args: test_id = request.view_args['test_id']
             if test_id:
                 test = database.get_test(test_id)
-                if not test or not auth_module.class_allowed(user, test['class_id']): abort(403)
+                if (
+                    not test
+                    or not auth_module.class_allowed(user, test["class_id"])
+                    or test.get("created_by") != user["id"]
+                ):
+                    abort(403)
             if request.method == 'POST' and request.path == '/api/tests':
                 data = request.get_json(silent=True) or {}
                 if not data.get('class_id') or not auth_module.class_allowed(user, data['class_id']): abort(403)
@@ -890,7 +894,12 @@ def dashboard_api():
                     (SELECT COUNT(*) FROM questions) AS questions,
                     (SELECT COUNT(*) FROM tests WHERE status = 'completed') AS tests
             """).fetchone()
-        recent_tests = database.get_tests()
+        user = auth_module.current_user()
+
+        if user and user["role"] == "teacher":
+            recent_tests = database.get_tests(created_by=user["id"])
+        else:
+            recent_tests = database.get_tests()
         user = auth_module.current_user()
         if user and user['role'] == 'teacher':
             allowed = set(auth_module.assigned_class_ids(user['id']))
@@ -1058,7 +1067,15 @@ def tests_api():
             except ValueError:
                 return api_error("Class ID must be an integer.", 400)
         try:
-            tests = database.get_tests(class_id)
+            user = auth_module.current_user()
+
+            if user and user["role"] == "teacher":
+               tests = database.get_tests(
+                  class_id=class_id,
+                  created_by=user["id"]
+               )
+            else:
+              tests = database.get_tests(class_id)
             user = auth_module.current_user()
             if user and user['role'] == 'teacher':
                 allowed = set(auth_module.assigned_class_ids(user['id']))
@@ -1100,10 +1117,13 @@ def tests_api():
     try:
         class_id = int(data.get("class_id"))
         question_ids = data.get("question_ids")
+        user = auth_module.current_user()
+
         test_id = database.create_test(
             class_id,
             data.get("test_name"),
-            question_ids
+            question_ids,
+            created_by=user["id"] if user and user["role"] == "teacher" else None
         )
         return jsonify({
             "success": True,
