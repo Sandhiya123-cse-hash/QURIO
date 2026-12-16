@@ -134,7 +134,102 @@ class AuthenticationAndRoleTests(unittest.TestCase):
             self.client.get(f"/classes/{class_id}/cards.pdf").status_code,
             403
         )
-        self.assertEqual(self.client.get('/questions').status_code, 200)
+        question_page = self.client.get('/questions')
+        self.assertEqual(question_page.status_code, 302)
+        self.assertTrue(question_page.location.endswith('/tests'))
+
+    def test_unified_teacher_test_permissions_include_owned_drafts_only(self):
+        assigned_class_id = database.create_class(
+            "Class 7", "A", "2026-27"
+        )
+        other_class_id = database.create_class(
+            "Class 8", "B", "2026-27"
+        )
+        with database.get_connection() as connection:
+            teacher_ids = []
+            for username in ("workflow_teacher", "other_teacher"):
+                cursor = connection.execute("""
+                    INSERT INTO users (
+                        username, password_hash, role, full_name,
+                        must_change_password
+                    ) VALUES (?, 'unused', 'teacher', ?, 0)
+                """, (username, username))
+                teacher_ids.append(cursor.lastrowid)
+            connection.executemany("""
+                INSERT INTO teacher_class_assignments (teacher_id, class_id)
+                VALUES (?, ?)
+            """, [
+                (teacher_ids[0], assigned_class_id),
+                (teacher_ids[1], other_class_id)
+            ])
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = teacher_ids[0]
+            session["csrf_token"] = "workflow-csrf"
+        headers = {"X-CSRFToken": "workflow-csrf"}
+
+        page = self.client.get("/tests")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b'id="workflowStep6"', page.data)
+        self.assertNotIn(b"Question Bank</span>", page.data)
+        legacy_page = self.client.get("/questions")
+        self.assertEqual(legacy_page.status_code, 302)
+        self.assertTrue(legacy_page.location.endswith("/tests"))
+        self.assertEqual(
+            [item["id"] for item in self.client.get("/api/classes").json],
+            [assigned_class_id]
+        )
+
+        created = self.client.post(
+            "/api/test-drafts",
+            json={"test_name": "Owned draft"},
+            headers=headers
+        )
+        self.assertEqual(created.status_code, 201)
+        draft_id = created.json["test"]["id"]
+        added_question = self.client.post(
+            f"/api/test-drafts/{draft_id}/questions",
+            json={"question": {
+                "question_text": "Assigned-class-only question?",
+                "option_a": "One",
+                "option_b": "Two",
+                "option_c": "Three",
+                "option_d": "Four",
+                "correct_answer": "A"
+            }},
+            headers=headers
+        )
+        self.assertEqual(added_question.status_code, 201)
+        with self.client.session_transaction() as session:
+            session["user_id"] = teacher_ids[1]
+        self.assertEqual(
+            self.client.get(f"/api/test-drafts/{draft_id}").status_code,
+            403
+        )
+        self.assertEqual(self.client.get("/api/assessments").json, [])
+        with self.client.session_transaction() as session:
+            session["user_id"] = teacher_ids[0]
+        denied_assignment = self.client.post(
+            f"/api/test-drafts/{draft_id}/assign",
+            json={"class_id": other_class_id},
+            headers=headers
+        )
+        self.assertEqual(denied_assignment.status_code, 403)
+        assigned = self.client.post(
+            f"/api/test-drafts/{draft_id}/assign",
+            json={"class_id": assigned_class_id},
+            headers=headers
+        )
+        self.assertEqual(assigned.status_code, 200)
+        test_id = assigned.json["test"]["id"]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = teacher_ids[1]
+        self.assertEqual(self.client.get(f"/api/tests/{test_id}").status_code, 403)
+        self.assertEqual(
+            self.client.delete(f"/api/tests/{test_id}", headers=headers).status_code,
+            403
+        )
 
 
 if __name__ == '__main__':

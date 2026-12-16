@@ -169,10 +169,20 @@ def enforce_login_and_roles():
         if match and not auth_module.class_allowed(user, int(match.group('cid'))): abort(403)
         if request.path.startswith('/reports/') and request.view_args and 'test_id' in request.view_args:
             report_test = database.get_test(request.view_args['test_id'])
-            if not report_test or not auth_module.class_allowed(user, report_test['class_id']): abort(403)
+            if (
+                not report_test
+                or report_test.get('class_id') is None
+                or not auth_module.class_allowed(user, report_test['class_id'])
+                or report_test.get('created_by') != user['id']
+            ):
+                abort(403)
         if request.path in ('/api/active-question', '/api/status', '/api/scan-frame') or request.path.startswith('/api/camera/') or request.path.startswith('/api/scan/'):
             active_test = database.get_active_test()
-            if active_test and not auth_module.class_allowed(user, active_test['class_id']): abort(403)
+            if active_test and (
+                not auth_module.class_allowed(user, active_test['class_id'])
+                or active_test.get('created_by') != user['id']
+            ):
+                abort(403)
         if request.path.startswith('/api/tests'):
             test_id = None
             if request.view_args and 'test_id' in request.view_args: test_id = request.view_args['test_id']
@@ -180,20 +190,39 @@ def enforce_login_and_roles():
                 test = database.get_test(test_id)
                 if (
                     not test
-                    or not auth_module.class_allowed(user, test["class_id"])
                     or test.get("created_by") != user["id"]
+                    or (
+                        test.get("class_id") is not None
+                        and not auth_module.class_allowed(user, test["class_id"])
+                    )
                 ):
                     abort(403)
             if request.method == 'POST' and request.path == '/api/tests':
                 data = request.get_json(silent=True) or {}
-                if not data.get('class_id') or not auth_module.class_allowed(user, data['class_id']): abort(403)
+                class_id = data.get('class_id')
+                if class_id in (None, "") or not auth_module.class_allowed(user, class_id):
+                    abort(403)
+            if request.method == 'POST' and request.path.endswith('/assign'):
+                data = request.get_json(silent=True) or {}
+                class_id = data.get('class_id')
+                if class_id in (None, "") or not auth_module.class_allowed(user, class_id):
+                    abort(403)
             if request.method == 'DELETE' and request.args.get('class_id') and not auth_module.class_allowed(user, request.args['class_id']): abort(403)
+        if request.path.startswith('/api/test-drafts/'):
+            draft_id = (request.view_args or {}).get('draft_id')
+            draft = database.get_test_draft(draft_id) if draft_id else None
+            if not draft or draft.get("created_by") != user["id"]:
+                abort(403)
+        if request.path == '/api/assessments' or request.path.startswith('/api/test-drafts'):
+            if user.get("role") != "teacher":
+                abort(403)
     else:
         # Administrators manage the system, not classroom teaching sessions.
         # They can view completed reports, but cannot access question/test/scanner workflows.
         teacher_area = ('/questions', '/tests', '/scanner', '/question-intelligence',
                         '/api/questions', '/api/active-question', '/api/camera',
-                        '/api/scan', '/api/scan-frame', '/api/question-intelligence', '/api/dashboard', '/api/status')
+                        '/api/scan', '/api/scan-frame', '/api/question-intelligence', '/api/dashboard', '/api/status',
+                        '/api/test-drafts', '/api/assessments')
         if any(request.path == x or request.path.startswith(x + '/') for x in teacher_area):
             abort(403)
         # The report selector may list tests; all test-management actions remain forbidden.
@@ -684,7 +713,7 @@ def index():
 
 @app.route("/questions")
 def questions():
-    return render_template("questions.html")
+    return redirect(url_for("tests_page"))
 
 
 @app.route("/classes")
@@ -1094,6 +1123,8 @@ def dashboard_api():
                       (SELECT COUNT(*) FROM tests WHERE status='completed' AND class_id IN
                         (SELECT class_id FROM teacher_class_assignments WHERE teacher_id=?)) AS tests
                 """, (user['id'], user['id'], user['id'], user['id'])).fetchone()
+        else:
+            recent_tests = [test for test in recent_tests if test["class_id"] is not None]
         recent_tests = recent_tests[:5]
         recent = []
         for test in recent_tests:
@@ -1234,6 +1265,216 @@ def question_detail_api(question_id):
         return api_error(str(error), 500)
 
 
+@app.route("/api/assessments", methods=["GET"])
+def assessments_api():
+    user = auth_module.current_user()
+    if not user or user["role"] != "teacher":
+        abort(403)
+    try:
+        assigned_class_ids = set(auth_module.assigned_class_ids(user["id"]))
+        tests = [
+            {**test, "kind": "test"}
+            for test in database.get_tests(created_by=user["id"])
+            if test["class_id"] in assigned_class_ids
+        ]
+        drafts = database.get_test_drafts(user["id"])
+        assessments = drafts + tests
+        assessments.sort(
+            key=lambda item: (str(item.get("created_at") or ""), str(item["id"])),
+            reverse=True
+        )
+        return jsonify(assessments)
+    except Exception as error:
+        logger.exception("Assessment retrieval failed")
+        return api_error(str(error), 500)
+
+
+@app.route("/api/test-drafts", methods=["GET", "POST"])
+def test_drafts_api():
+    user = auth_module.current_user()
+    if not user or user["role"] != "teacher":
+        abort(403)
+    if request.method == "GET":
+        try:
+            return jsonify(database.get_test_drafts(user["id"]))
+        except Exception as error:
+            logger.exception("Draft test retrieval failed")
+            return api_error(str(error), 500)
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return api_error("A JSON test object is required.", 400)
+    try:
+        draft_id = database.create_test_draft(data.get("test_name"), user["id"])
+        return jsonify({
+            "success": True,
+            "test": database.get_test_draft(draft_id)
+        }), 201
+    except ValueError as error:
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Draft test creation failed")
+        return api_error(str(error), 500)
+
+
+@app.route(
+    "/api/test-drafts/<draft_id>",
+    methods=["GET", "PATCH", "DELETE"]
+)
+def test_draft_detail_api(draft_id):
+    user = auth_module.current_user()
+    if not user or user["role"] != "teacher":
+        abort(403)
+    if request.method == "GET":
+        draft = database.get_test_draft(draft_id)
+        if not draft:
+            return api_error("Draft test not found.", 404)
+        return jsonify({"success": True, "test": draft})
+    if request.method == "DELETE":
+        try:
+            if not database.delete_test_draft(draft_id, user["id"]):
+                return api_error("Draft test not found.", 404)
+            return jsonify({"success": True})
+        except Exception as error:
+            logger.exception("Draft test deletion failed")
+            return api_error(str(error), 500)
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return api_error("A JSON test object is required.", 400)
+    try:
+        if not database.update_test_draft(draft_id, data.get("test_name")):
+            return api_error("Draft test not found.", 404)
+        return jsonify({
+            "success": True,
+            "test": database.get_test_draft(draft_id)
+        })
+    except ValueError as error:
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Draft test update failed")
+        return api_error(str(error), 500)
+
+
+@app.route("/api/test-drafts/<draft_id>/assign", methods=["POST"])
+def assign_test_draft_api(draft_id):
+    user = auth_module.current_user()
+    if not user or user["role"] != "teacher":
+        abort(403)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data.get("class_id"):
+        return api_error("A class ID is required.", 400)
+    if isinstance(data.get("class_id"), bool):
+        return api_error("A valid class ID is required.", 400)
+    try:
+        class_id = int(data["class_id"])
+    except (TypeError, ValueError):
+        return api_error("A valid class ID is required.", 400)
+    if not auth_module.class_allowed(user, class_id):
+        abort(403)
+    try:
+        test = database.assign_test_draft(draft_id, class_id, user["id"])
+        return jsonify({"success": True, "test": test})
+    except ValueError as error:
+        if str(error) == "Draft test not found.":
+            return api_error(str(error), 404)
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Draft test assignment failed")
+        return api_error(str(error), 500)
+
+
+@app.route("/api/test-drafts/<draft_id>/questions", methods=["POST"])
+def test_draft_questions_api(draft_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return api_error("A question or question ID list is required.", 400)
+    try:
+        if "question_ids" in data:
+            added_count = database.add_existing_questions_to_draft(
+                draft_id, data.get("question_ids")
+            )
+        else:
+            values = question_values(data.get("question"))
+            added_count = database.add_new_questions_to_draft(
+                draft_id, [values], "manual"
+            )
+        return jsonify({
+            "success": True,
+            "added_count": added_count,
+            "test": database.get_test_draft(draft_id)
+        }), 201
+    except ValueError as error:
+        if str(error) == "Draft test not found.":
+            return api_error(str(error), 404)
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Draft question update failed")
+        return api_error(str(error), 500)
+
+
+@app.route("/api/test-drafts/<draft_id>/questions/import", methods=["POST"])
+def import_test_draft_questions(draft_id):
+    data = request.get_json(silent=True)
+    questions = data.get("questions") if isinstance(data, dict) else None
+    if not isinstance(questions, list) or not questions:
+        return api_error("A non-empty questions list is required.", 400)
+    if len(questions) > 500:
+        return api_error("A maximum of 500 questions can be imported.", 400)
+    try:
+        values_list = [question_values(question) for question in questions]
+        imported = database.add_new_questions_to_draft(
+            draft_id, values_list, "imported"
+        )
+        return jsonify({
+            "success": True,
+            "imported": imported,
+            "message": "Questions imported into this draft."
+        }), 201
+    except ValueError as error:
+        if str(error) == "Draft test not found.":
+            return api_error(str(error), 404)
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Draft question import failed")
+        return api_error(str(error), 500)
+
+
+@app.route(
+    "/api/test-drafts/<draft_id>/questions/<int:question_id>",
+    methods=["PATCH", "DELETE"]
+)
+def test_draft_question_detail_api(draft_id, question_id):
+    if request.method == "DELETE":
+        try:
+            if not database.remove_test_draft_question(draft_id, question_id):
+                return api_error("Draft test question not found.", 404)
+            return jsonify({"success": True})
+        except ValueError as error:
+            if str(error) == "Draft test not found.":
+                return api_error(str(error), 404)
+            return api_error(str(error), 409)
+        except Exception as error:
+            logger.exception("Draft question removal failed")
+            return api_error(str(error), 500)
+
+    try:
+        values = question_values(request.get_json(silent=True))
+        if not database.update_test_draft_question(draft_id, question_id, values):
+            return api_error("Draft test question not found.", 404)
+        return jsonify({
+            "success": True,
+            "test": database.get_test_draft(draft_id)
+        })
+    except ValueError as error:
+        if str(error) == "Draft test not found.":
+            return api_error(str(error), 404)
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Draft question update failed")
+        return api_error(str(error), 500)
+
+
 @app.route("/api/tests", methods=["GET", "POST", "DELETE"])
 def tests_api():
     if request.method == "GET":
@@ -1251,12 +1492,10 @@ def tests_api():
                   class_id=class_id,
                   created_by=user["id"]
                )
+               allowed = set(auth_module.assigned_class_ids(user["id"]))
+               tests = [test for test in tests if test["class_id"] in allowed]
             else:
               tests = database.get_tests(class_id)
-            user = auth_module.current_user()
-            if user and user['role'] == 'teacher':
-                allowed = set(auth_module.assigned_class_ids(user['id']))
-                tests = [t for t in tests if t['class_id'] in allowed]
             return jsonify(tests)
         except Exception as error:
             logger.exception("Test retrieval failed")
@@ -1292,7 +1531,10 @@ def tests_api():
     if not isinstance(data, dict):
         return api_error("A JSON test object is required.", 400)
     try:
-        class_id = int(data.get("class_id"))
+        raw_class_id = data.get("class_id")
+        class_id = int(raw_class_id) if raw_class_id not in (None, "") else None
+        if class_id is None:
+            return api_error("A class is required to create an assigned test.", 400)
         question_ids = data.get("question_ids")
         user = auth_module.current_user()
 
@@ -1774,7 +2016,11 @@ def get_results():
             test_record = database.get_test(test_id)
             if test_record is None:
                 return api_error("Test not found.", 404)
-            if user and user['role'] == 'teacher' and not auth_module.class_allowed(user, test_record['class_id']):
+            if user and user['role'] == 'teacher' and (
+                test_record.get('created_by') != user['id']
+                or test_record.get('class_id') is None
+                or not auth_module.class_allowed(user, test_record['class_id'])
+            ):
                 abort(403)
             report = database.get_test_report(test_id)
             active_test = database.get_active_test()

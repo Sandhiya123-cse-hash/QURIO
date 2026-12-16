@@ -48,7 +48,6 @@ def init_db():
     """Create the required tables if they do not already exist."""
 
     with get_connection() as connection:
-
         connection.execute("""
             CREATE TABLE IF NOT EXISTS students (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -194,9 +193,71 @@ def init_db():
                 question_id INTEGER NOT NULL REFERENCES questions(id)
                     ON DELETE RESTRICT,
                 position INTEGER NOT NULL,
+                source TEXT NOT NULL DEFAULT 'shared',
                 PRIMARY KEY (test_id, question_id),
                 UNIQUE (test_id, position)
             )
+        """)
+        test_question_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(test_questions)")
+        }
+        if "source" not in test_question_columns:
+            connection.execute("""
+                ALTER TABLE test_questions
+                ADD COLUMN source TEXT NOT NULL DEFAULT 'shared'
+            """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS test_drafts (
+                id TEXT PRIMARY KEY,
+                created_by INTEGER NOT NULL,
+                test_name TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS draft_test_questions (
+                draft_id TEXT NOT NULL REFERENCES test_drafts(id)
+                    ON DELETE CASCADE,
+                question_id INTEGER NOT NULL REFERENCES questions(id)
+                    ON DELETE RESTRICT,
+                position INTEGER NOT NULL,
+                source TEXT NOT NULL DEFAULT 'shared',
+                PRIMARY KEY (draft_id, question_id),
+                UNIQUE (draft_id, position)
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS dismissed_legacy_test_drafts (
+                test_id INTEGER PRIMARY KEY
+            )
+        """)
+        connection.execute("""
+            INSERT OR IGNORE INTO test_drafts
+                (id, created_by, test_name, created_at, updated_at)
+            SELECT 'legacy-test-' || id, created_by, test_name,
+                   created_at, COALESCE(created_at, CURRENT_TIMESTAMP)
+            FROM tests
+            WHERE class_id IS NULL
+              AND status = 'draft'
+              AND created_by IS NOT NULL
+              AND id NOT IN (
+                  SELECT test_id FROM dismissed_legacy_test_drafts
+              )
+        """)
+        connection.execute("""
+            INSERT OR IGNORE INTO draft_test_questions
+                (draft_id, question_id, position, source)
+            SELECT 'legacy-test-' || t.id, tq.question_id, tq.position, tq.source
+            FROM tests t
+            JOIN test_questions tq ON tq.test_id = t.id
+            WHERE t.class_id IS NULL
+              AND t.status = 'draft'
+              AND t.created_by IS NOT NULL
+              AND t.id NOT IN (
+                  SELECT test_id FROM dismissed_legacy_test_drafts
+              )
         """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS test_students (
@@ -919,8 +980,8 @@ def create_test(class_id, test_name, question_ids, created_by=None):
         test_id = cursor.lastrowid
 
         connection.executemany("""
-            INSERT INTO test_questions (test_id, question_id, position)
-            VALUES (?, ?, ?)
+            INSERT INTO test_questions (test_id, question_id, position, source)
+            VALUES (?, ?, ?, 'shared')
         """, [
             (test_id, question_id, position)
             for position, question_id in enumerate(question_ids, start=1)
@@ -929,10 +990,365 @@ def create_test(class_id, test_name, question_ids, created_by=None):
         return test_id
 
 
+def create_test_draft(test_name, created_by):
+    if not isinstance(test_name, str) or not test_name.strip():
+        raise ValueError("Test name is required.")
+    with get_connection() as connection:
+        draft_id = secrets.token_urlsafe(18)
+        connection.execute("""
+            INSERT INTO test_drafts (id, created_by, test_name)
+            VALUES (?, ?, ?)
+        """, (draft_id, created_by, test_name.strip()))
+    return draft_id
+
+
+def get_test_drafts(created_by):
+    with get_connection() as connection:
+        rows = connection.execute("""
+            SELECT d.id, d.test_name, d.created_at, NULL AS class_id,
+                   NULL AS class_name, NULL AS section,
+                   NULL AS academic_year, NULL AS is_archived,
+                   COUNT(q.question_id) AS question_count
+            FROM test_drafts d
+            LEFT JOIN draft_test_questions q ON q.draft_id = d.id
+            WHERE d.created_by = ?
+            GROUP BY d.id
+            ORDER BY d.created_at DESC, d.id DESC
+        """, (created_by,)).fetchall()
+    return [
+        {**dict(row), "status": "draft", "kind": "draft"}
+        for row in rows
+    ]
+
+
+def get_test_draft(draft_id):
+    with get_connection() as connection:
+        draft = connection.execute("""
+            SELECT id, created_by, test_name, created_at, updated_at
+            FROM test_drafts WHERE id = ?
+        """, (draft_id,)).fetchone()
+        if draft is None:
+            return None
+        result = dict(draft)
+        result.update({
+            "class_id": None,
+            "class_name": None,
+            "section": None,
+            "academic_year": None,
+            "is_archived": None,
+            "status": "draft",
+            "kind": "draft",
+            "questions": [
+                dict(row) for row in connection.execute("""
+                    SELECT q.*, dq.position, dq.source
+                    FROM draft_test_questions dq
+                    JOIN questions q ON q.id = dq.question_id
+                    WHERE dq.draft_id = ?
+                    ORDER BY dq.position
+                """, (draft_id,)).fetchall()
+            ]
+        })
+        return result
+
+
+def update_test_draft(draft_id, test_name):
+    if not isinstance(test_name, str) or not test_name.strip():
+        raise ValueError("Test name is required.")
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            UPDATE test_drafts
+            SET test_name = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        """, (test_name.strip(), draft_id))
+        return cursor.rowcount == 1
+
+
+def _ensure_editable_test_draft(connection, draft_id):
+    if not connection.execute("""
+        SELECT 1 FROM test_drafts WHERE id = ?
+    """, (draft_id,)).fetchone():
+        raise ValueError("Draft test not found.")
+
+
+def add_existing_questions_to_draft(draft_id, question_ids):
+    if not isinstance(question_ids, list) or not question_ids:
+        raise ValueError("Select at least one question from the shared bank.")
+    if any(isinstance(question_id, bool) for question_id in question_ids):
+        raise ValueError("Question IDs must be integers.")
+    try:
+        question_ids = list(dict.fromkeys(int(question_id) for question_id in question_ids))
+    except (TypeError, ValueError):
+        raise ValueError("Question IDs must be integers.")
+    if any(question_id <= 0 for question_id in question_ids):
+        raise ValueError("Question IDs must be positive integers.")
+
+    with get_connection() as connection:
+        _ensure_editable_test_draft(connection, draft_id)
+        placeholders = ",".join("?" for _ in question_ids)
+        found_ids = {
+            row["id"] for row in connection.execute(
+                f"SELECT id FROM questions WHERE id IN ({placeholders})",
+                question_ids
+            ).fetchall()
+        }
+        if found_ids != set(question_ids):
+            raise ValueError("One or more selected questions do not exist.")
+        existing_ids = {
+            row["question_id"] for row in connection.execute("""
+                SELECT question_id FROM draft_test_questions WHERE draft_id = ?
+            """, (draft_id,)).fetchall()
+        }
+        position = connection.execute("""
+            SELECT COALESCE(MAX(position), 0) FROM draft_test_questions
+            WHERE draft_id = ?
+        """, (draft_id,)).fetchone()[0]
+        additions = []
+        for question_id in question_ids:
+            if question_id in existing_ids:
+                continue
+            position += 1
+            additions.append((draft_id, question_id, position, "shared"))
+        connection.executemany("""
+            INSERT INTO draft_test_questions
+                (draft_id, question_id, position, source)
+            VALUES (?, ?, ?, ?)
+        """, additions)
+    return len(additions)
+
+
+def _validate_test_question_values(questions, source):
+    if not isinstance(questions, list) or not questions:
+        raise ValueError("At least one question is required.")
+    if source not in ("manual", "imported"):
+        raise ValueError("Invalid question source.")
+    for values in questions:
+        if not isinstance(values, (tuple, list)) or len(values) != 6:
+            raise ValueError("Each question must include text, four options, and an answer.")
+        if any(not isinstance(value, str) or not value.strip() for value in values[:5]):
+            raise ValueError("Question text and all four options are required.")
+        if values[5].strip().upper() not in ("A", "B", "C", "D"):
+            raise ValueError("Correct answer must be A, B, C, or D.")
+
+
+def add_new_questions_to_draft(draft_id, questions, source):
+    _validate_test_question_values(questions, source)
+    with get_connection() as connection:
+        _ensure_editable_test_draft(connection, draft_id)
+        position = connection.execute("""
+            SELECT COALESCE(MAX(position), 0) FROM draft_test_questions
+            WHERE draft_id = ?
+        """, (draft_id,)).fetchone()[0]
+        for values in questions:
+            cursor = connection.execute("""
+                INSERT INTO questions (
+                    question_text, option_a, option_b, option_c, option_d,
+                    correct_answer
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                *(value.strip() for value in values[:5]),
+                values[5].strip().upper()
+            ))
+            position += 1
+            connection.execute("""
+                INSERT INTO draft_test_questions
+                    (draft_id, question_id, position, source)
+                VALUES (?, ?, ?, ?)
+            """, (draft_id, cursor.lastrowid, position, source))
+    return len(questions)
+
+
+def update_test_draft_question(draft_id, question_id, values):
+    _validate_test_question_values([values], "manual")
+    with get_connection() as connection:
+        _ensure_editable_test_draft(connection, draft_id)
+        existing = connection.execute("""
+            SELECT dq.source
+            FROM draft_test_questions dq
+            WHERE dq.draft_id = ? AND dq.question_id = ?
+        """, (draft_id, question_id)).fetchone()
+        if existing is None:
+            return False
+        source = existing["source"] or "shared"
+        origin_id = question_id
+        if source.startswith("edited_copy:"):
+            try:
+                origin_id = int(source.split(":", 1)[1])
+            except ValueError:
+                origin_id = question_id
+        question_values = (
+            *(value.strip() for value in values[:5]),
+            values[5].strip().upper()
+        )
+        if source == "shared":
+            cursor = connection.execute("""
+                INSERT INTO questions (
+                    question_text, option_a, option_b, option_c, option_d,
+                    correct_answer
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, question_values)
+            connection.execute("""
+                UPDATE draft_test_questions
+                SET question_id = ?, source = ?
+                WHERE draft_id = ? AND question_id = ?
+            """, (
+                cursor.lastrowid,
+                f"edited_copy:{origin_id}",
+                draft_id,
+                question_id
+            ))
+        else:
+            connection.execute("""
+                UPDATE questions
+                SET question_text = ?, option_a = ?, option_b = ?,
+                    option_c = ?, option_d = ?, correct_answer = ?
+                WHERE id = ?
+            """, (*question_values, question_id))
+    return True
+
+
+def remove_test_draft_question(draft_id, question_id):
+    with get_connection() as connection:
+        _ensure_editable_test_draft(connection, draft_id)
+        association = connection.execute("""
+            SELECT source FROM draft_test_questions
+            WHERE draft_id = ? AND question_id = ?
+        """, (draft_id, question_id)).fetchone()
+        if association is None:
+            return False
+        connection.execute("""
+            DELETE FROM draft_test_questions
+            WHERE draft_id = ? AND question_id = ?
+        """, (draft_id, question_id))
+        if association["source"] != "shared":
+            connection.execute("""
+                DELETE FROM questions
+                WHERE id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM test_questions WHERE question_id = ?
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM draft_test_questions WHERE question_id = ?
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM responses WHERE question_id = ?
+                  )
+            """, (question_id, question_id, question_id, question_id))
+    return True
+
+
+def assign_test_draft(draft_id, class_id, created_by):
+    if isinstance(class_id, bool):
+        raise ValueError("A valid class is required.")
+    try:
+        class_id = int(class_id)
+    except (TypeError, ValueError):
+        raise ValueError("A valid class is required.")
+
+    with get_connection() as connection:
+        draft = connection.execute("""
+            SELECT test_name FROM test_drafts
+            WHERE id = ? AND created_by = ?
+        """, (draft_id, created_by)).fetchone()
+        if draft is None:
+            raise ValueError("Draft test not found.")
+        classroom = connection.execute("""
+            SELECT id FROM classes WHERE id = ? AND is_archived = 0
+        """, (class_id,)).fetchone()
+        if classroom is None:
+            raise ValueError("Class not found or archived.")
+        questions = connection.execute("""
+            SELECT question_id, position, source FROM draft_test_questions
+            WHERE draft_id = ? ORDER BY position
+        """, (draft_id,)).fetchall()
+        if not questions:
+            raise ValueError("Add at least one question before assigning the test.")
+        legacy_test_id = None
+        if draft_id.startswith("legacy-test-"):
+            try:
+                legacy_test_id = int(draft_id[len("legacy-test-"):])
+            except ValueError:
+                legacy_test_id = None
+        legacy_test = None
+        if legacy_test_id is not None:
+            legacy_test = connection.execute("""
+                SELECT id FROM tests
+                WHERE id = ? AND class_id IS NULL
+                  AND status = 'draft' AND created_by = ?
+            """, (legacy_test_id, created_by)).fetchone()
+        if legacy_test:
+            test_id = legacy_test_id
+            connection.execute("""
+                UPDATE tests SET class_id = ?, test_name = ? WHERE id = ?
+            """, (class_id, draft["test_name"], test_id))
+            connection.execute(
+                "DELETE FROM test_questions WHERE test_id = ?", (test_id,)
+            )
+        else:
+            cursor = connection.execute("""
+                INSERT INTO tests (class_id, test_name, created_by)
+                VALUES (?, ?, ?)
+            """, (class_id, draft["test_name"], created_by))
+            test_id = cursor.lastrowid
+        connection.executemany("""
+            INSERT INTO test_questions
+                (test_id, question_id, position, source)
+            VALUES (?, ?, ?, ?)
+        """, [
+            (test_id, question["question_id"], question["position"], question["source"])
+            for question in questions
+        ])
+        connection.execute("DELETE FROM test_drafts WHERE id = ?", (draft_id,))
+    return get_test(test_id)
+
+
+def delete_test_draft(draft_id, created_by):
+    with get_connection() as connection:
+        draft = connection.execute("""
+            SELECT id FROM test_drafts WHERE id = ? AND created_by = ?
+        """, (draft_id, created_by)).fetchone()
+        if draft is None:
+            return False
+        if draft_id.startswith("legacy-test-"):
+            try:
+                legacy_test_id = int(draft_id[len("legacy-test-"):])
+            except ValueError:
+                legacy_test_id = None
+            if legacy_test_id is not None:
+                connection.execute("""
+                    INSERT OR IGNORE INTO dismissed_legacy_test_drafts (test_id)
+                    VALUES (?)
+                """, (legacy_test_id,))
+        private_question_ids = [
+            row["question_id"] for row in connection.execute("""
+                SELECT question_id FROM draft_test_questions
+                WHERE draft_id = ? AND source != 'shared'
+            """, (draft_id,)).fetchall()
+        ]
+        connection.execute("DELETE FROM test_drafts WHERE id = ?", (draft_id,))
+        for question_id in private_question_ids:
+            connection.execute("""
+                DELETE FROM questions
+                WHERE id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM test_questions WHERE question_id = ?
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM draft_test_questions WHERE question_id = ?
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM responses WHERE question_id = ?
+                  )
+            """, (question_id, question_id, question_id, question_id))
+    return True
+
+
 def get_tests(class_id=None, created_by=None):
     with get_connection() as connection:
         query = """
             SELECT t.*, c.class_name, c.section, c.academic_year,
+                   c.is_archived,
                    COUNT(tq.question_id) AS question_count
             FROM tests t
             JOIN classes c ON c.id = t.class_id
@@ -965,7 +1381,7 @@ def _delete_test_in_transaction(connection, test_id):
     test = connection.execute("""
         SELECT t.id, t.class_id, t.status, c.is_archived
         FROM tests t
-        JOIN classes c ON c.id = t.class_id
+        LEFT JOIN classes c ON c.id = t.class_id
         WHERE t.id = ?
     """, (test_id,)).fetchone()
     if test is None:
@@ -1041,16 +1457,17 @@ def delete_tests_for_class(class_id):
 def get_test(test_id):
     with get_connection() as connection:
         test = connection.execute("""
-            SELECT t.*, c.class_name, c.section, c.academic_year
+            SELECT t.*, c.class_name, c.section, c.academic_year, c.is_archived
             FROM tests t JOIN classes c ON c.id = t.class_id
             WHERE t.id = ?
         """, (test_id,)).fetchone()
         if test is None:
             return None
         result = dict(test)
+        result["kind"] = "test"
         result["questions"] = [
             dict(row) for row in connection.execute("""
-                SELECT q.*, tq.position
+                SELECT q.*, tq.position, tq.source
                 FROM test_questions tq
                 JOIN questions q ON q.id = tq.question_id
                 WHERE tq.test_id = ?
@@ -1097,6 +1514,8 @@ def start_test(test_id):
             raise ValueError("Test not found.")
         if test["status"] != "draft":
             raise ValueError("Only a draft test can be started.")
+        if test["class_id"] is None:
+            raise ValueError("Assign the test to a class before starting it.")
         if connection.execute("""
             SELECT 1 FROM tests WHERE status = 'in_progress' LIMIT 1
         """).fetchone():

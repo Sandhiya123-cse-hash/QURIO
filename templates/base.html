@@ -28,8 +28,7 @@
       <a class="side-link {% if request.path == '/' %}active{% endif %}" href="{{ url_for('index') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
       <a class="side-link {% if request.path.startswith('/classes') or request.path == '/students' %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">♙</span><span>Classes &amp; Students</span></a>
       <div class="sidebar-caption nav-spacer">TEACHING TOOLS</div>
-      <a class="side-link {% if request.path == '/questions' %}active{% endif %}" href="{{ url_for('questions') }}"><span class="nav-icon">☷</span><span>Question Bank</span></a>
-      <a class="side-link {% if request.path == '/tests' %}active{% endif %}" href="{{ url_for('tests_page') }}"><span class="nav-icon">✓</span><span>Tests &amp; Assignment</span></a>
+      <a class="side-link {% if request.path in ['/tests', '/questions'] %}active{% endif %}" href="{{ url_for('tests_page') }}"><span class="nav-icon">✓</span><span>Tests</span></a>
       <a class="side-link {% if request.path == '/scanner' %}active{% endif %}" href="{{ url_for('scanner_page') }}"><span class="nav-icon">▦</span><span>QR Answer Scanner</span></a>
       <a class="side-link {% if request.path in ['/results','/reports'] %}active{% endif %}" href="{{ url_for('reports_page') }}"><span class="nav-icon">▤</span><span>Reports &amp; Scorecards</span></a>
       <a class="side-link {% if request.path == '/question-intelligence' %}active{% endif %}" href="{{ url_for('question_intelligence_page') }}"><span class="nav-icon">✦</span><span>Question Intelligence</span></a>

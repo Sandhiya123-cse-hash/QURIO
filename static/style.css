@@ -2910,3 +2910,77 @@ tr:hover td { background: #fcf9fd; }
 @media(max-width:1250px){.class-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.class-row{grid-template-columns:1fr;gap:7px}.class-sections{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.class-sections{grid-template-columns:minmax(0,1fr)}}
+
+/* Unified teacher assessment workflow */
+.unified-tests-page{padding:18px;border-radius:18px;background:#f7f5ff}
+.test-workflow{display:grid;gap:14px}
+.workflow-step,.assessments-panel{min-width:0;padding:20px;border:1px solid #e8e3f4;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(49,39,91,.06)}
+.workflow-step-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.workflow-step-heading>div{min-width:0}
+.workflow-step-heading .eyebrow{margin-bottom:2px;color:#8066bd}
+.workflow-step-heading h2{color:#30244e;font-size:18px}
+.workflow-step-number{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;border:1px solid #e4daf8;border-radius:12px;background:#f3edff;color:#7253b5;font-size:13px;font-weight:800}
+.workflow-step.is-locked{background:#fdfcff}
+.workflow-create-form{max-width:760px}
+.workflow-create-form>label,.workflow-field{display:block;margin-bottom:6px;color:#39435b;font-size:12px;font-weight:700}
+.workflow-inline-form{display:flex;align-items:center;gap:9px}
+.workflow-inline-form input{min-width:0;flex:1}
+.workflow-selected-name{min-height:20px;margin-top:8px;color:#6850a6;font-size:12px;font-weight:700}
+.workflow-step fieldset{min-width:0;border:0}
+.workflow-question-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workflow-option-card{min-width:0;padding:16px;border:1px solid #ebe7f2;border-radius:12px;background:#fff}
+.workflow-option-card:last-child{grid-column:1/-1}
+.workflow-option-card h3{margin-bottom:12px;color:#40325e;font-size:14px}
+.workflow-option-card .stack-form{gap:10px}
+.workflow-option-card .stack-form textarea{min-height:72px}
+.workflow-option-card .options-grid{gap:8px}
+.workflow-option-card .form-actions{gap:8px}
+.workflow-option-card .file-picker{margin:12px 0}
+.workflow-subheading{margin-top:19px}
+.workflow-subheading .panel-heading{margin:0}
+.workflow-subheading>div{display:flex;align-items:center;gap:10px}
+.workflow-question-table{min-width:760px}
+.workflow-question-table td{vertical-align:top}
+.workflow-question-table .option-summary{min-width:150px}
+.workflow-question-table .table-actions{flex-wrap:wrap}
+.workflow-question-table .table-actions button{white-space:nowrap}
+.workflow-question-actions{display:flex;flex-wrap:wrap;gap:6px}
+.workflow-step select{max-width:640px}
+.workflow-helper{margin:6px 0 14px;color:#778096;font-size:12px}
+.workflow-test-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 15px}
+.workflow-test-summary>div{min-width:0;padding:12px;border:1px solid #ece7f4;border-radius:10px;background:#faf9ff}
+.workflow-test-summary span,.workflow-test-summary strong{display:block}
+.workflow-test-summary span{margin-bottom:3px;color:#838097;font-size:10px}
+.workflow-test-summary strong{overflow-wrap:anywhere;color:#3e315f;font-size:13px}
+.workflow-conduct-actions{align-items:center}
+.workflow-active-session{margin-top:18px;padding-top:16px;border-top:1px solid #eee9f5}
+.workflow-active-session .panel-heading{align-items:flex-start}
+.workflow-active-session .current-question-card{background:#f8f5ff;border-color:#ebe4f7}
+.workflow-active-session .current-options b{color:#7051b2}
+.workflow-active-session .workflow-actions{gap:8px;flex-wrap:wrap}
+.assessments-panel{margin-top:16px}
+.assessments-panel .panel-heading{margin-bottom:14px}
+.assessment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.assessment-actions .btn-small{white-space:nowrap}
+.unified-tests-page .btn-small:not(.btn-small-danger){background:#7956b8!important;border-color:#7956b8!important}
+.unified-tests-page .btn-small:not(.btn-small-danger):hover{background:#65449f!important;border-color:#65449f!important}
+.assessment-status{display:inline-flex;padding:4px 8px;border-radius:20px;background:#f1edfc;color:#7051b2;font-size:10px;font-weight:750;text-transform:capitalize}
+.is-disabled{pointer-events:none;opacity:.5}
+.shared-question-choice{align-items:flex-start}
+.shared-question-choice input{flex:0 0 auto}
+.shared-question-choice .usage-count{white-space:nowrap}
+.unified-tests-page input:focus,.unified-tests-page select:focus,.unified-tests-page textarea:focus{border-color:#9a7bd0!important;box-shadow:0 0 0 3px rgba(121,86,184,.15)!important}
+@media(max-width:900px){
+    .unified-tests-page{padding:12px}
+    .workflow-test-summary{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+    .workflow-step,.assessments-panel{padding:15px}
+    .workflow-inline-form{align-items:stretch;flex-direction:column}
+    .workflow-inline-form>*{width:100%}
+    .workflow-question-options{grid-template-columns:minmax(0,1fr)}
+    .workflow-option-card:last-child{grid-column:auto}
+    .workflow-subheading>div{align-items:flex-start;flex-direction:column;gap:5px}
+    .workflow-conduct-actions{align-items:stretch;flex-direction:column}
+    .workflow-conduct-actions>*{width:100%;text-align:center}
+}

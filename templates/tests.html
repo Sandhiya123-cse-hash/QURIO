@@ -1,75 +1,206 @@
 {% extends "base.html" %}
-{% block title %}Tests | PLICKERS-2.0{% endblock %}
+{% block title %}Tests | QURIO SPARK{% endblock %}
 {% block page_label %}Tests{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+{% endblock %}
 {% block content %}
+<div class="unified-tests-page">
 <section class="page-heading">
     <p class="eyebrow">ASSESSMENT WORKFLOW</p>
     <h1>Tests</h1>
-    <p>Assign a question set to one class, then progress through each question when you are ready.</p>
+    <p>Create an assessment, add questions, assign it to a class, and review results in one place.</p>
 </section>
 
-<section class="content-grid test-layout">
-    <article class="panel">
-        <div class="panel-heading"><div><p class="eyebrow">BUILD AN ASSESSMENT</p><h2>Create a test</h2></div></div>
-        <form id="testForm" class="stack-form">
-            <label>Class and section<select id="testClass" required><option value="">Choose a class</option></select></label>
-            <label>Test name<input id="testName" type="text" placeholder="e.g. Unit 3 review" required></label>
-            <div class="panel-heading">
-                <h3>Choose questions</h3>
-
-            <div style="display: flex; align-items: center; gap: 15px;">
-                    <span id="questionSelectionCount" class="text-muted">0 selected</span>
-
-                    <button type="button" id="selectAllQuestions" class="btn-secondary">
-                        Select All
-                    </button>
+<div id="testMessage" class="message" role="status"></div>
+<section class="test-workflow" aria-label="Test workflow">
+    <article class="workflow-step" id="workflowStep1">
+        <header class="workflow-step-heading">
+            <span class="workflow-step-number">01</span>
+            <div><p class="eyebrow">STEP 1</p><h2>Create test</h2></div>
+        </header>
+        <form id="testForm" class="workflow-create-form">
+            <label for="testName">Test name</label>
+            <div class="workflow-inline-form">
+                <input id="testName" type="text" maxlength="160" placeholder="e.g. Unit 3 review" required>
+                <button type="submit" id="createTestButton">Create test</button>
+                <button type="button" class="btn-secondary" id="newTestButton" hidden>New test</button>
             </div>
-        </div>
-
-        <div id="questionBank" class="question-selection">
-            <p class="text-muted">Loading questions…</p>
-        </div>
-            <button type="submit">Save test</button>
+            <p id="selectedTestName" class="workflow-selected-name" aria-live="polite"></p>
         </form>
-        <div id="testMessage" class="message" role="status"></div>
     </article>
-    <article class="panel">
-        <div class="panel-heading"><div><p class="eyebrow">SAVED ASSESSMENTS</p><h2>Tests</h2></div></div>
-        <div class="table-wrapper"><table>
-            <thead><tr><th>Test</th><th>Class</th><th>Questions</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="testTable"><tr><td colspan="5">Loading tests…</td></tr></tbody>
-        </table></div>
+
+    <article class="workflow-step is-locked" id="workflowStep2" aria-disabled="true">
+        <header class="workflow-step-heading">
+            <span class="workflow-step-number">02</span>
+            <div><p class="eyebrow">STEP 2</p><h2>Add questions</h2></div>
+        </header>
+        <fieldset id="questionEditorFieldset" disabled>
+            <div class="workflow-question-options">
+                <article class="workflow-option-card">
+                    <h3>Add manually</h3>
+                    <form id="manualQuestionForm" class="stack-form">
+                        <input id="manualQuestionId" type="hidden">
+                        <label>Question text<textarea id="questionTitle" placeholder="Enter your question" required></textarea></label>
+                        <div class="options-grid">
+                            <label>Option A<input type="text" id="optionA" required></label>
+                            <label>Option B<input type="text" id="optionB" required></label>
+                            <label>Option C<input type="text" id="optionC" required></label>
+                            <label>Option D<input type="text" id="optionD" required></label>
+                        </div>
+                        <label>Correct answer
+                            <select id="correctAnswer" required>
+                                <option value="">Select correct option</option>
+                                <option value="A">Option A</option>
+                                <option value="B">Option B</option>
+                                <option value="C">Option C</option>
+                                <option value="D">Option D</option>
+                            </select>
+                        </label>
+                        <div class="form-actions">
+                            <button type="submit" id="saveQuestionButton">Add question</button>
+                            <button type="button" class="btn-secondary" id="cancelQuestionEdit" hidden>Cancel edit</button>
+                        </div>
+                    </form>
+                    <div id="manualMessage" class="message" role="status"></div>
+                </article>
+
+                <article class="workflow-option-card">
+                    <h3>Import from Excel / CSV</h3>
+                    <div class="import-info">
+                        <p>Required columns:</p>
+                        <code>Question, Option A, Option B, Option C, Option D, Correct Answer</code>
+                    </div>
+                    <label class="file-picker">Choose a CSV or Excel file
+                        <input type="file" id="questionFile" accept=".csv,.xlsx">
+                    </label>
+                    <div class="form-actions">
+                        <button type="button" id="questionTemplate" class="btn-secondary">Download template</button>
+                        <button type="button" id="previewButton" class="btn-secondary">Preview questions</button>
+                        <button type="button" id="importButton" class="btn-success" disabled>Confirm import</button>
+                    </div>
+                    <div id="importMessage" class="message" role="status"></div>
+                    <div class="preview-section">
+                        <h3>Import preview <span id="previewCount" class="text-muted">0 questions</span></h3>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>Question</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Correct</th></tr></thead>
+                                <tbody id="previewQuestionTable"><tr><td colspan="6">Choose a file to preview.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="workflow-option-card">
+                    <h3>Add from shared question bank</h3>
+                    <p class="text-muted">Select existing questions to add without changing the shared bank.</p>
+                    <div id="sharedQuestionBank" class="question-selection">
+                        <p class="text-muted">Create a test to browse shared questions.</p>
+                    </div>
+                    <button type="button" id="addSharedQuestions" class="btn-secondary" disabled>Add selected questions</button>
+                    <div id="sharedQuestionMessage" class="message" role="status"></div>
+                </article>
+            </div>
+        </fieldset>
+
+        <div class="panel-heading workflow-subheading">
+            <div><h3>Questions in this test</h3><span id="testQuestionCount" class="count-pill">0 questions</span></div>
+        </div>
+        <div class="table-wrapper">
+            <table class="workflow-question-table">
+                <thead><tr><th>No.</th><th>Question</th><th>Options</th><th>Correct</th><th>Source</th><th>Actions</th></tr></thead>
+                <tbody id="testQuestionsTable"><tr><td colspan="6">Create a test to add questions.</td></tr></tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="workflow-step is-locked" id="workflowStep3" aria-disabled="true">
+        <header class="workflow-step-heading">
+            <span class="workflow-step-number">03</span>
+            <div><p class="eyebrow">STEP 3</p><h2>Select class</h2></div>
+        </header>
+        <label class="workflow-field" for="testClass">Class and section</label>
+        <select id="testClass" disabled required><option value="">Choose an assigned class</option></select>
+        <p id="selectedClassInfo" class="workflow-helper">Choose one of your assigned classes for this test.</p>
+    </article>
+
+    <article class="workflow-step is-locked" id="workflowStep4" aria-disabled="true">
+        <header class="workflow-step-heading">
+            <span class="workflow-step-number">04</span>
+            <div><p class="eyebrow">STEP 4</p><h2>Save draft or assign</h2></div>
+        </header>
+        <p class="workflow-helper">Save the unassigned draft to continue later, or assign it to the selected class.</p>
+        <div class="form-actions">
+            <button type="button" class="btn-secondary" id="saveDraftButton" disabled>Save as draft</button>
+            <button type="button" id="assignTestButton" disabled>Assign test</button>
+        </div>
+    </article>
+
+    <article class="workflow-step is-locked" id="workflowStep5" aria-disabled="true">
+        <header class="workflow-step-heading">
+            <span class="workflow-step-number">05</span>
+            <div><p class="eyebrow">STEP 5</p><h2>Conduct test</h2></div>
+        </header>
+        <div class="workflow-test-summary">
+            <div><span>Test</span><strong id="conductTestName">Not assigned</strong></div>
+            <div><span>Class</span><strong id="conductTestClass">—</strong></div>
+            <div><span>Questions</span><strong id="conductQuestionCount">0</strong></div>
+        </div>
+        <div class="form-actions workflow-conduct-actions">
+            <button type="button" id="startTestButton" disabled>Start test</button>
+            <a class="button-link secondary-link is-disabled" id="openScannerButton" href="/scanner" aria-disabled="true">Open scanner</a>
+        </div>
+        <section class="workflow-active-session" id="activeTestPanel" hidden>
+            <div class="panel-heading">
+                <div><p class="eyebrow">TEACHER-CONTROLLED SESSION</p><h3 id="activeTestTitle">Test in progress</h3><p id="activeTestClass" class="text-muted"></p></div>
+                <span id="questionProgress" class="progress-pill">Question 0 of 0</span>
+            </div>
+            <div class="current-question-card">
+                <span class="eyebrow">CURRENT QUESTION</span>
+                <h3 id="currentQuestion">Loading current question…</h3>
+                <div id="currentOptions" class="current-options"></div>
+            </div>
+            <div class="response-overview">
+                <div><span>Roster</span><strong id="testRosterCount">0</strong></div>
+                <div><span>Responses</span><strong id="testResponseCount">0</strong></div>
+                <div><span>Correct</span><strong id="testCorrectCount">0</strong></div>
+                <div><span>Unanswered</span><strong id="testUnansweredCount">0</strong></div>
+            </div>
+            <div class="table-wrapper"><table>
+                <thead><tr><th>Student code</th><th>Student</th><th>Answer</th><th>Result</th></tr></thead>
+                <tbody id="questionResponseTable"><tr><td colspan="4">Waiting for responses.</td></tr></tbody>
+            </table></div>
+            <div class="form-actions workflow-actions">
+                <a class="button-link secondary-link" href="/scanner">Open scanner</a>
+                <button id="nextQuestion" type="button" class="btn-secondary">Review complete — Next question</button>
+                <button id="finishTest" type="button" class="btn-success">Finish test</button>
+            </div>
+            <div id="workflowMessage" class="message" role="status"></div>
+        </section>
+    </article>
+
+    <article class="workflow-step is-locked" id="workflowStep6" aria-disabled="true">
+        <header class="workflow-step-heading">
+            <span class="workflow-step-number">06</span>
+            <div><p class="eyebrow">STEP 6</p><h2>View results</h2></div>
+        </header>
+        <p class="workflow-helper">Results and report exports become available after the test is completed.</p>
+        <a id="viewResultsButton" class="button-link is-disabled" href="#" aria-disabled="true">View results</a>
     </article>
 </section>
 
-<section class="panel workflow-panel" id="activeTestPanel" hidden>
-    <div class="panel-heading">
-        <div><p class="eyebrow">TEACHER-CONTROLLED SESSION</p><h2 id="activeTestTitle">Test in progress</h2><p id="activeTestClass" class="text-muted"></p></div>
-        <span id="questionProgress" class="progress-pill">Question 0 of 0</span>
+<section class="panel assessments-panel">
+    <div class="panel-heading"><div><p class="eyebrow">SAVED ASSESSMENTS</p><h2>Your Assessments</h2></div></div>
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Test</th><th>Class</th><th>Questions</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="testTable"><tr><td colspan="5">Loading assessments…</td></tr></tbody>
+        </table>
     </div>
-    <div class="current-question-card">
-        <span class="eyebrow">CURRENT QUESTION</span>
-        <h3 id="currentQuestion">Loading current question…</h3>
-        <div id="currentOptions" class="current-options"></div>
-    </div>
-    <div class="response-overview">
-        <div><span>Roster</span><strong id="testRosterCount">0</strong></div>
-        <div><span>Responses</span><strong id="testResponseCount">0</strong></div>
-        <div><span>Correct</span><strong id="testCorrectCount">0</strong></div>
-        <div><span>Unanswered</span><strong id="testUnansweredCount">0</strong></div>
-    </div>
-    <div class="table-wrapper"><table>
-        <thead><tr><th>Student code</th><th>Student</th><th>Answer</th><th>Result</th></tr></thead>
-        <tbody id="questionResponseTable"><tr><td colspan="4">Waiting for responses.</td></tr></tbody>
-    </table></div>
-    <div class="form-actions workflow-actions">
-        <a class="button-link secondary-link" href="{{ url_for('scanner_page') }}">Open scanner</a>
-        <button id="nextQuestion" type="button" class="btn-secondary">Review complete — Next question</button>
-        <button id="finishTest" type="button" class="btn-success">Finish test</button>
-    </div>
-    <div id="workflowMessage" class="message" role="status"></div>
 </section>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='test_workflow.js') }}" defer></script>
+<script src="{{ url_for('static', filename='question_import.js') }}" defer></script>
 {% endblock %}

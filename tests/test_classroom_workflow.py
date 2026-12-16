@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ from unittest.mock import patch
 
 import cv2
 import app as app_module
+import auth_module
 import database
 import qr_generator
 from services import report_service, response_processor
@@ -779,6 +781,246 @@ class ClassroomWorkflowTests(unittest.TestCase):
         self.assertIn("spreadsheetml", excel.mimetype)
         self.assertTrue(excel.data.startswith(b"PK"))
         excel.close()
+
+    def test_unassigned_draft_question_management_and_assignment(self):
+        class_id = self.create_class()
+        shared_question_id = self.add_question("Shared question?", "A")
+        auth_module.init_auth()
+        with database.get_connection() as connection:
+            teacher_id = connection.execute("""
+                INSERT INTO users (
+                    username, password_hash, role, full_name,
+                    must_change_password
+                ) VALUES ('workflow_teacher', 'unused', 'teacher',
+                          'Workflow Teacher', 0)
+            """).lastrowid
+            connection.execute("""
+                INSERT INTO teacher_class_assignments (teacher_id, class_id)
+                VALUES (?, ?)
+            """, (teacher_id, class_id))
+        with self.client.session_transaction() as session:
+            session["user_id"] = teacher_id
+            session["csrf_token"] = "workflow-csrf"
+        headers = {"X-CSRFToken": "workflow-csrf"}
+
+        created = self.client.post(
+            "/api/test-drafts",
+            json={"test_name": "Draft"},
+            headers=headers
+        )
+        self.assertEqual(created.status_code, 201)
+        test = created.json["test"]
+        draft_id = test["id"]
+        self.assertEqual(test["kind"], "draft")
+        self.assertIsNone(test["class_id"])
+        self.assertEqual(test["questions"], [])
+        empty_assignment = self.client.post(
+            f"/api/test-drafts/{draft_id}/assign",
+            json={"class_id": class_id},
+            headers=headers
+        )
+        self.assertEqual(empty_assignment.status_code, 400)
+
+        updated_name = self.client.patch(
+            f"/api/test-drafts/{draft_id}",
+            json={"test_name": "Draft review"},
+            headers=headers
+        )
+        self.assertEqual(updated_name.status_code, 200)
+
+        manual = self.client.post(
+            f"/api/test-drafts/{draft_id}/questions",
+            json={"question": {
+                "question_text": "Manual question?",
+                "option_a": "One",
+                "option_b": "Two",
+                "option_c": "Three",
+                "option_d": "Four",
+                "correct_answer": "B"
+            }},
+            headers=headers
+        )
+        self.assertEqual(manual.status_code, 201)
+        self.assertEqual(manual.json["test"]["questions"][0]["source"], "manual")
+
+        shared = self.client.post(
+            f"/api/test-drafts/{draft_id}/questions",
+            json={"question_ids": [shared_question_id, shared_question_id]},
+            headers=headers
+        )
+        self.assertEqual(shared.status_code, 201)
+        self.assertEqual(shared.json["added_count"], 1)
+        repeated = self.client.post(
+            f"/api/test-drafts/{draft_id}/questions",
+            json={"question_ids": [shared_question_id]},
+            headers=headers
+        )
+        self.assertEqual(repeated.status_code, 201)
+        self.assertEqual(repeated.json["added_count"], 0)
+
+        edited = self.client.patch(
+            f"/api/test-drafts/{draft_id}/questions/{shared_question_id}",
+            json={
+                "question_text": "Edited test copy?",
+                "option_a": "One",
+                "option_b": "Two",
+                "option_c": "Three",
+                "option_d": "Four",
+                "correct_answer": "C"
+            },
+            headers=headers
+        )
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(
+            database.get_question_by_id(shared_question_id)["question_text"],
+            "Shared question?"
+        )
+        edited_question = next(
+            question for question in edited.json["test"]["questions"]
+            if question["source"].startswith("edited_copy:")
+        )
+        self.assertEqual(edited_question["question_text"], "Edited test copy?")
+
+        imported = self.client.post(
+            f"/api/test-drafts/{draft_id}/questions/import",
+            json={"questions": [{
+                "title": "Imported question?",
+                "option_a": "One",
+                "option_b": "Two",
+                "option_c": "Three",
+                "option_d": "Four",
+                "correct": "D"
+            }]},
+            headers=headers
+        )
+        self.assertEqual(imported.status_code, 201)
+        self.assertEqual(imported.json["imported"], 1)
+        draft = database.get_test_draft(draft_id)
+        self.assertIn("imported", {question["source"] for question in draft["questions"]})
+
+        assigned = self.client.post(
+            f"/api/test-drafts/{draft_id}/assign",
+            json={"class_id": class_id},
+            headers=headers
+        )
+        self.assertEqual(assigned.status_code, 200)
+        self.assertEqual(assigned.json["test"]["class_id"], class_id)
+        test_id = assigned.json["test"]["id"]
+        self.assertIsNone(database.get_test_draft(draft_id))
+        self.assertEqual(len(database.get_test(test_id)["questions"]), 3)
+        locked = self.client.post(f"/api/tests/{test_id}/questions", json={
+            "question": {
+                "question_text": "Too late?",
+                "option_a": "One",
+                "option_b": "Two",
+                "option_c": "Three",
+                "option_d": "Four",
+                "correct_answer": "A"
+            }
+        })
+        self.assertEqual(locked.status_code, 404)
+
+        disposable_draft = self.client.post(
+            "/api/test-drafts",
+            json={"test_name": "Disposable draft"},
+            headers=headers
+        ).json["test"]
+        deleted = self.client.delete(
+            f"/api/test-drafts/{disposable_draft['id']}",
+            headers=headers
+        )
+        self.assertEqual(deleted.status_code, 200)
+        self.assertIsNone(database.get_test_draft(disposable_draft["id"]))
+
+    def test_legacy_test_schema_migration_preserves_associations(self):
+        legacy_path = self.root / "legacy.db"
+        with sqlite3.connect(legacy_path) as connection:
+            connection.executescript("""
+                CREATE TABLE classes (
+                    id INTEGER PRIMARY KEY,
+                    class_name TEXT NOT NULL,
+                    section TEXT NOT NULL,
+                    academic_year TEXT NOT NULL,
+                    is_archived INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE questions (
+                    id INTEGER PRIMARY KEY,
+                    question_text TEXT NOT NULL,
+                    option_a TEXT NOT NULL,
+                    option_b TEXT NOT NULL,
+                    option_c TEXT NOT NULL,
+                    option_d TEXT NOT NULL,
+                    correct_answer TEXT NOT NULL,
+                    is_active INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE tests (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    class_id INTEGER NOT NULL REFERENCES classes(id)
+                        ON DELETE RESTRICT,
+                    test_name TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'draft'
+                        CHECK (status IN ('draft', 'in_progress', 'completed')),
+                    current_position INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    started_at TIMESTAMP,
+                    completed_at TIMESTAMP,
+                    created_by INTEGER
+                );
+                CREATE TABLE test_questions (
+                    test_id INTEGER NOT NULL REFERENCES tests(id)
+                        ON DELETE CASCADE,
+                    question_id INTEGER NOT NULL REFERENCES questions(id)
+                        ON DELETE RESTRICT,
+                    position INTEGER NOT NULL,
+                    PRIMARY KEY (test_id, question_id),
+                    UNIQUE (test_id, position)
+                );
+                INSERT INTO classes (id, class_name, section, academic_year)
+                VALUES (9, 'Class 9', 'A', '2026-27');
+                INSERT INTO questions (
+                    id, question_text, option_a, option_b, option_c, option_d,
+                    correct_answer
+                ) VALUES (14, 'Retained question?', 'A', 'B', 'C', 'D', 'A');
+                INSERT INTO tests (id, class_id, test_name, created_by)
+                VALUES (25, 9, 'Retained test', 3);
+                INSERT INTO test_questions (test_id, question_id, position)
+                VALUES (25, 14, 1);
+            """)
+        connection.close()
+
+        with patch("database.DATABASE_PATH", legacy_path):
+            database.init_db()
+            with database.get_connection() as connection:
+                test = connection.execute("""
+                    SELECT id, class_id, test_name, created_by
+                    FROM tests WHERE id = 25
+                """).fetchone()
+                association = connection.execute("""
+                    SELECT question_id, position, source
+                    FROM test_questions WHERE test_id = 25
+                """).fetchone()
+                class_column = next(
+                    row for row in connection.execute("PRAGMA table_info(tests)")
+                    if row["name"] == "class_id"
+                )
+                foreign_key_errors = connection.execute(
+                    "PRAGMA foreign_key_check"
+                ).fetchall()
+            self.assertEqual(dict(test), {
+                "id": 25,
+                "class_id": 9,
+                "test_name": "Retained test",
+                "created_by": 3
+            })
+            self.assertEqual(dict(association), {
+                "question_id": 14,
+                "position": 1,
+                "source": "shared"
+            })
+            self.assertEqual(class_column["notnull"], 1)
+            self.assertEqual(foreign_key_errors, [])
 
 
 if __name__ == "__main__":

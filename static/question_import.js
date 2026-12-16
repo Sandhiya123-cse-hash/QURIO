@@ -7,8 +7,6 @@
     // CONFIGURATION
     // ==========================================
 
-    const API_URL = "/api/questions/import";
-
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
     const MAX_QUESTIONS = 500;
@@ -59,6 +57,7 @@
     let importedQuestions = [];
 
     let importInProgress = false;
+    let currentDraftId = null;
 
 
     // ==========================================
@@ -538,6 +537,15 @@
     // IMPORT QUESTIONS TO FLASK BACKEND
     // ==========================================
 
+    window.addEventListener("qurio-test-selected", event => {
+        const draftId = event.detail && event.detail.draftId;
+        currentDraftId = typeof draftId === "string" && draftId.length
+            ? draftId
+            : null;
+        clearPreview();
+        showMessage("");
+    });
+
     importButton.addEventListener("click", async () => {
 
         if (importInProgress) return;
@@ -554,10 +562,17 @@
 
         }
 
+        if (!currentDraftId) {
+            showMessage("Create or open a draft test before importing questions.", "error");
+            return;
+        }
 
+        const targetDraftId = currentDraftId;
+        const questionsToImport = importedQuestions;
+        const questionCount = questionsToImport.length;
         const confirmed = window.confirm(
 
-            `Are you sure you want to import ${importedQuestions.length} questions?`
+            `Import ${questionCount} questions into the selected test?`
 
         );
 
@@ -574,7 +589,8 @@
 
         try {
 
-            const response = await fetch(API_URL, {
+            const response = await fetch(
+                `/api/test-drafts/${encodeURIComponent(targetDraftId)}/questions/import`, {
 
                 method: "POST",
 
@@ -588,7 +604,7 @@
 
                 body: JSON.stringify({
 
-                    questions: importedQuestions
+                    questions: questionsToImport
 
                 })
 
@@ -620,9 +636,9 @@
 
 
             if (
-                data.ok !== true ||
+                data.success !== true ||
                 !Number.isInteger(data.imported) ||
-                data.imported !== importedQuestions.length
+                data.imported !== questionCount
             ) {
 
                 throw new Error(
@@ -635,8 +651,7 @@
 
             showMessage(
 
-                `${data.imported} questions imported successfully! ` +
-                "You can now activate them from the dashboard."
+                `${data.imported} questions imported into the selected test.`
 
             );
 
@@ -650,6 +665,7 @@
             displayPreview([]);
 
             importButton.disabled = true;
+            window.dispatchEvent(new CustomEvent("qurio-test-questions-changed"));
 
 
         } catch (error) {

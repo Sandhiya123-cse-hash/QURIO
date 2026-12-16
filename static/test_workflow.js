@@ -3,13 +3,17 @@
 (() => {
     const form = document.getElementById("testForm");
     if (!form) return;
+
     const byId = id => document.getElementById(id);
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
+    let classes = [];
+    let selectedTest = null;
     let activeTestId = null;
-    let questionMap = new Map();
-    let activeQuestion = null;
+    let sharedQuestions = [];
+    let creatingTest = false;
+    let savingQuestion = false;
 
     async function api(url, options = {}) {
         const response = await fetch(url, {
@@ -24,114 +28,247 @@
         return data;
     }
 
-    function message(id, text, type = "success") {
+    function showMessage(id, text, type = "success") {
         const target = byId(id);
         target.textContent = text;
         target.className = text ? `message ${type}` : "message";
     }
 
-    async function loadSetup() {
-        const [classes, questions, tests, current] = await Promise.all([
-            api("/api/classes"),
-            api("/api/questions"),
-            api("/api/tests"),
-            api("/api/active-question")
-        ]);
-        byId("testClass").innerHTML = '<option value="">Choose a class</option>' +
-            classes.map(item => `<option value="${Number(item.id)}">${escapeHtml(item.class_name)} — ${escapeHtml(item.section)} (${escapeHtml(item.academic_year)})</option>`).join("");
-        const requestedClassId = Number(new URLSearchParams(location.search).get("class_id"));
-        if (classes.some(item => Number(item.id) === requestedClassId)) {
-            byId("testClass").value = String(requestedClassId);
+    function currentStatus(test) {
+        if (test.kind !== "draft" && test.status === "draft") return "assigned";
+        return test.status;
+    }
+
+    function setSelectedTest(test, preservePendingClass = false) {
+        const pendingClassId = preservePendingClass ? byId("testClass").value : "";
+        selectedTest = test;
+        activeTestId = test && test.kind !== "draft" &&
+            test.status === "in_progress" ? Number(test.id) : null;
+        byId("testName").value = test ? test.test_name : "";
+        byId("testName").readOnly = Boolean(test && test.kind !== "draft");
+        byId("createTestButton").hidden = Boolean(test);
+        byId("createTestButton").disabled = Boolean(test) || creatingTest;
+        byId("newTestButton").hidden = !test;
+        byId("selectedTestName").textContent = test
+            ? `Working on: ${test.test_name}`
+            : "";
+        byId("testClass").innerHTML =
+            '<option value="">Choose an assigned class</option>' +
+            classes.map(item => `<option value="${Number(item.id)}">${escapeHtml(item.class_name)} — Section ${escapeHtml(item.section)} (${escapeHtml(item.academic_year)})</option>`).join("");
+        const selectedClassId = test && test.class_id !== null
+            ? String(test.class_id)
+            : pendingClassId;
+        byId("testClass").value = selectedClassId;
+        byId("activeTestPanel").hidden = !test || test.status !== "in_progress";
+        renderTestQuestions();
+        updateWorkflow();
+        renderSharedQuestions();
+        window.dispatchEvent(new CustomEvent("qurio-test-selected", {
+            detail: {
+                draftId: test && test.kind === "draft" ? String(test.id) : null
+            }
+        }));
+    }
+
+    function updateWorkflow() {
+        const test = selectedTest;
+        const hasTest = Boolean(test);
+        const isUnassignedDraft = hasTest && test.kind === "draft";
+        const hasClass = hasTest && test.kind !== "draft" && test.class_id !== null;
+        const isCompleted = hasTest && test.status === "completed";
+        const questionCount = test ? test.questions.length : 0;
+        const selectedClass = classes.find(item =>
+            Number(item.id) === Number(byId("testClass").value)
+        );
+
+        byId("workflowStep2").classList.toggle("is-locked", !hasTest);
+        byId("workflowStep2").setAttribute("aria-disabled", String(!hasTest));
+        byId("questionEditorFieldset").disabled = !isUnassignedDraft;
+        byId("workflowStep3").classList.toggle("is-locked", !hasTest);
+        byId("workflowStep3").setAttribute("aria-disabled", String(!hasTest));
+        byId("testClass").disabled = !isUnassignedDraft;
+        byId("workflowStep4").classList.toggle("is-locked", !isUnassignedDraft);
+        byId("workflowStep4").setAttribute("aria-disabled", String(!isUnassignedDraft));
+        byId("saveDraftButton").disabled = !isUnassignedDraft;
+        byId("assignTestButton").disabled =
+            !isUnassignedDraft || !questionCount || !selectedClass;
+        byId("workflowStep5").classList.toggle("is-locked", !hasClass);
+        byId("workflowStep5").setAttribute("aria-disabled", String(!hasClass));
+        byId("startTestButton").disabled =
+            !hasClass || test.status !== "draft";
+        byId("openScannerButton").href = hasClass ? "/scanner" : "#";
+        byId("openScannerButton").classList.toggle("is-disabled", !hasClass);
+        byId("openScannerButton").setAttribute("aria-disabled", String(!hasClass));
+        byId("workflowStep6").classList.toggle("is-locked", !isCompleted);
+        byId("workflowStep6").setAttribute("aria-disabled", String(!isCompleted));
+
+        byId("conductTestName").textContent = test ? test.test_name : "Not assigned";
+        byId("conductTestClass").textContent = hasClass
+            ? `${test.class_name} — Section ${test.section}`
+            : "—";
+        byId("conductQuestionCount").textContent = questionCount;
+        byId("selectedClassInfo").textContent = hasClass
+            ? `${test.class_name} — Section ${test.section} · ${test.academic_year}`
+            : selectedClass
+                ? `${selectedClass.class_name} — Section ${selectedClass.section} · ${selectedClass.academic_year}`
+                : "Choose one of your assigned classes for this test.";
+
+        const resultsLink = byId("viewResultsButton");
+        resultsLink.href = isCompleted ? `/results?test_id=${Number(test.id)}` : "#";
+        resultsLink.classList.toggle("is-disabled", !isCompleted);
+        resultsLink.setAttribute("aria-disabled", String(!isCompleted));
+    }
+
+    function renderTestQuestions() {
+        const questions = selectedTest ? selectedTest.questions : [];
+        const canEdit = Boolean(
+            selectedTest &&
+            selectedTest.kind === "draft"
+        );
+        byId("testQuestionCount").textContent =
+            `${questions.length} question${questions.length === 1 ? "" : "s"}`;
+        byId("testQuestionsTable").innerHTML = questions.length
+            ? questions.map((question, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${escapeHtml(question.question_text)}</td>
+                    <td class="option-summary">A. ${escapeHtml(question.option_a)}<br>
+                        B. ${escapeHtml(question.option_b)}<br>
+                        C. ${escapeHtml(question.option_c)}<br>
+                        D. ${escapeHtml(question.option_d)}
+                    </td>
+                    <td><span class="answer-chip">${escapeHtml(question.correct_answer)}</span></td>
+                    <td>${escapeHtml(sourceLabel(question.source))}</td>
+                    <td>
+                        ${canEdit ? `<div class="workflow-question-actions">
+                            <button type="button" class="btn-small edit-test-question" data-id="${Number(question.id)}">Edit</button>
+                            <button type="button" class="btn-small btn-small-danger delete-test-question" data-id="${Number(question.id)}">Delete</button>
+                        </div>` : '<span class="text-muted">Read only</span>'}
+                    </td>
+                </tr>`).join("")
+            : `<tr><td colspan="6">${selectedTest
+                ? "No questions added yet."
+                : "Create a test to add questions."}</td></tr>`;
+    }
+
+    function sourceLabel(source) {
+        if (source && source.startsWith("edited_copy:")) return "Edited copy";
+        return ({
+            shared: "Shared bank",
+            manual: "Manual",
+            imported: "Excel / CSV"
+        })[source] || "Shared bank";
+    }
+
+    function renderSharedQuestions() {
+        const target = byId("sharedQuestionBank");
+        if (!selectedTest) {
+            target.innerHTML = '<p class="text-muted">Create a test to browse shared questions.</p>';
+            byId("addSharedQuestions").disabled = true;
+            return;
         }
-        questionMap = new Map(questions.map(question => [Number(question.id), question]));
-        byId("questionBank").innerHTML = questions.length ? questions.map(question => `
-            <label class="question-choice">
-                <input type="checkbox" name="question_id" value="${Number(question.id)}">
-                <span><strong>${escapeHtml(question.question_text)}</strong><small>${escapeHtml(question.option_a)} · ${escapeHtml(question.option_b)} · ${escapeHtml(question.option_c)} · ${escapeHtml(question.option_d)}</small></span>
-                <span class="usage-count">${Number(question.test_count) || 0} tests</span>
-            </label>`).join("") : '<p class="empty-state">Create questions in the question bank before building a test.</p>';
-        updateSelectionCount();
-        renderTests(tests);
-        if (current.test) {
-            activeTestId = Number(current.test.id);
+        const addedIds = new Set(selectedTest.questions.map(question => Number(question.id)));
+        selectedTest.questions.forEach(question => {
+            if (question.source && question.source.startsWith("edited_copy:")) {
+                const originalId = Number(question.source.split(":")[1]);
+                if (Number.isInteger(originalId) && originalId > 0) {
+                    addedIds.add(originalId);
+                }
+            }
+        });
+        target.innerHTML = sharedQuestions.length
+            ? sharedQuestions.map(question => {
+                const added = addedIds.has(Number(question.id));
+                return `<label class="question-choice shared-question-choice">
+                    <input type="checkbox" name="shared_question_id" value="${Number(question.id)}" ${added ? "disabled" : ""}>
+                    <span><strong>${escapeHtml(question.question_text)}</strong>
+                        <small>A. ${escapeHtml(question.option_a)} · B. ${escapeHtml(question.option_b)} · C. ${escapeHtml(question.option_c)} · D. ${escapeHtml(question.option_d)}</small>
+                    </span>
+                    <span class="usage-count">${added ? "Added" : `${Number(question.test_count) || 0} uses`}</span>
+                </label>`;
+            }).join("")
+            : '<p class="empty-state">The shared question bank is empty.</p>';
+        byId("addSharedQuestions").disabled =
+            !selectedTest ||
+            selectedTest.kind !== "draft" ||
+            !target.querySelector('input[name="shared_question_id"]:checked');
+    }
+
+    function renderAssessments(tests) {
+        byId("testTable").innerHTML = tests.length ? tests.map(test => {
+            const status = currentStatus(test);
+            const kind = test.kind || "test";
+            const canDelete = kind === "draft" || Boolean(test.is_archived);
+            return `<tr>
+                <td><strong>${escapeHtml(test.test_name)}</strong></td>
+                <td>${test.class_id === null
+                    ? '<span class="text-muted">Not assigned</span>'
+                    : `${escapeHtml(test.class_name)} — ${escapeHtml(test.section)}`}</td>
+                <td>${Number(test.question_count)}</td>
+                <td><span class="assessment-status">${escapeHtml(status.replace("_", " "))}</span></td>
+                <td><div class="assessment-actions">
+                    <button type="button" class="btn-small open-assessment" data-id="${escapeHtml(test.id)}" data-kind="${kind}">Open</button>
+                    ${status === "completed"
+                        ? `<a class="btn-small" href="/results?test_id=${Number(test.id)}">Results</a>`
+                        : '<span class="text-muted">Results —</span>'}
+                    ${canDelete
+                        ? `<button type="button" class="btn-small btn-small-danger delete-assessment" data-id="${escapeHtml(test.id)}" data-kind="${kind}">Delete</button>`
+                        : ""}
+                </div></td>
+            </tr>`;
+        }).join("") : '<tr><td colspan="5">No assessments saved yet.</td></tr>';
+    }
+
+    async function loadAssessments() {
+        renderAssessments(await api("/api/assessments"));
+    }
+
+    async function loadSharedQuestionBank() {
+        sharedQuestions = await api("/api/questions");
+        renderSharedQuestions();
+    }
+
+    async function loadSelectedTest(testId, kind = "test", preservePendingClass = false) {
+        const url = kind === "draft"
+            ? `/api/test-drafts/${encodeURIComponent(testId)}`
+            : `/api/tests/${Number(testId)}`;
+        const result = await api(url);
+        result.test.kind = kind;
+        setSelectedTest(result.test, preservePendingClass);
+        await Promise.all([loadAssessments(), loadSharedQuestionBank()]);
+        if (selectedTest.status === "in_progress") {
+            const current = await api("/api/active-question");
+            if (!current.test || Number(current.test.id) !== Number(selectedTest.id)) {
+                throw new Error("This test is not the active session.");
+            }
             await loadActiveTest(current.test);
         }
     }
 
-    
-function updateSelectionCount() {
-    const checkboxes = [
-        ...document.querySelectorAll('input[name="question_id"]')
-    ];
-
-    const selected = checkboxes.filter(input => input.checked).length;
-
-    byId("questionSelectionCount").textContent = `${selected} selected`;
-
-    const selectAllButton = byId("selectAllQuestions");
-
-    if (selectAllButton) {
-        selectAllButton.textContent =
-            checkboxes.length > 0 && selected === checkboxes.length
-                ? "Deselect All"
-                : "Select All";
-    }
-}
-
-byId("questionBank").addEventListener("change", updateSelectionCount);
-
-const selectAllButton = byId("selectAllQuestions");
-
-if (selectAllButton) {
-    selectAllButton.addEventListener("click", () => {
-
-        const checkboxes = [
-            ...document.querySelectorAll('input[name="question_id"]')
-        ];
-
-        const selectAll = checkboxes.some(input => !input.checked);
-
-        checkboxes.forEach(input => {
-            input.checked = selectAll;
-        });
-
-        updateSelectionCount();
-    });
-}
-
-
-    function renderTests(tests) {
-        byId("testTable").innerHTML = tests.length ? tests.map(test => {
-            const action = test.status === "draft"
-                ? `<button type="button" class="btn-small start-test" data-id="${Number(test.id)}">Start</button>`
-                : test.status === "in_progress"
-                    ? `<button type="button" class="btn-small open-test" data-id="${Number(test.id)}">Open session</button>`
-                    : `<a class="text-link" href="/results?test_id=${Number(test.id)}">Results →</a>`;
-            return `<tr>
-                <td><strong>${escapeHtml(test.test_name)}</strong><small class="table-subtext">${escapeHtml(test.created_at)}</small></td>
-                <td>${escapeHtml(test.class_name)} — ${escapeHtml(test.section)}</td>
-                <td>${Number(test.question_count)}</td>
-                <td><span class="status-badge status-${escapeHtml(test.status)}">${escapeHtml(test.status.replace("_", " "))}</span></td>
-                <td>${action}</td>
-            </tr>`;
-        }).join("") : '<tr><td colspan="5">No tests created yet.</td></tr>';
+    async function refreshSelectedTest() {
+        if (!selectedTest || selectedTest.kind !== "draft") return;
+        await loadSelectedTest(selectedTest.id, selectedTest.kind, true);
     }
 
     async function loadActiveTest(test) {
         activeTestId = Number(test.id);
         byId("activeTestPanel").hidden = false;
         byId("activeTestTitle").textContent = test.test_name;
-        byId("activeTestClass").textContent = `${test.class_name} — ${test.section} · ${test.academic_year}`;
+        byId("activeTestClass").textContent =
+            `${test.class_name} — ${test.section} · ${test.academic_year}`;
         const completeTest = await api(`/api/tests/${activeTestId}/results`);
         const report = completeTest.report;
         const position = Number(test.current_position || 0);
         const question = test.question || report.questions[position - 1];
-        activeQuestion = question;
-        byId("questionProgress").textContent = `Question ${position} of ${report.questions.length}`;
-        byId("currentQuestion").textContent = question ? question.question_text : "No active question.";
-        byId("currentOptions").innerHTML = question ? ["a", "b", "c", "d"].map(letter =>
-            `<span><b>${letter.toUpperCase()}</b> ${escapeHtml(question[`option_${letter}`])}</span>`
-        ).join("") : "";
+        byId("questionProgress").textContent =
+            `Question ${position} of ${report.questions.length}`;
+        byId("currentQuestion").textContent =
+            question ? question.question_text : "No active question.";
+        byId("currentOptions").innerHTML = question
+            ? ["a", "b", "c", "d"].map(letter =>
+                `<span><b>${letter.toUpperCase()}</b> ${escapeHtml(question[`option_${letter}`])}</span>`
+            ).join("")
+            : "";
         byId("nextQuestion").disabled = position >= report.questions.length;
         byId("nextQuestion").textContent = position >= report.questions.length
             ? "Final question"
@@ -141,119 +278,322 @@ if (selectAllButton) {
             student,
             answer: student.answers[questionIndex]
         }));
-        const answered = currentAnswers.filter(item => item.answer && item.answer.status !== "unanswered").length;
-        const correct = currentAnswers.filter(item => item.answer && item.answer.status === "correct").length;
+        const answered = currentAnswers.filter(item =>
+            item.answer && item.answer.status !== "unanswered"
+        ).length;
+        const correct = currentAnswers.filter(item =>
+            item.answer && item.answer.status === "correct"
+        ).length;
         byId("testRosterCount").textContent = report.students.length;
         byId("testResponseCount").textContent = answered;
         byId("testCorrectCount").textContent = correct;
         byId("testUnansweredCount").textContent = report.students.length - answered;
-        byId("questionResponseTable").innerHTML = currentAnswers.length ? currentAnswers.map(item => {
-            const response = item.answer || {};
-            const label = response.status === "correct"
-                ? '<span class="result-correct">Correct</span>'
-                : response.status === "wrong"
-                    ? '<span class="result-wrong">Wrong</span>'
-                    : '<span class="text-muted">Not answered</span>';
-            return `<tr><td>${escapeHtml(item.student.student_code)}</td><td>${escapeHtml(item.student.student_name)}</td><td>${escapeHtml(response.answer || "—")}</td><td>${label}</td></tr>`;
-        }).join("") : '<tr><td colspan="4">No students in the test roster.</td></tr>';
+        byId("questionResponseTable").innerHTML = currentAnswers.length
+            ? currentAnswers.map(item => {
+                const response = item.answer || {};
+                const result = response.status === "correct"
+                    ? '<span class="result-correct">Correct</span>'
+                    : response.status === "wrong"
+                        ? '<span class="result-wrong">Wrong</span>'
+                        : '<span class="text-muted">Not answered</span>';
+                return `<tr><td>${escapeHtml(item.student.student_code)}</td>
+                    <td>${escapeHtml(item.student.student_name)}</td>
+                    <td>${escapeHtml(response.answer || "—")}</td><td>${result}</td></tr>`;
+            }).join("")
+            : '<tr><td colspan="4">No roster in this test.</td></tr>';
+    }
+
+    function clearManualQuestionEdit() {
+        byId("manualQuestionForm").reset();
+        byId("manualQuestionId").value = "";
+        byId("saveQuestionButton").textContent = "Add question";
+        byId("cancelQuestionEdit").hidden = true;
+        showMessage("manualMessage", "");
+    }
+
+    function beginQuestionEdit(question) {
+        byId("manualQuestionId").value = question.id;
+        byId("questionTitle").value = question.question_text;
+        byId("optionA").value = question.option_a;
+        byId("optionB").value = question.option_b;
+        byId("optionC").value = question.option_c;
+        byId("optionD").value = question.option_d;
+        byId("correctAnswer").value = question.correct_answer;
+        byId("saveQuestionButton").textContent = "Save changes";
+        byId("cancelQuestionEdit").hidden = false;
+        byId("manualQuestionForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    async function initialize() {
+        const [loadedClasses, tests] = await Promise.all([
+            api("/api/classes"),
+            api("/api/assessments")
+        ]);
+        classes = loadedClasses;
+        byId("testClass").innerHTML =
+            '<option value="">Choose an assigned class</option>' +
+            classes.map(item => `<option value="${Number(item.id)}">${escapeHtml(item.class_name)} — Section ${escapeHtml(item.section)} (${escapeHtml(item.academic_year)})</option>`).join("");
+        renderAssessments(tests);
+        updateWorkflow();
     }
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
-        const questionIds = [...document.querySelectorAll('input[name="question_id"]:checked')]
-            .map(input => Number(input.value));
-        if (!questionIds.length) {
-            message("testMessage", "Select at least one question.", "error");
+        if (creatingTest || selectedTest) return;
+        creatingTest = true;
+        byId("createTestButton").disabled = true;
+        try {
+            const result = await api("/api/test-drafts", {
+                method: "POST",
+                body: JSON.stringify({ test_name: byId("testName").value.trim() })
+            });
+            setSelectedTest({ ...result.test, kind: "draft" });
+            await Promise.all([loadAssessments(), loadSharedQuestionBank()]);
+            showMessage("testMessage", `Draft “${result.test.test_name}” created.`);
+        } catch (error) {
+            showMessage("testMessage", error.message, "error");
+        } finally {
+            creatingTest = false;
+            byId("createTestButton").disabled = Boolean(selectedTest);
+        }
+    });
+
+    byId("newTestButton").addEventListener("click", () => {
+        setSelectedTest(null);
+        byId("testForm").reset();
+        byId("testName").readOnly = false;
+        byId("activeTestPanel").hidden = true;
+        clearManualQuestionEdit();
+        showMessage("testMessage", "");
+        showMessage("workflowMessage", "");
+    });
+
+    byId("testClass").addEventListener("change", updateWorkflow);
+
+    byId("saveDraftButton").addEventListener("click", async () => {
+        if (!selectedTest) return;
+        try {
+            const result = await api(`/api/test-drafts/${encodeURIComponent(selectedTest.id)}`, {
+                method: "PATCH",
+                body: JSON.stringify({ test_name: byId("testName").value.trim() })
+            });
+            setSelectedTest(result.test, true);
+            await loadAssessments();
+            showMessage("testMessage", "Draft saved. You can reopen it from Your Assessments.");
+        } catch (error) {
+            showMessage("testMessage", error.message, "error");
+        }
+    });
+
+    byId("assignTestButton").addEventListener("click", async () => {
+        if (!selectedTest) return;
+        const classId = byId("testClass").value;
+        if (!classId) {
+            showMessage("testMessage", "Choose a class before assigning the test.", "error");
             return;
         }
+        if (!selectedTest.questions.length) {
+            showMessage("testMessage", "Add at least one question before assigning the test.", "error");
+            return;
+        }
+        if (!window.confirm("Assign this test to the selected class?")) return;
+        const button = byId("assignTestButton");
+        button.disabled = true;
         try {
-            const result = await api("/api/tests", {
+            const result = await api(`/api/test-drafts/${encodeURIComponent(selectedTest.id)}/assign`, {
                 method: "POST",
-                body: JSON.stringify({
-                    class_id: Number(byId("testClass").value),
-                    test_name: byId("testName").value.trim(),
-                    question_ids: questionIds
-                })
+                body: JSON.stringify({ class_id: Number(classId) })
             });
-            form.reset();
-            updateSelectionCount();
-            message("testMessage", `Test “${result.test.test_name}” saved with ${result.test.questions.length} questions.`);
-            await loadSetup();
+            setSelectedTest({ ...result.test, kind: "test" });
+            await loadAssessments();
+            showMessage("testMessage", "Test assigned successfully.");
         } catch (error) {
-            message("testMessage", error.message, "error");
+            showMessage("testMessage", error.message, "error");
+        } finally {
+            updateWorkflow();
+        }
+    });
+
+    byId("manualQuestionForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!selectedTest || savingQuestion) return;
+        savingQuestion = true;
+        const question = {
+            question_text: byId("questionTitle").value.trim(),
+            option_a: byId("optionA").value.trim(),
+            option_b: byId("optionB").value.trim(),
+            option_c: byId("optionC").value.trim(),
+            option_d: byId("optionD").value.trim(),
+            correct_answer: byId("correctAnswer").value
+        };
+        const questionId = byId("manualQuestionId").value;
+        const button = byId("saveQuestionButton");
+        button.disabled = true;
+        try {
+            await api(questionId
+                ? `/api/test-drafts/${encodeURIComponent(selectedTest.id)}/questions/${Number(questionId)}`
+                : `/api/test-drafts/${encodeURIComponent(selectedTest.id)}/questions`, {
+                method: questionId ? "PATCH" : "POST",
+                body: JSON.stringify(questionId ? question : { question })
+            });
+            clearManualQuestionEdit();
+            await refreshSelectedTest();
+            showMessage("manualMessage", questionId ? "Test question updated." : "Question added to this test.");
+        } catch (error) {
+            showMessage("manualMessage", error.message, "error");
+        } finally {
+            savingQuestion = false;
+            button.disabled = false;
+        }
+    });
+
+    byId("cancelQuestionEdit").addEventListener("click", clearManualQuestionEdit);
+
+    byId("testQuestionsTable").addEventListener("click", async event => {
+        const button = event.target.closest("button[data-id]");
+        if (!button || !selectedTest) return;
+        const questionId = Number(button.dataset.id);
+        const question = selectedTest.questions.find(item => Number(item.id) === questionId);
+        if (button.classList.contains("edit-test-question") && question) {
+            beginQuestionEdit(question);
+        } else if (button.classList.contains("delete-test-question") &&
+            window.confirm("Remove this question from the current test?")) {
+            try {
+                await api(`/api/test-drafts/${encodeURIComponent(selectedTest.id)}/questions/${questionId}`, {
+                    method: "DELETE"
+                });
+                await refreshSelectedTest();
+                showMessage("testMessage", "Question removed from this test.");
+            } catch (error) {
+                showMessage("testMessage", error.message, "error");
+            }
+        }
+    });
+
+    byId("sharedQuestionBank").addEventListener("change", () => {
+        byId("addSharedQuestions").disabled =
+            !selectedTest ||
+            selectedTest.kind !== "draft" ||
+            !byId("sharedQuestionBank").querySelector('input[name="shared_question_id"]:checked');
+    });
+
+    byId("addSharedQuestions").addEventListener("click", async () => {
+        if (!selectedTest || selectedTest.kind !== "draft") return;
+        const questionIds = [
+            ...byId("sharedQuestionBank").querySelectorAll('input[name="shared_question_id"]:checked')
+        ].map(input => Number(input.value));
+        if (!questionIds.length) return;
+        try {
+            const result = await api(`/api/test-drafts/${encodeURIComponent(selectedTest.id)}/questions`, {
+                method: "POST",
+                body: JSON.stringify({ question_ids: questionIds })
+            });
+            await refreshSelectedTest();
+            showMessage(
+                "sharedQuestionMessage",
+                result.added_count
+                    ? `${result.added_count} shared question${result.added_count === 1 ? "" : "s"} added.`
+                    : "Those questions are already in this test."
+            );
+        } catch (error) {
+            showMessage("sharedQuestionMessage", error.message, "error");
         }
     });
 
     byId("testTable").addEventListener("click", async event => {
         const button = event.target.closest("button[data-id]");
         if (!button) return;
-        const id = Number(button.dataset.id);
+        const testId = button.dataset.id;
+        const kind = button.dataset.kind || "test";
         try {
-            if (button.classList.contains("start-test")) {
-                const result = await api(`/api/tests/${id}/start`, { method: "POST" });
-                activeTestId = id;
-                await loadActiveTest(result.test);
-                message("workflowMessage", "Test started. The first question is active; use Next question to progress manually.");
-                await loadSetup();
-                byId("activeTestPanel").scrollIntoView({ behavior: "smooth" });
-            } else {
-                const current = await api("/api/active-question");
-                if (!current.test || Number(current.test.id) !== id) {
-                    throw new Error("This test is not the active session.");
+            if (button.classList.contains("open-assessment")) {
+                await loadSelectedTest(testId, kind);
+                byId("workflowStep1").scrollIntoView({ behavior: "smooth", block: "start" });
+                showMessage("testMessage", `Opened “${selectedTest.test_name}”.`);
+            } else if (button.classList.contains("delete-assessment")) {
+                if (!window.confirm("Delete this test? This cannot be undone.")) return;
+                const url = kind === "draft"
+                    ? `/api/test-drafts/${encodeURIComponent(testId)}`
+                    : `/api/tests/${Number(testId)}`;
+                await api(url, { method: "DELETE" });
+                if (selectedTest && String(selectedTest.id) === String(testId)) {
+                    setSelectedTest(null);
+                    form.reset();
                 }
-                await loadActiveTest(current.test);
+                await loadAssessments();
+                showMessage("testMessage", "Test deleted.");
             }
         } catch (error) {
-            message("testMessage", error.message, "error");
+            showMessage("testMessage", error.message, "error");
+        }
+    });
+
+    byId("startTestButton").addEventListener("click", async () => {
+        if (!selectedTest || selectedTest.class_id === null) return;
+        const button = byId("startTestButton");
+        button.disabled = true;
+        try {
+            const result = await api(`/api/tests/${Number(selectedTest.id)}/start`, {
+                method: "POST"
+            });
+            setSelectedTest(result.test, true);
+            await loadActiveTest(result.test);
+            await loadAssessments();
+            showMessage("testMessage", "Test started. Use Next question to progress after reviewing responses.");
+            byId("activeTestPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (error) {
+            showMessage("testMessage", error.message, "error");
+        } finally {
+            updateWorkflow();
         }
     });
 
     byId("nextQuestion").addEventListener("click", async () => {
-        if (!activeTestId || !window.confirm("Move to the next question? The current question's responses are saved.")) return;
+        if (!activeTestId ||
+            !window.confirm("Move to the next question? The current question's responses are saved.")) return;
         try {
             const result = await api(`/api/tests/${activeTestId}/next`, { method: "POST" });
             await loadActiveTest(result.test);
-            message("workflowMessage", "Next question is active. The previous question's results remain saved.");
+            showMessage("workflowMessage", "Next question is active. The previous question's results remain saved.");
         } catch (error) {
-            message("workflowMessage", error.message, "error");
+            showMessage("workflowMessage", error.message, "error");
         }
     });
 
     byId("finishTest").addEventListener("click", async () => {
-        if (!activeTestId || !window.confirm("Finish this test? No further responses will be accepted.")) return;
+        if (!activeTestId ||
+            !window.confirm("Finish this test? No further responses will be accepted.")) return;
         const finishedId = activeTestId;
         try {
             const result = await api(`/api/tests/${finishedId}/finish`, { method: "POST" });
             activeTestId = null;
+            setSelectedTest(result.test, true);
             byId("activeTestPanel").hidden = true;
-            const summary = result.report.summary;
-            message(
-                "testMessage",
-                `Test finished. ${summary.total_students} students · ${summary.class_accuracy}% class accuracy · ${summary.total_correct} correct · ${summary.total_wrong} wrong · ${summary.total_unanswered} unanswered.`
-            );
-            const link = document.createElement("a");
-            link.className = "text-link";
-            link.href = `/results?test_id=${finishedId}`;
-            link.textContent = " View completed report →";
-            byId("testMessage").appendChild(link);
-            await loadSetup();
+            await loadAssessments();
+            showMessage("testMessage", "Test completed. Results and report exports are now available.");
         } catch (error) {
-            message("workflowMessage", error.message, "error");
+            showMessage("workflowMessage", error.message, "error");
         }
     });
 
     async function refreshLiveSession() {
-        if (!activeTestId) return;
+        if (!activeTestId || !selectedTest || selectedTest.status !== "in_progress") return;
         try {
             const current = await api("/api/active-question");
             if (current.test && Number(current.test.id) === activeTestId) {
                 await loadActiveTest(current.test);
             }
         } catch (error) {
-            message("workflowMessage", error.message, "error");
+            showMessage("workflowMessage", error.message, "error");
         }
     }
 
-    loadSetup().catch(error => message("testMessage", error.message, "error"));
+    window.addEventListener("qurio-test-questions-changed", () => {
+        refreshSelectedTest().catch(error =>
+            showMessage("testMessage", error.message, "error")
+        );
+    });
+
+    initialize().catch(error => showMessage("testMessage", error.message, "error"));
     window.setInterval(refreshLiveSession, 2500);
 })();
