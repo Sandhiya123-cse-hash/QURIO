@@ -151,32 +151,14 @@ function renderClasses() {
     });
 
     const standardSections = ["A", "B", "C", "D"];
-    const renderSection = (className, sectionName, sectionClasses, archivedExists) => {
-        if (!sectionClasses.length) {
-            if (archivedExists) {
-                return `<div class="section-card section-card-empty">
-                    <strong>Section ${escapeHtml(sectionName)}</strong>
-                    <small>Archived · show archived</small>
-                </div>`;
-            }
-            return isAdmin ? `
-                <button class="section-card add-section" type="button"
-                    data-class-name="${escapeHtml(className)}"
-                    data-section="${escapeHtml(sectionName)}">
-                    <strong>+ Add Section ${escapeHtml(sectionName)}</strong>
-                </button>
-            ` : `<div class="section-card section-card-empty" aria-hidden="true"></div>`;
-        }
-
-        return sectionClasses.map(item => `
+    const renderSection = item => `
             <article class="section-card${item.is_archived ? " is-archived" : ""}">
                 <a class="section-card-link"
                     href="/classes/${Number(item.id)}/students"
                     aria-label="${escapeHtml(item.class_name)} Section ${escapeHtml(item.section)}, ${Number(item.student_count)} students, ${escapeHtml(item.academic_year)}. Open student management">
-                    <strong>Section ${escapeHtml(sectionName)}</strong>
+                    <strong>Section ${escapeHtml(item.section.trim().toLocaleUpperCase())}</strong>
                     <span>${Number(item.student_count)} students</span>
-                    <small>${escapeHtml(item.academic_year)}</small>
-                    ${item.is_archived ? '<small class="section-archived">Archived</small>' : ""}
+                    <small>${escapeHtml(item.academic_year)}${item.is_archived ? " · Archived" : ""}</small>
                     ${!isAdmin ? `<small>${Number(item.test_count)} tests</small>` : ""}
                 </a>
                 ${isAdmin ? `
@@ -195,21 +177,14 @@ function renderClasses() {
                     </div>
                 ` : ""}
             </article>
-        `).join("");
-    };
+        `;
 
     classList.innerHTML = groups.size ? Array.from(groups.values()).map(group => {
-        const allGroupSections = classes.filter(item =>
-            item.class_name.trim().toLocaleLowerCase() === group.name.trim().toLocaleLowerCase()
-        );
-        const assignedSections = new Set(
-            group.sections.map(item => item.section.trim().toLocaleUpperCase())
-        );
-        allGroupSections.forEach(item =>
-            assignedSections.add(item.section.trim().toLocaleUpperCase())
-        );
+        const assignedSections = new Set(group.sections.map(item =>
+            item.section.trim().toLocaleUpperCase()
+        ));
         const sectionNames = [
-            ...standardSections,
+            ...standardSections.filter(section => assignedSections.has(section)),
             ...Array.from(assignedSections)
                 .filter(section => !standardSections.includes(section))
                 .sort((left, right) => left.localeCompare(right, undefined, {
@@ -217,16 +192,11 @@ function renderClasses() {
                     sensitivity: "base"
                 }))
         ];
-        const cards = sectionNames.flatMap(section => {
-            const matching = group.sections.filter(item =>
+        const cards = sectionNames.flatMap(section =>
+            group.sections.filter(item =>
                 item.section.trim().toLocaleUpperCase() === section
-            );
-            const archivedExists = allGroupSections.some(item =>
-                item.is_archived &&
-                item.section.trim().toLocaleUpperCase() === section
-            );
-            return [renderSection(group.name, section, matching, archivedExists)];
-        }).join("");
+            )
+        ).map(renderSection).join("");
 
         return `
             <section class="class-row" aria-label="${escapeHtml(group.name)} sections">
