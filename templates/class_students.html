@@ -19,13 +19,7 @@
     </div>
     </div>
 
-    <section class="class-assessments" {% if current_user.role == 'admin' %}hidden{% endif %}>
-        <div class="panel-heading">
-            <div><p class="eyebrow">ASSESSMENTS</p><h3>Tests and assigned questions</h3></div>
-            <a id="classTestLink" class="text-link" href="{{ url_for('tests_page') }}">Create or assign a test →</a>
-        </div>
-        <div id="classTests" class="class-test-list"><p class="text-muted">Loading this class's tests…</p></div>
-    </section>
+    
 
     <div class="roster-toolbar">
         <div class="roster-count"><strong id="studentCount">0</strong><span>students</span></div>

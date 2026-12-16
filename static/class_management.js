@@ -8,7 +8,7 @@
 
     const byId = id => document.getElementById(id);
     const isAdmin = document.body.dataset.role === "admin";
-    const classTests = byId("classTests");
+    
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
@@ -74,10 +74,9 @@
         byId("selectedClassMeta").textContent =
             `${classroom.academic_year}${classroom.is_archived ? " · Archived (read-only)" : ""}`;
         updateCardLinks();
-        const classTestLink = byId("classTestLink");
-        if (classTestLink) classTestLink.href = `/tests?class_id=${id}`;
+        
         loadStudents();
-        if (!isAdmin) loadClassTests(id);
+        
         renderClasses();
     }
 
@@ -97,40 +96,7 @@
         });
     }
 
-    async function loadClassTests(classId) {
-        const target = byId("classTests");
-        try {
-            const tests = await api(`/api/tests?class_id=${classId}`);
-            if (!tests.length) {
-                target.innerHTML = '<p class="empty-state">No tests assigned to this class yet.</p>';
-                return;
-            }
-            const details = await Promise.all(tests.map(item =>
-                api(`/api/tests/${Number(item.id)}`)
-            ));
-            const classroom = classes.find(item => Number(item.id) === Number(classId));
-            target.innerHTML = details.map(({ test }) => {
-                const action = test.status === "completed"
-                    ? `<a class="text-link" href="/results?test_id=${Number(test.id)}">View report →</a>`
-                    : `<a class="text-link" href="/tests?class_id=${Number(test.class_id)}">${test.status === "in_progress" ? "Open session →" : "Manage test →"}</a>`;
-                const deleteAction = classroom && classroom.is_archived
-                    ? `<button class="btn-small btn-small-danger delete-test" data-test-id="${Number(test.id)}" data-test-name="${escapeHtml(test.test_name)}" type="button">Delete Test</button>`
-                    : "";
-                const questions = test.questions.map(question =>
-                    `<li>Q${Number(question.position)} · ${escapeHtml(question.question_text)}</li>`
-                ).join("");
-                return `<article class="class-test-item">
-                    <div class="class-test-heading">
-                        <div><strong>${escapeHtml(test.test_name)}</strong><span class="status-badge status-${escapeHtml(test.status)}">${escapeHtml(test.status.replace("_", " "))}</span></div>
-                        <div>${action}${deleteAction}</div>
-                    </div>
-                    <ol>${questions}</ol>
-                </article>`;
-            }).join("");
-        } catch (error) {
-            target.innerHTML = `<p class="message error">${escapeHtml(error.message)}</p>`;
-        }
-    }
+    
 
     
 
@@ -337,28 +303,7 @@ function renderClasses() {
         }
     });
 
-    if (classTests) classTests.addEventListener("click", async event => {
-        const button = event.target.closest(".delete-test[data-test-id]");
-        if (!button) return;
-        const testId = Number(button.dataset.testId);
-        const testName = button.dataset.testName;
-        if (!window.confirm(
-            `Delete "${testName}"? This permanently removes the test, all student responses, scores, results, and generated reports. Questions used by other tests and student records will be preserved. This cannot be undone.`
-        )) return;
-        try {
-            await api(`/api/tests/${testId}`, { method: "DELETE" });
-            showMessage(
-                "classMessage",
-                `Deleted "${testName}" and its associated results.`
-            );
-            await refreshClasses();
-            if (selectedClassId !== null) {
-                await loadClassTests(selectedClassId);
-            }
-        } catch (error) {
-            showMessage("classMessage", error.message, "error");
-        }
-    });
+    
 
     const saveClassEdit = byId("saveClassEdit");
     if (saveClassEdit) saveClassEdit.addEventListener("click", async () => {
