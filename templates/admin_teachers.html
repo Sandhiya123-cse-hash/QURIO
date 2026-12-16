@@ -6,7 +6,11 @@
 {% block content %}
 
 <style>
-/* Teacher account cards */
+
+/* =====================================
+   TEACHER ACCOUNT CARDS
+===================================== */
+
 .teacher-row {
     border-top: 1px solid #eaddea;
     padding: 22px 0;
@@ -22,7 +26,11 @@
     color: #51445a;
 }
 
-/* Class selection area */
+
+/* =====================================
+   CLASS SELECTION
+===================================== */
+
 .class-selection {
     position: relative;
     margin-top: 15px;
@@ -43,7 +51,11 @@
     background: #704583;
 }
 
-/* Dropdown */
+
+/* =====================================
+   CLASS DROPDOWN
+===================================== */
+
 .class-dropdown {
     display: none;
     margin-top: 10px;
@@ -51,7 +63,7 @@
     background: #fff;
     border: 1px solid #e5d5e8;
     border-radius: 10px;
-    box-shadow: 0 5px 15px rgba(50, 20, 60, 0.10);
+    box-shadow: 0 5px 15px rgba(50,20,60,.10);
     max-height: 230px;
     overflow-y: auto;
 }
@@ -77,7 +89,11 @@
     accent-color: #563568;
 }
 
-/* Selected class display */
+
+/* =====================================
+   SELECTED CLASSES
+===================================== */
+
 .selected-heading {
     font-size: 13px;
     font-weight: 600;
@@ -107,7 +123,11 @@
     font-size: 13px;
 }
 
-/* Buttons */
+
+/* =====================================
+   ACTION BUTTONS
+===================================== */
+
 .assign-actions {
     display: flex;
     gap: 10px;
@@ -115,14 +135,21 @@
     flex-wrap: wrap;
 }
 
-.assign-save-btn {
-    background: #c64d96;
-    color: white;
+.assign-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
     border-radius: 8px;
     padding: 11px 19px;
     cursor: pointer;
     font-weight: 600;
+    font-size: 14px;
+}
+
+.assign-save-btn {
+    background: #c64d96;
+    color: white;
 }
 
 .assign-save-btn:hover {
@@ -132,28 +159,173 @@
 .invitation-btn {
     background: #edf4f0;
     color: #263f35;
-    border: none;
-    border-radius: 8px;
-    padding: 11px 18px;
-    cursor: pointer;
-    font-weight: 600;
 }
 
 .invitation-btn:hover {
     background: #dcebe2;
 }
 
+
+/* EDIT STAFF BUTTON */
+
+.assign-actions .edit-staff-btn {
+    display: inline-flex !important;
+    background: #eee5f5;
+    color: #563568;
+    border: 1px solid #dfcce9;
+}
+
+.assign-actions .edit-staff-btn:hover {
+    background: #e2d2ed;
+}
+
+
+/* =====================================
+   EDIT STAFF MODAL
+===================================== */
+
+.edit-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(35, 20, 40, 0.55);
+    z-index: 99999;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.edit-modal.show {
+    display: flex;
+}
+
+.edit-modal-content {
+    background: white;
+    width: 100%;
+    max-width: 460px;
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 10px 35px rgba(0,0,0,.2);
+    box-sizing: border-box;
+}
+
+.edit-modal-content h2 {
+    color: #563568;
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+.edit-modal-subtitle {
+    color: #817486;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+
+/* FORM FIELDS */
+
+.edit-form-group {
+    margin-bottom: 16px;
+}
+
+.edit-form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #563568;
+    margin-bottom: 7px;
+}
+
+.edit-form-group input,
+.edit-form-group select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #dfd0e4;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+.edit-form-group input:focus,
+.edit-form-group select:focus {
+    border-color: #87549b;
+    box-shadow: 0 0 0 3px rgba(135,84,155,.12);
+}
+
+
+/* MODAL BUTTONS */
+
+.edit-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.edit-modal-actions button {
+    padding: 11px 19px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancel-edit-btn {
+    background: #f1edf2;
+    color: #594b60;
+}
+
+.save-edit-btn {
+    background: #563568;
+    color: white;
+}
+
+.save-edit-btn:hover {
+    background: #704583;
+}
+
+.save-edit-btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+
+/* ERROR MESSAGE */
+
+.edit-error {
+    color: #c03955;
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+}
+
+
+/* RESPONSIVE */
+
 @media (max-width: 600px) {
+
     .class-selection {
         max-width: 100%;
     }
 
     .class-dropdown {
         width: 100%;
+        box-sizing: border-box;
     }
+
+    .edit-modal-content {
+        padding: 20px;
+    }
+
 }
+
 </style>
 
+
+<!-- =====================================
+     PAGE HEADING
+===================================== -->
 
 <section class="page-heading">
 
@@ -166,16 +338,26 @@
 </section>
 
 
+<!-- =====================================
+     FLASH MESSAGES
+===================================== -->
+
 {% with messages=get_flashed_messages(with_categories=true) %}
+
     {% for category,message in messages %}
+
         <div class="message {{ category }}">
             {{ message }}
         </div>
+
     {% endfor %}
+
 {% endwith %}
 
 
-<!-- CREATE TEACHER ACCOUNT -->
+<!-- =====================================
+     CREATE TEACHER ACCOUNT
+===================================== -->
 
 <section class="panel">
 
@@ -213,7 +395,9 @@
 </section>
 
 
-<!-- TEACHER ACCOUNTS AND CLASS ASSIGNMENT -->
+<!-- =====================================
+     TEACHER ACCOUNTS
+===================================== -->
 
 <section class="panel">
 
@@ -221,7 +405,16 @@
 
     {% for teacher in teachers %}
 
-        <article class="teacher-row" data-teacher="{{ teacher.id }}">
+        <article
+            class="teacher-row"
+            data-teacher="{{ teacher.id }}"
+            data-full-name="{{ teacher.full_name }}"
+            data-username="{{ teacher.username }}"
+            data-email="{{ teacher.email or '' }}"
+            data-active="{{ 1 if teacher.is_active else 0 }}"
+        >
+
+            <!-- TEACHER DETAILS -->
 
             <h3>
                 {{ teacher.full_name }}
@@ -234,13 +427,15 @@
 
             <p>
                 Status:
-                <strong>
+
+                <strong class="teacher-status">
                     {{ 'Active' if teacher.is_active else 'Inactive' }}
                 </strong>
+
             </p>
 
 
-            <!-- INDIVIDUAL CLASS SELECTION -->
+            <!-- CLASS SELECTION -->
 
             <div class="class-selection">
 
@@ -251,9 +446,6 @@
                 >
                     Select Classes ▼
                 </button>
-
-
-                <!-- DROPDOWN -->
 
                 <div class="class-dropdown">
 
@@ -266,6 +458,7 @@
                                 class="class-checkbox"
                                 value="{{ classroom.id }}"
                                 data-label="{{ classroom.class_name }} - {{ classroom.section }} ({{ classroom.academic_year }})"
+
                                 {% if classroom.id in assignments[teacher.id] %}
                                     checked
                                 {% endif %}
@@ -290,7 +483,7 @@
             </div>
 
 
-            <!-- SELECTED CLASSES FOR THIS TEACHER ONLY -->
+            <!-- SELECTED CLASSES -->
 
             <p class="selected-heading">
                 Selected Classes:
@@ -303,9 +496,11 @@
                     {% if classroom.id in assignments[teacher.id] %}
 
                         <span class="selected-class-tag">
+
                             {{ classroom.class_name }} -
                             {{ classroom.section }}
                             ({{ classroom.academic_year }})
+
                         </span>
 
                     {% endif %}
@@ -323,7 +518,9 @@
             </div>
 
 
-            <!-- ACTION BUTTONS -->
+            <!-- =====================================
+                 TEACHER ACTION BUTTONS
+            ===================================== -->
 
             <div class="assign-actions">
 
@@ -335,12 +532,24 @@
                     Save Assignments
                 </button>
 
+
                 <button
                     type="button"
                     class="invitation-btn"
                     onclick="resendInvitation({{ teacher.id }})"
                 >
                     Resend Invitation
+                </button>
+
+
+                <!-- EDIT STAFF BUTTON -->
+
+                <button
+                    type="button"
+                    class="edit-staff-btn"
+                    onclick="openEditStaff(this)"
+                >
+                    Edit Staff
                 </button>
 
             </div>
@@ -356,12 +565,157 @@
 </section>
 
 
+<!-- =====================================
+     EDIT STAFF POPUP
+===================================== -->
+
+<div
+    class="edit-modal"
+    id="editStaffModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editStaffTitle"
+>
+
+    <div class="edit-modal-content">
+
+        <h2 id="editStaffTitle">
+            Edit Staff Details
+        </h2>
+
+        <p class="edit-modal-subtitle">
+            Update teacher account information.
+        </p>
+
+
+        <form id="editStaffForm">
+
+            <input
+                type="hidden"
+                id="editTeacherId"
+            >
+
+
+            <!-- FULL NAME -->
+
+            <div class="edit-form-group">
+
+                <label for="editFullName">
+                    Full Name
+                </label>
+
+                <input
+                    type="text"
+                    id="editFullName"
+                    required
+                >
+
+            </div>
+
+
+            <!-- USERNAME -->
+
+            <div class="edit-form-group">
+
+                <label for="editUsername">
+                    Username
+                </label>
+
+                <input
+                    type="text"
+                    id="editUsername"
+                    required
+                >
+
+            </div>
+
+
+            <!-- EMAIL -->
+
+            <div class="edit-form-group">
+
+                <label for="editEmail">
+                    Email Address
+                </label>
+
+                <input
+                    type="email"
+                    id="editEmail"
+                    required
+                >
+
+            </div>
+
+
+            <!-- LOGIN STATUS -->
+
+            <div class="edit-form-group">
+
+                <label for="editStatus">
+                    Login Status
+                </label>
+
+                <select id="editStatus" required>
+
+                    <option value="1">Active</option>
+
+                    <option value="0">Inactive</option>
+
+                </select>
+
+            </div>
+
+
+            <!-- ERROR MESSAGE -->
+
+            <p
+                class="edit-error"
+                id="editStaffError"
+                role="alert"
+            ></p>
+
+
+            <!-- MODAL ACTIONS -->
+
+            <div class="edit-modal-actions">
+
+                <button
+                    type="button"
+                    class="cancel-edit-btn"
+                    onclick="closeEditStaff()"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="save-edit-btn"
+                    id="saveEditButton"
+                >
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
 <script>
+
+/* =====================================
+   CSRF TOKEN
+===================================== */
 
 const csrfToken = {{ csrf_token | tojson }};
 
 
-// API REQUEST
+/* =====================================
+   API REQUEST
+===================================== */
 
 async function apiRequest(url, method, data) {
 
@@ -381,7 +735,9 @@ async function apiRequest(url, method, data) {
 }
 
 
-// OPEN AND CLOSE INDIVIDUAL DROPDOWN
+/* =====================================
+   CLASS DROPDOWN
+===================================== */
 
 function toggleClassDropdown(button) {
 
@@ -394,13 +750,13 @@ function toggleClassDropdown(button) {
 }
 
 
-// UPDATE SELECTED CLASS NAMES
+/* =====================================
+   CLASS CHECKBOX EVENTS
+===================================== */
 
 document.querySelectorAll('.teacher-row').forEach(card => {
 
     const checkboxes = card.querySelectorAll('.class-checkbox');
-
-    const selectedContainer = card.querySelector('.selected-classes');
 
     checkboxes.forEach(checkbox => {
 
@@ -415,7 +771,9 @@ document.querySelectorAll('.teacher-row').forEach(card => {
 });
 
 
-// DISPLAY SELECTED CLASSES FOR THE CURRENT STAFF MEMBER
+/* =====================================
+   UPDATE SELECTED CLASS NAMES
+===================================== */
 
 function updateSelectedClasses(card) {
 
@@ -453,7 +811,9 @@ function updateSelectedClasses(card) {
 }
 
 
-// SAVE CLASS ASSIGNMENTS
+/* =====================================
+   SAVE CLASS ASSIGNMENTS
+===================================== */
 
 async function saveAssignments(button) {
 
@@ -479,7 +839,9 @@ async function saveAssignments(button) {
 
             'POST',
 
-            { class_ids: ids }
+            {
+                class_ids: ids
+            }
 
         );
 
@@ -493,11 +855,17 @@ async function saveAssignments(button) {
 
         } else {
 
-            alert(result.error || 'Unable to save class assignments.');
+            alert(
+                result.error ||
+                result.message ||
+                'Unable to save class assignments.'
+            );
 
         }
 
     } catch (error) {
+
+        console.error(error);
 
         alert('Unable to contact the server.');
 
@@ -512,7 +880,9 @@ async function saveAssignments(button) {
 }
 
 
-// RESEND INVITATION
+/* =====================================
+   RESEND INVITATION
+===================================== */
 
 async function resendInvitation(id) {
 
@@ -536,23 +906,225 @@ async function resendInvitation(id) {
 
         const result = await response.json();
 
-        alert(
+        if (response.ok && result.success) {
 
-            response.ok && result.success
+            alert('Invitation email sent successfully.');
 
-                ? 'Invitation email sent successfully.'
+        } else {
 
-                : (result.error || 'Unable to send invitation.')
+            alert(
+                result.error ||
+                result.message ||
+                'Unable to send invitation.'
+            );
 
-        );
+        }
 
     } catch (error) {
+
+        console.error(error);
 
         alert('Unable to contact the server.');
 
     }
 
 }
+
+
+/* =====================================
+   OPEN EDIT STAFF POPUP
+===================================== */
+
+function openEditStaff(button) {
+
+    const card = button.closest('.teacher-row');
+
+    if (!card) {
+
+        console.error('Teacher account card not found.');
+
+        return;
+
+    }
+
+    const teacherId = card.dataset.teacher;
+
+    document.getElementById('editTeacherId').value =
+        teacherId;
+
+    document.getElementById('editFullName').value =
+        card.dataset.fullName;
+
+    document.getElementById('editUsername').value =
+        card.dataset.username;
+
+    document.getElementById('editEmail').value =
+        card.dataset.email;
+
+    document.getElementById('editStatus').value =
+        card.dataset.active;
+
+    const errorBox =
+        document.getElementById('editStaffError');
+
+    errorBox.style.display = 'none';
+
+    errorBox.textContent = '';
+
+    document.getElementById('editStaffModal').classList.add('show');
+
+}
+
+
+/* =====================================
+   CLOSE EDIT STAFF POPUP
+===================================== */
+
+function closeEditStaff() {
+
+    document.getElementById('editStaffModal').classList.remove('show');
+
+}
+
+
+/* CLOSE WHEN CLICKING OUTSIDE */
+
+document.getElementById('editStaffModal').addEventListener(
+    'click',
+    function(event) {
+
+        if (event.target === this) {
+
+            closeEditStaff();
+
+        }
+
+    }
+);
+
+
+/* =====================================
+   SAVE EDITED STAFF DETAILS
+===================================== */
+
+document.getElementById('editStaffForm').addEventListener(
+    'submit',
+
+    async function(event) {
+
+        event.preventDefault();
+
+        const teacherId =
+            document.getElementById('editTeacherId').value;
+
+        const fullName =
+            document.getElementById('editFullName').value.trim();
+
+        const username =
+            document.getElementById('editUsername').value.trim();
+
+        const email =
+            document.getElementById('editEmail').value.trim();
+
+        const isActive =
+            document.getElementById('editStatus').value === '1';
+
+        const saveButton =
+            document.getElementById('saveEditButton');
+
+        const errorBox =
+            document.getElementById('editStaffError');
+
+
+        /* VALIDATION */
+
+        if (!fullName || !username || !email) {
+
+            errorBox.textContent =
+                'Please fill in all fields.';
+
+            errorBox.style.display = 'block';
+
+            return;
+
+        }
+
+
+        saveButton.disabled = true;
+
+        saveButton.textContent = 'Saving...';
+
+        errorBox.style.display = 'none';
+
+
+        try {
+
+            const response = await apiRequest(
+
+                `/api/admin/teachers/${teacherId}/account`,
+
+                'PATCH',
+
+                {
+
+                    full_name: fullName,
+
+                    username: username,
+
+                    email: email,
+
+                    is_active: isActive
+
+                }
+
+            );
+
+
+            const result = await response.json();
+
+
+            if (response.ok && result.success) {
+
+                alert('Teacher account updated successfully.');
+
+                closeEditStaff();
+
+                window.location.reload();
+
+            } else {
+
+                errorBox.textContent =
+
+                    result.error ||
+
+                    result.message ||
+
+                    'Unable to update teacher account.';
+
+                errorBox.style.display = 'block';
+
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+            errorBox.textContent =
+                'Unable to contact the server.';
+
+            errorBox.style.display = 'block';
+
+        } finally {
+
+            saveButton.disabled = false;
+
+            saveButton.textContent = 'Save Changes';
+
+        }
+
+    }
+
+);
 
 </script>
 

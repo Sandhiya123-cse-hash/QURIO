@@ -532,17 +532,128 @@ def assign_teacher_classes(teacher_id):
 @app.route('/api/admin/teachers/<int:teacher_id>/account', methods=['PATCH'])
 @auth_module.role_required('admin')
 def update_teacher_account(teacher_id):
+
     data = request.get_json(silent=True) or {}
-    with database.get_connection() as con:
-        teacher = con.execute("SELECT id FROM users WHERE id=? AND role='teacher'", (teacher_id,)).fetchone()
-        if not teacher: return api_error('Teacher not found.', 404)
-        if 'is_active' in data:
-            con.execute('UPDATE users SET is_active=? WHERE id=?', (1 if data['is_active'] else 0, teacher_id))
-        if data.get('temporary_password'):
-            password = data['temporary_password']
-            if len(password) < 10: return api_error('Temporary password must contain at least 10 characters.', 400)
-            con.execute('UPDATE users SET password_hash=?, must_change_password=1 WHERE id=?', (generate_password_hash(password), teacher_id))
-    return jsonify({'success': True})
+
+    if not isinstance(data, dict):
+        return api_error('Invalid request data.', 400)
+
+    allowed_fields = {'full_name', 'username', 'email', 'is_active', 'temporary_password'}
+
+    if not set(data.keys()).issubset(allowed_fields):
+        return api_error('Invalid fields supplied.', 400)
+
+    try:
+        with database.get_connection() as con:
+
+            teacher = con.execute("""
+                SELECT id
+                FROM users
+                WHERE id=? AND role='teacher'
+            """, (teacher_id,)).fetchone()
+
+            if not teacher:
+                return api_error('Teacher not found.', 404)
+
+            updates = {}
+
+            # Update teacher full name
+            if 'full_name' in data:
+                full_name = data['full_name']
+
+                if not isinstance(full_name, str) or not full_name.strip():
+                    return api_error('Enter a valid teacher name.', 400)
+
+                updates['full_name'] = full_name.strip()
+
+            # Update username
+            if 'username' in data:
+                username = data['username']
+
+                if not isinstance(username, str) or not username.strip():
+                    return api_error('Enter a valid username.', 400)
+
+                username = username.strip()
+
+                duplicate = con.execute("""
+                    SELECT id FROM users
+                    WHERE username=? AND id!=?
+                """, (username, teacher_id)).fetchone()
+
+                if duplicate:
+                    return api_error('Username already exists.', 409)
+
+                updates['username'] = username
+
+            # Update email
+            if 'email' in data:
+                email = data['email']
+
+                if not isinstance(email, str):
+                    return api_error('Enter a valid email address.', 400)
+
+                email = email.strip().lower()
+
+                if '@' not in email or '.' not in email.split('@')[-1]:
+                    return api_error('Enter a valid email address.', 400)
+
+                duplicate = con.execute("""
+                    SELECT id FROM users
+                    WHERE email=? AND id!=?
+                """, (email, teacher_id)).fetchone()
+
+                if duplicate:
+                    return api_error('Email address already exists.', 409)
+
+                updates['email'] = email
+
+            # Activate / Deactivate teacher
+            if 'is_active' in data:
+                if not isinstance(data['is_active'], bool):
+                    return api_error('Invalid account status.', 400)
+
+                updates['is_active'] = 1 if data['is_active'] else 0
+
+            # Preserve existing temporary password functionality
+            if data.get('temporary_password'):
+                password = data['temporary_password']
+
+                if not isinstance(password, str) or len(password) < 10:
+                    return api_error(
+                        'Temporary password must contain at least 10 characters.',
+                        400
+                    )
+
+                updates['password_hash'] = generate_password_hash(password)
+                updates['must_change_password'] = 1
+
+            if updates:
+                columns = ', '.join(
+                    f'"{column}"=?' for column in updates
+                )
+
+                values = list(updates.values())
+                values.append(teacher_id)
+
+                con.execute(
+                    f'UPDATE users SET {columns} WHERE id=?',
+                    values
+                )
+
+        return jsonify({
+            'success': True,
+            'message': 'Teacher account updated successfully.'
+        })
+
+    except sqlite3.IntegrityError:
+        return api_error(
+            'Username or email address already exists.',
+            409
+        )
+
+    except Exception:
+        logger.exception('Updating teacher account failed')
+        return api_error('Unable to update teacher account.', 500)
 
 
 # --------------------------------------------------
