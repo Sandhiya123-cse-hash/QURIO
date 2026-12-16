@@ -2904,8 +2904,8 @@ tr:hover td { background: #fcf9fd; }
 .section-card-link:focus-visible{outline:2px solid #526de5;outline-offset:2px;border-radius:3px}
 .section-card-link strong{overflow:hidden;color:#304058;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 .section-card-link span,.section-card-link small{overflow:hidden;color:#778398;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
-.section-card-actions{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
-.section-card-actions .icon-button{min-width:0;padding:4px 3px;font-size:9px;line-height:1.2;white-space:nowrap}
+.section-card-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.section-card-actions .icon-button{min-width:0;padding:5px 6px;font-size:9px;line-height:1.2;white-space:nowrap}
 .section-card-actions button:disabled{opacity:.5}
 @media(max-width:1250px){.class-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.class-row{grid-template-columns:1fr;gap:7px}.class-sections{grid-template-columns:repeat(2,minmax(0,1fr))}}

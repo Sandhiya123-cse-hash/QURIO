@@ -116,7 +116,6 @@ function renderClasses() {
         groups.get(key).sections.push(item);
     });
 
-    const standardSections = ["A", "B", "C", "D"];
     const renderSection = item => `
             <article class="section-card${item.is_archived ? " is-archived" : ""}">
                 <a class="section-card-link"
@@ -145,19 +144,22 @@ function renderClasses() {
             </article>
         `;
 
-    classList.innerHTML = groups.size ? Array.from(groups.values()).map(group => {
+    classList.innerHTML = groups.size ? Array.from(groups.values())
+        .sort((left, right) => left.name.localeCompare(
+            right.name,
+            undefined,
+            { numeric: true, sensitivity: "base" }
+        ))
+        .map(group => {
         const assignedSections = new Set(group.sections.map(item =>
             item.section.trim().toLocaleUpperCase()
         ));
-        const sectionNames = [
-            ...standardSections.filter(section => assignedSections.has(section)),
-            ...Array.from(assignedSections)
-                .filter(section => !standardSections.includes(section))
-                .sort((left, right) => left.localeCompare(right, undefined, {
-                    numeric: true,
-                    sensitivity: "base"
-                }))
-        ];
+        const sectionNames = Array.from(assignedSections).sort((left, right) =>
+            left.localeCompare(right, undefined, {
+                numeric: true,
+                sensitivity: "base"
+            })
+        );
         const cards = sectionNames.flatMap(section =>
             group.sections.filter(item =>
                 item.section.trim().toLocaleUpperCase() === section
