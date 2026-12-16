@@ -390,12 +390,23 @@ def admin_teachers():
         ]
 
         classes = [
-            dict(x) for x in con.execute("""
-                SELECT id, class_name, section, academic_year
-                FROM classes
-                WHERE is_archived=0
-                ORDER BY class_name, section
-            """).fetchall()
+            
+
+    dict(x) for x in con.execute("""
+        SELECT id, class_name, section, academic_year
+        FROM classes
+        WHERE is_archived = 0
+        ORDER BY
+            CAST(
+                TRIM(
+                    REPLACE(LOWER(class_name), 'class', '')
+                ) AS INTEGER
+            ) ASC,
+            section COLLATE NOCASE ASC,
+            academic_year ASC
+    """).fetchall()
+
+
         ]
 
         assignments = {
