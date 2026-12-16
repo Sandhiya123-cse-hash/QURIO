@@ -1,0 +1,12 @@
+/* QURIO SPARK navy, violet and teal interface overrides — no pink */
+:root{--qurio-navy:#17233f;--qurio-violet:#6657c8;--qurio-teal:#0c9b91;--qurio-soft:#f3f6fb;--qurio-border:#e3e9f2}
+body{background:#f5f7fb;color:#24324b}
+.sidebar{background:#17233f!important;border-right:1px solid #263b62!important}
+.brand-mark{background:#6657c8!important}.side-link.active{background:#ffffff18!important;color:#fff!important;border-left-color:#20c4b5!important}.side-link:hover{background:#ffffff12!important}
+.button-link,button:not(.mobile-menu-toggle):not(.toggle-password):not(.logout-icon){transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.button-link,button[type=submit],.submit-button{background:#0c9b91!important;color:#fff!important;border-color:#0c9b91!important}
+.button-link:hover,button[type=submit]:hover,.submit-button:hover{background:#087d76!important;transform:translateY(-2px);box-shadow:0 8px 18px #0c9b9128}
+.panel,.metric-card,.teacher-row{border-color:#e3e9f2!important;box-shadow:0 7px 22px #17233f08}
+.eyebrow{color:#6657c8!important}.section-badge{background:#e8f6f5!important;color:#087d76!important}
+.forgot-password-link{text-align:right;margin-top:14px}.forgot-password-link a{color:#0c8f87;font-weight:700;text-decoration:none}.forgot-password-link a:hover{text-decoration:underline}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}

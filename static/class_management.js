@@ -229,14 +229,6 @@ function renderClasses() {
     });
 
     if (classList) classList.addEventListener("click", async event => {
-        const addSection = event.target.closest("button.add-section");
-        if (addSection) {
-            byId("className").value = addSection.dataset.className;
-            byId("classSection").value = addSection.dataset.section;
-            byId("academicYear").focus();
-            return;
-        }
-
         const button = event.target.closest("button[data-id]");
         if (!button) return;
 
