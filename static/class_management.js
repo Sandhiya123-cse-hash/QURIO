@@ -40,7 +40,7 @@
     }
 
     async function loadClasses() {
-        const showArchived = isStudentPage || byId("showArchived").checked;
+        const showArchived = isStudentPage || byId("showArchived").checked || isAdmin;
         classes = await api(`/api/classes${showArchived ? "?include_archived=1" : ""}`);
 
         if (isStudentPage) {
@@ -137,61 +137,105 @@
 function renderClasses() {
     if (!classList) return;
     const showArchived = byId("showArchived").checked;
+    const visibleClasses = classes.filter(item =>
+        showArchived || !item.is_archived
+    );
 
-    classList.innerHTML = classes.length ? classes.map(item => {
-        return `
-            <article
-                class="class-item"
-                data-class-id="${Number(item.id)}"
-                role="group"
-                tabindex="0"
-                aria-label="${escapeHtml(item.class_name)} ${escapeHtml(item.section)}; press Enter to open students"
-            >
-                <div class="class-avatar">
-                    ${escapeHtml(item.class_name.slice(0, 1).toUpperCase())}
-                </div>
+    const groups = new Map();
+    visibleClasses.forEach(item => {
+        const key = item.class_name.trim().toLocaleLowerCase();
+        if (!groups.has(key)) {
+            groups.set(key, { name: item.class_name, sections: [] });
+        }
+        groups.get(key).sections.push(item);
+    });
 
-                <div class="class-item-main">
-                    <strong>
-                        ${escapeHtml(item.class_name)}
-                        <span class="section-badge">
-                            ${escapeHtml(item.section)}
-                        </span>
-                    </strong>
+    const standardSections = ["A", "B", "C", "D"];
+    const renderSection = (className, sectionName, sectionClasses, archivedExists) => {
+        if (!sectionClasses.length) {
+            if (archivedExists) {
+                return `<div class="section-card section-card-empty">
+                    <strong>Section ${escapeHtml(sectionName)}</strong>
+                    <small>Archived · show archived</small>
+                </div>`;
+            }
+            return isAdmin ? `
+                <button class="section-card add-section" type="button"
+                    data-class-name="${escapeHtml(className)}"
+                    data-section="${escapeHtml(sectionName)}">
+                    <strong>+ Add Section ${escapeHtml(sectionName)}</strong>
+                </button>
+            ` : `<div class="section-card section-card-empty" aria-hidden="true"></div>`;
+        }
 
-                    <small>
-                        ${escapeHtml(item.academic_year)}
-                        · ${Number(item.student_count)} students
-                        ${!isAdmin ? ` · ${Number(item.test_count)} tests` : ""}
-                        ${item.is_archived ? " · Archived" : ""}
-                    </small>
-                </div>
-
+        return sectionClasses.map(item => `
+            <article class="section-card${item.is_archived ? " is-archived" : ""}">
+                <a class="section-card-link"
+                    href="/classes/${Number(item.id)}/students"
+                    aria-label="${escapeHtml(item.class_name)} Section ${escapeHtml(item.section)}, ${Number(item.student_count)} students, ${escapeHtml(item.academic_year)}. Open student management">
+                    <strong>Section ${escapeHtml(sectionName)}</strong>
+                    <span>${Number(item.student_count)} students</span>
+                    <small>${escapeHtml(item.academic_year)}</small>
+                    ${item.is_archived ? '<small class="section-archived">Archived</small>' : ""}
+                    ${!isAdmin ? `<small>${Number(item.test_count)} tests</small>` : ""}
+                </a>
                 ${isAdmin ? `
-                    <div class="class-item-actions">
+                    <div class="section-card-actions">
                         <button class="icon-button edit-class"
-                            data-id="${Number(item.id)}" type="button">
-                            Edit
-                        </button>
-
+                            data-id="${Number(item.id)}" type="button">Edit</button>
                         <button class="icon-button archive-class"
                             data-id="${Number(item.id)}"
                             data-archived="${Number(item.is_archived)}"
-                            type="button">
-                            ${item.is_archived ? "Restore" : "Archive"}
-                        </button>
-
+                            type="button">${item.is_archived ? "Restore" : "Archive"}</button>
                         <button class="icon-button delete-class"
-                            data-id="${Number(item.id)}"
-                            type="button"
+                            data-id="${Number(item.id)}" type="button"
                             ${item.is_archived && Number(item.test_count) > 0
                                 ? "disabled title=\"Delete this class's tests first.\""
-                                : ""}>
-                            Delete
-                        </button>
+                                : ""}>Delete</button>
                     </div>
                 ` : ""}
             </article>
+        `).join("");
+    };
+
+    classList.innerHTML = groups.size ? Array.from(groups.values()).map(group => {
+        const allGroupSections = classes.filter(item =>
+            item.class_name.trim().toLocaleLowerCase() === group.name.trim().toLocaleLowerCase()
+        );
+        const assignedSections = new Set(
+            group.sections.map(item => item.section.trim().toLocaleUpperCase())
+        );
+        allGroupSections.forEach(item =>
+            assignedSections.add(item.section.trim().toLocaleUpperCase())
+        );
+        const sectionNames = [
+            ...standardSections,
+            ...Array.from(assignedSections)
+                .filter(section => !standardSections.includes(section))
+                .sort((left, right) => left.localeCompare(right, undefined, {
+                    numeric: true,
+                    sensitivity: "base"
+                }))
+        ];
+        const cards = sectionNames.flatMap(section => {
+            const matching = group.sections.filter(item =>
+                item.section.trim().toLocaleUpperCase() === section
+            );
+            const archivedExists = allGroupSections.some(item =>
+                item.is_archived &&
+                item.section.trim().toLocaleUpperCase() === section
+            );
+            return [renderSection(group.name, section, matching, archivedExists)];
+        }).join("");
+
+        return `
+            <section class="class-row" aria-label="${escapeHtml(group.name)} sections">
+                <div class="class-row-heading">
+                    <h3>${escapeHtml(group.name)}</h3>
+                    <span>${group.sections.length} ${group.sections.length === 1 ? "section" : "sections"}</span>
+                </div>
+                <div class="class-sections">${cards}</div>
+            </section>
         `;
     }).join("") : `
         <p class="empty-state">
@@ -249,19 +293,20 @@ function renderClasses() {
     });
 
     if (classList) classList.addEventListener("click", async event => {
-    const button = event.target.closest("button[data-id]");
-
-    if (!button) {
-        const card = event.target.closest(".class-item[data-class-id]");
-        if (card) {
-            window.location.assign(`/classes/${Number(card.dataset.classId)}/students`);
+        const addSection = event.target.closest("button.add-section");
+        if (addSection) {
+            byId("className").value = addSection.dataset.className;
+            byId("classSection").value = addSection.dataset.section;
+            byId("academicYear").focus();
+            return;
         }
-        return;
-    }
 
-    event.preventDefault();
-    event.stopPropagation();
-    const id = Number(button.dataset.id);
+        const button = event.target.closest("button[data-id]");
+        if (!button) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        const id = Number(button.dataset.id);
         const classroom = classes.find(item => Number(item.id) === id);
         try {
             if (button.classList.contains("edit-class") && classroom) {
@@ -320,15 +365,6 @@ function renderClasses() {
         } catch (error) {
             showMessage("classMessage", error.message, "error");
         }
-    });
-
-    if (classList) classList.addEventListener("keydown", event => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        if (event.target.closest("button")) return;
-        const card = event.target.closest(".class-item[data-class-id]");
-        if (!card) return;
-        event.preventDefault();
-        window.location.assign(`/classes/${Number(card.dataset.classId)}/students`);
     });
 
     if (classTests) classTests.addEventListener("click", async event => {

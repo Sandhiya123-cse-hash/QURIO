@@ -159,6 +159,62 @@ class ClassroomWorkflowTests(unittest.TestCase):
             200
         )
 
+    def test_sections_keep_independent_students_and_navigation_when_edited(self):
+        section_a_id = self.create_class()
+        section_b_response = self.client.post("/api/classes", json={
+            "class_name": "Class 10",
+            "section": "B",
+            "academic_year": "2026-27"
+        })
+        self.assertEqual(section_b_response.status_code, 201)
+        section_b_id = section_b_response.json["class"]["id"]
+        self.add_student(section_a_id, "STU001", "Ada Lovelace")
+        self.add_student(section_b_id, "STU001", "Grace Hopper")
+
+        classes = {
+            classroom["id"]: classroom
+            for classroom in self.client.get("/api/classes").json
+        }
+        self.assertEqual(classes[section_a_id]["student_count"], 1)
+        self.assertEqual(classes[section_b_id]["student_count"], 1)
+        for class_id in (section_a_id, section_b_id):
+            page = self.client.get(f"/classes/{class_id}/students")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(f'data-class-id="{class_id}"'.encode(), page.data)
+
+        self.assertEqual(
+            [student["student_name"] for student in self.client.get(
+                f"/api/classes/{section_a_id}/students"
+            ).json],
+            ["Ada Lovelace"]
+        )
+        self.assertEqual(
+            [student["student_name"] for student in self.client.get(
+                f"/api/classes/{section_b_id}/students"
+            ).json],
+            ["Grace Hopper"]
+        )
+
+        edited = self.client.patch(f"/api/classes/{section_b_id}", json={
+            "class_name": "Class 10",
+            "section": "C",
+            "academic_year": "2026-27"
+        })
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(edited.json["class"]["id"], section_b_id)
+        self.assertEqual(edited.json["class"]["section"], "C")
+        self.assertEqual(
+            self.client.get(f"/api/classes/{section_b_id}/students").json[0]["student_name"],
+            "Grace Hopper"
+        )
+
+        duplicate = self.client.post("/api/classes", json={
+            "class_name": "Class 10",
+            "section": "A",
+            "academic_year": "2026-27"
+        })
+        self.assertEqual(duplicate.status_code, 409)
+
     def test_archived_class_with_tests_cannot_be_permanently_deleted(self):
         class_id = self.create_class()
         question_id = self.add_question("Question?", "A")
