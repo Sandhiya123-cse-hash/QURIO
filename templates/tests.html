@@ -14,8 +14,21 @@
         <form id="testForm" class="stack-form">
             <label>Class and section<select id="testClass" required><option value="">Choose a class</option></select></label>
             <label>Test name<input id="testName" type="text" placeholder="e.g. Unit 3 review" required></label>
-            <div class="panel-heading"><h3>Choose questions</h3><span id="questionSelectionCount" class="text-muted">0 selected</span></div>
-            <div id="questionBank" class="question-selection"><p class="text-muted">Loading questions…</p></div>
+            <div class="panel-heading">
+                <h3>Choose questions</h3>
+
+            <div style="display: flex; align-items: center; gap: 15px;">
+                    <span id="questionSelectionCount" class="text-muted">0 selected</span>
+
+                    <button type="button" id="selectAllQuestions" class="btn-secondary">
+                        Select All
+                    </button>
+            </div>
+        </div>
+
+        <div id="questionBank" class="question-selection">
+            <p class="text-muted">Loading questions…</p>
+        </div>
             <button type="submit">Save test</button>
         </form>
         <div id="testMessage" class="message" role="status"></div>

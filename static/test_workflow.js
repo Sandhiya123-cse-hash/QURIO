@@ -58,11 +58,47 @@
         }
     }
 
-    function updateSelectionCount() {
-        const selected = document.querySelectorAll('input[name="question_id"]:checked').length;
-        byId("questionSelectionCount").textContent = `${selected} selected`;
+    
+function updateSelectionCount() {
+    const checkboxes = [
+        ...document.querySelectorAll('input[name="question_id"]')
+    ];
+
+    const selected = checkboxes.filter(input => input.checked).length;
+
+    byId("questionSelectionCount").textContent = `${selected} selected`;
+
+    const selectAllButton = byId("selectAllQuestions");
+
+    if (selectAllButton) {
+        selectAllButton.textContent =
+            checkboxes.length > 0 && selected === checkboxes.length
+                ? "Deselect All"
+                : "Select All";
     }
-    byId("questionBank").addEventListener("change", updateSelectionCount);
+}
+
+byId("questionBank").addEventListener("change", updateSelectionCount);
+
+const selectAllButton = byId("selectAllQuestions");
+
+if (selectAllButton) {
+    selectAllButton.addEventListener("click", () => {
+
+        const checkboxes = [
+            ...document.querySelectorAll('input[name="question_id"]')
+        ];
+
+        const selectAll = checkboxes.some(input => !input.checked);
+
+        checkboxes.forEach(input => {
+            input.checked = selectAll;
+        });
+
+        updateSelectionCount();
+    });
+}
+
 
     function renderTests(tests) {
         byId("testTable").innerHTML = tests.length ? tests.map(test => {
