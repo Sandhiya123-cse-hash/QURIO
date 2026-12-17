@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Teacher Accounts | QURIO{% endblock %}
@@ -6,11 +7,6 @@
 {% block content %}
 
 <style>
-
-/* =====================================
-   TEACHER ACCOUNT CARDS
-===================================== */
-
 .teacher-row {
     border-top: 1px solid #eaddea;
     padding: 22px 0;
@@ -25,11 +21,6 @@
     margin: 7px 0;
     color: #51445a;
 }
-
-
-/* =====================================
-   CLASS SELECTION
-===================================== */
 
 .class-selection {
     position: relative;
@@ -50,11 +41,6 @@
 .select-class-btn:hover {
     background: #704583;
 }
-
-
-/* =====================================
-   CLASS DROPDOWN
-===================================== */
 
 .class-dropdown {
     display: none;
@@ -81,18 +67,9 @@
     cursor: pointer;
 }
 
-.class-option:last-child {
-    border-bottom: none;
-}
-
 .class-option input {
     accent-color: #563568;
 }
-
-
-/* =====================================
-   SELECTED CLASSES
-===================================== */
 
 .selected-heading {
     font-size: 13px;
@@ -123,11 +100,6 @@
     font-size: 13px;
 }
 
-
-/* =====================================
-   ACTION BUTTONS
-===================================== */
-
 .assign-actions {
     display: flex;
     gap: 10px;
@@ -156,39 +128,17 @@
     background: #ad3e82;
 }
 
-.invitation-btn {
-    background: #edf4f0;
-    color: #263f35;
-}
-
-.invitation-btn:hover {
-    background: #dcebe2;
-}
-
-
-/* EDIT STAFF BUTTON */
-
 .assign-actions .edit-staff-btn {
-    display: inline-flex !important;
     background: #eee5f5;
     color: #563568;
     border: 1px solid #dfcce9;
 }
 
-.assign-actions .edit-staff-btn:hover {
-    background: #e2d2ed;
-}
-
-
-/* =====================================
-   EDIT STAFF MODAL
-===================================== */
-
 .edit-modal {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(35, 20, 40, 0.55);
+    background: rgba(35,20,40,.55);
     z-index: 99999;
     justify-content: center;
     align-items: center;
@@ -212,7 +162,6 @@
 .edit-modal-content h2 {
     color: #563568;
     margin-top: 0;
-    margin-bottom: 8px;
 }
 
 .edit-modal-subtitle {
@@ -220,9 +169,6 @@
     font-size: 14px;
     margin-bottom: 22px;
 }
-
-
-/* FORM FIELDS */
 
 .edit-form-group {
     margin-bottom: 16px;
@@ -244,17 +190,7 @@
     border: 1px solid #dfd0e4;
     border-radius: 8px;
     font-size: 14px;
-    outline: none;
 }
-
-.edit-form-group input:focus,
-.edit-form-group select:focus {
-    border-color: #87549b;
-    box-shadow: 0 0 0 3px rgba(135,84,155,.12);
-}
-
-
-/* MODAL BUTTONS */
 
 .edit-modal-actions {
     display: flex;
@@ -281,17 +217,10 @@
     color: white;
 }
 
-.save-edit-btn:hover {
-    background: #704583;
-}
-
 .save-edit-btn:disabled {
     opacity: .6;
     cursor: not-allowed;
 }
-
-
-/* ERROR MESSAGE */
 
 .edit-error {
     color: #c03955;
@@ -300,16 +229,10 @@
     display: none;
 }
 
-
-/* RESPONSIVE */
-
 @media (max-width: 600px) {
-
-    .class-selection {
-        max-width: 100%;
-    }
-
+    .class-selection,
     .class-dropdown {
+        max-width: 100%;
         width: 100%;
         box-sizing: border-box;
     }
@@ -317,54 +240,29 @@
     .edit-modal-content {
         padding: 20px;
     }
-
 }
-
 </style>
 
-
-<!-- =====================================
-     PAGE HEADING
-===================================== -->
-
 <section class="page-heading">
-
     <p class="eyebrow">ACCOUNT MANAGEMENT</p>
-
     <h1>Teacher accounts</h1>
-
-    <p>Create teacher accounts and send password setup invitations.</p>
-
+    <p>Create teacher accounts using a username and temporary password.</p>
 </section>
 
-
-<!-- =====================================
-     FLASH MESSAGES
-===================================== -->
-
 {% with messages=get_flashed_messages(with_categories=true) %}
-
-    {% for category,message in messages %}
-
+    {% for category, message in messages %}
         <div class="message {{ category }}">
             {{ message }}
         </div>
-
     {% endfor %}
-
 {% endwith %}
 
-
-<!-- =====================================
-     CREATE TEACHER ACCOUNT
-===================================== -->
+<!-- CREATE TEACHER -->
 
 <section class="panel">
-
     <h2>Create teacher account</h2>
 
     <form method="POST" class="stack-form">
-
         <input
             type="hidden"
             name="csrf_token"
@@ -378,29 +276,33 @@
 
         <label>
             Username
-            <input name="username" required>
+            <input name="username" required autocomplete="off">
         </label>
 
         <label>
-            Teacher email address
-            <input name="email" type="email" required>
+            Temporary password
+            <input
+                type="password"
+                name="password"
+                minlength="10"
+                required
+                autocomplete="new-password"
+            >
         </label>
 
+        <p class="text-muted">
+            The teacher must change this password during the first login.
+        </p>
+
         <button type="submit">
-            Create Teacher & Send Invitation
+            Create Teacher Account
         </button>
-
     </form>
-
 </section>
 
-
-<!-- =====================================
-     TEACHER ACCOUNTS
-===================================== -->
+<!-- TEACHER LIST -->
 
 <section class="panel">
-
     <h2>Assign classes and manage accounts</h2>
 
     {% for teacher in teachers %}
@@ -410,11 +312,8 @@
             data-teacher="{{ teacher.id }}"
             data-full-name="{{ teacher.full_name }}"
             data-username="{{ teacher.username }}"
-            data-email="{{ teacher.email or '' }}"
             data-active="{{ 1 if teacher.is_active else 0 }}"
         >
-
-            <!-- TEACHER DETAILS -->
 
             <h3>
                 {{ teacher.full_name }}
@@ -422,20 +321,11 @@
             </h3>
 
             <p>
-                Email: {{ teacher.email or 'Not provided' }}
-            </p>
-
-            <p>
                 Status:
-
                 <strong class="teacher-status">
                     {{ 'Active' if teacher.is_active else 'Inactive' }}
                 </strong>
-
             </p>
-
-
-            <!-- CLASS SELECTION -->
 
             <div class="class-selection">
 
@@ -450,7 +340,6 @@
                 <div class="class-dropdown">
 
                     {% for classroom in classes %}
-
                         <label class="class-option">
 
                             <input
@@ -471,56 +360,34 @@
                             </span>
 
                         </label>
-
                     {% else %}
-
                         <p>No available classes.</p>
-
                     {% endfor %}
 
                 </div>
-
             </div>
 
-
-            <!-- SELECTED CLASSES -->
-
-            <p class="selected-heading">
-                Selected Classes:
-            </p>
+            <p class="selected-heading">Selected Classes:</p>
 
             <div class="selected-classes">
 
                 {% for classroom in classes %}
-
                     {% if classroom.id in assignments[teacher.id] %}
-
                         <span class="selected-class-tag">
-
                             {{ classroom.class_name }} -
                             {{ classroom.section }}
                             ({{ classroom.academic_year }})
-
                         </span>
-
                     {% endif %}
-
                 {% endfor %}
 
                 {% if not assignments[teacher.id] %}
-
                     <span class="no-selection">
                         No classes selected.
                     </span>
-
                 {% endif %}
 
             </div>
-
-
-            <!-- =====================================
-                 TEACHER ACTION BUTTONS
-            ===================================== -->
 
             <div class="assign-actions">
 
@@ -531,18 +398,6 @@
                 >
                     Save Assignments
                 </button>
-
-
-                <button
-                    type="button"
-                    class="invitation-btn"
-                    onclick="resendInvitation({{ teacher.id }})"
-                >
-                    Resend Invitation
-                </button>
-
-
-                <!-- EDIT STAFF BUTTON -->
 
                 <button
                     type="button"
@@ -557,17 +412,11 @@
         </article>
 
     {% else %}
-
         <p>No teacher accounts yet.</p>
-
     {% endfor %}
-
 </section>
 
-
-<!-- =====================================
-     EDIT STAFF POPUP
-===================================== -->
+<!-- EDIT STAFF MODAL -->
 
 <div
     class="edit-modal"
@@ -576,109 +425,55 @@
     aria-modal="true"
     aria-labelledby="editStaffTitle"
 >
-
     <div class="edit-modal-content">
 
-        <h2 id="editStaffTitle">
-            Edit Staff Details
-        </h2>
+        <h2 id="editStaffTitle">Edit Staff Details</h2>
 
         <p class="edit-modal-subtitle">
             Update teacher account information.
         </p>
 
-
         <form id="editStaffForm">
 
-            <input
-                type="hidden"
-                id="editTeacherId"
-            >
-
-
-            <!-- FULL NAME -->
+            <input type="hidden" id="editTeacherId">
 
             <div class="edit-form-group">
-
-                <label for="editFullName">
-                    Full Name
-                </label>
-
-                <input
-                    type="text"
-                    id="editFullName"
-                    required
-                >
-
+                <label for="editFullName">Full Name</label>
+                <input type="text" id="editFullName" required>
             </div>
 
-
-            <!-- USERNAME -->
-
             <div class="edit-form-group">
-
-                <label for="editUsername">
-                    Username
-                </label>
-
-                <input
-                    type="text"
-                    id="editUsername"
-                    required
-                >
-
+                <label for="editUsername">Username</label>
+                <input type="text" id="editUsername" required>
             </div>
 
-
-            <!-- EMAIL -->
-
             <div class="edit-form-group">
-
-                <label for="editEmail">
-                    Email Address
+                <label for="editTemporaryPassword">
+                    New Temporary Password (Optional)
                 </label>
-
                 <input
-                    type="email"
-                    id="editEmail"
-                    required
+                    type="password"
+                    id="editTemporaryPassword"
+                    minlength="10"
+                    autocomplete="new-password"
+                    placeholder="Leave blank to keep current password"
                 >
-
+                <small>
+                    If changed, the teacher must change it at next login.
+                </small>
             </div>
 
-
-            <!-- LOGIN STATUS -->
-
             <div class="edit-form-group">
-
-                <label for="editStatus">
-                    Login Status
-                </label>
-
+                <label for="editStatus">Login Status</label>
                 <select id="editStatus" required>
-
                     <option value="1">Active</option>
-
                     <option value="0">Inactive</option>
-
                 </select>
-
             </div>
 
-
-            <!-- ERROR MESSAGE -->
-
-            <p
-                class="edit-error"
-                id="editStaffError"
-                role="alert"
-            ></p>
-
-
-            <!-- MODAL ACTIONS -->
+            <p class="edit-error" id="editStaffError" role="alert"></p>
 
             <div class="edit-modal-actions">
-
                 <button
                     type="button"
                     class="cancel-edit-btn"
@@ -694,263 +489,110 @@
                 >
                     Save Changes
                 </button>
-
             </div>
 
         </form>
-
     </div>
-
 </div>
-
 
 <script>
 
-/* =====================================
-   CSRF TOKEN
-===================================== */
-
 const csrfToken = {{ csrf_token | tojson }};
 
-
-/* =====================================
-   API REQUEST
-===================================== */
-
 async function apiRequest(url, method, data) {
-
     return fetch(url, {
-
         method: method,
-
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': csrfToken
         },
-
         body: data ? JSON.stringify(data) : undefined
-
     });
-
 }
-
-
-/* =====================================
-   CLASS DROPDOWN
-===================================== */
 
 function toggleClassDropdown(button) {
-
     const card = button.closest('.teacher-row');
-
-    const dropdown = card.querySelector('.class-dropdown');
-
-    dropdown.classList.toggle('show');
-
+    card.querySelector('.class-dropdown').classList.toggle('show');
 }
 
-
-/* =====================================
-   CLASS CHECKBOX EVENTS
-===================================== */
-
 document.querySelectorAll('.teacher-row').forEach(card => {
-
-    const checkboxes = card.querySelectorAll('.class-checkbox');
-
-    checkboxes.forEach(checkbox => {
-
+    card.querySelectorAll('.class-checkbox').forEach(checkbox => {
         checkbox.addEventListener('change', () => {
-
             updateSelectedClasses(card);
-
         });
-
     });
-
 });
 
-
-/* =====================================
-   UPDATE SELECTED CLASS NAMES
-===================================== */
-
 function updateSelectedClasses(card) {
-
     const checkboxes = card.querySelectorAll('.class-checkbox');
+    const container = card.querySelector('.selected-classes');
 
-    const selectedContainer = card.querySelector('.selected-classes');
-
-    selectedContainer.innerHTML = '';
+    container.innerHTML = '';
 
     const selected = [...checkboxes].filter(
         checkbox => checkbox.checked
     );
 
     if (selected.length === 0) {
-
-        selectedContainer.innerHTML =
+        container.innerHTML =
             '<span class="no-selection">No classes selected.</span>';
-
         return;
-
     }
 
     selected.forEach(checkbox => {
-
         const tag = document.createElement('span');
-
         tag.className = 'selected-class-tag';
-
         tag.textContent = checkbox.dataset.label;
-
-        selectedContainer.appendChild(tag);
-
+        container.appendChild(tag);
     });
-
 }
 
-
-/* =====================================
-   SAVE CLASS ASSIGNMENTS
-===================================== */
-
 async function saveAssignments(button) {
-
     const card = button.closest('.teacher-row');
-
     const teacherId = card.dataset.teacher;
 
-    const checkboxes = card.querySelectorAll('.class-checkbox');
-
-    const ids = [...checkboxes]
+    const ids = [...card.querySelectorAll('.class-checkbox')]
         .filter(checkbox => checkbox.checked)
         .map(checkbox => Number(checkbox.value));
 
     button.disabled = true;
-
     button.textContent = 'Saving...';
 
     try {
-
         const response = await apiRequest(
-
             `/api/admin/teachers/${teacherId}/assign`,
-
             'POST',
-
-            {
-                class_ids: ids
-            }
-
+            { class_ids: ids }
         );
 
         const result = await response.json();
 
         if (response.ok && result.success) {
-
             alert('Class assignments saved successfully.');
-
             card.querySelector('.class-dropdown').classList.remove('show');
-
         } else {
-
-            alert(
-                result.error ||
-                result.message ||
-                'Unable to save class assignments.'
-            );
-
+            alert(result.error || result.message || 'Unable to save assignments.');
         }
 
     } catch (error) {
-
         console.error(error);
-
         alert('Unable to contact the server.');
 
     } finally {
-
         button.disabled = false;
-
         button.textContent = 'Save Assignments';
-
     }
-
 }
-
-
-/* =====================================
-   RESEND INVITATION
-===================================== */
-
-async function resendInvitation(id) {
-
-    if (!confirm('Send a new password setup invitation to this teacher?')) {
-
-        return;
-
-    }
-
-    try {
-
-        const response = await apiRequest(
-
-            `/api/admin/teachers/${id}/invite`,
-
-            'POST',
-
-            {}
-
-        );
-
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-
-            alert('Invitation email sent successfully.');
-
-        } else {
-
-            alert(
-                result.error ||
-                result.message ||
-                'Unable to send invitation.'
-            );
-
-        }
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert('Unable to contact the server.');
-
-    }
-
-}
-
-
-/* =====================================
-   OPEN EDIT STAFF POPUP
-===================================== */
 
 function openEditStaff(button) {
-
     const card = button.closest('.teacher-row');
 
     if (!card) {
-
-        console.error('Teacher account card not found.');
-
         return;
-
     }
 
-    const teacherId = card.dataset.teacher;
-
     document.getElementById('editTeacherId').value =
-        teacherId;
+        card.dataset.teacher;
 
     document.getElementById('editFullName').value =
         card.dataset.fullName;
@@ -958,58 +600,33 @@ function openEditStaff(button) {
     document.getElementById('editUsername').value =
         card.dataset.username;
 
-    document.getElementById('editEmail').value =
-        card.dataset.email;
-
     document.getElementById('editStatus').value =
         card.dataset.active;
 
-    const errorBox =
-        document.getElementById('editStaffError');
+    document.getElementById('editTemporaryPassword').value = '';
 
+    const errorBox = document.getElementById('editStaffError');
     errorBox.style.display = 'none';
-
     errorBox.textContent = '';
 
     document.getElementById('editStaffModal').classList.add('show');
-
 }
-
-
-/* =====================================
-   CLOSE EDIT STAFF POPUP
-===================================== */
 
 function closeEditStaff() {
-
     document.getElementById('editStaffModal').classList.remove('show');
-
 }
-
-
-/* CLOSE WHEN CLICKING OUTSIDE */
 
 document.getElementById('editStaffModal').addEventListener(
     'click',
     function(event) {
-
         if (event.target === this) {
-
             closeEditStaff();
-
         }
-
     }
 );
 
-
-/* =====================================
-   SAVE EDITED STAFF DETAILS
-===================================== */
-
 document.getElementById('editStaffForm').addEventListener(
     'submit',
-
     async function(event) {
 
         event.preventDefault();
@@ -1023,8 +640,8 @@ document.getElementById('editStaffForm').addEventListener(
         const username =
             document.getElementById('editUsername').value.trim();
 
-        const email =
-            document.getElementById('editEmail').value.trim();
+        const temporaryPassword =
+            document.getElementById('editTemporaryPassword').value;
 
         const isActive =
             document.getElementById('editStatus').value === '1';
@@ -1035,95 +652,65 @@ document.getElementById('editStaffForm').addEventListener(
         const errorBox =
             document.getElementById('editStaffError');
 
-
-        /* VALIDATION */
-
-        if (!fullName || !username || !email) {
-
-            errorBox.textContent =
-                'Please fill in all fields.';
-
+        if (!fullName || !username) {
+            errorBox.textContent = 'Please fill in all required fields.';
             errorBox.style.display = 'block';
-
             return;
-
         }
 
+        if (temporaryPassword && temporaryPassword.length < 10) {
+            errorBox.textContent =
+                'Temporary password must contain at least 10 characters.';
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        const payload = {
+            full_name: fullName,
+            username: username,
+            is_active: isActive
+        };
+
+        if (temporaryPassword) {
+            payload.temporary_password = temporaryPassword;
+        }
 
         saveButton.disabled = true;
-
         saveButton.textContent = 'Saving...';
-
         errorBox.style.display = 'none';
 
-
         try {
-
             const response = await apiRequest(
-
                 `/api/admin/teachers/${teacherId}/account`,
-
                 'PATCH',
-
-                {
-
-                    full_name: fullName,
-
-                    username: username,
-
-                    email: email,
-
-                    is_active: isActive
-
-                }
-
+                payload
             );
-
 
             const result = await response.json();
 
-
             if (response.ok && result.success) {
-
                 alert('Teacher account updated successfully.');
-
                 closeEditStaff();
-
                 window.location.reload();
-
             } else {
-
                 errorBox.textContent =
-
                     result.error ||
-
                     result.message ||
-
                     'Unable to update teacher account.';
 
                 errorBox.style.display = 'block';
-
             }
 
         } catch (error) {
-
             console.error(error);
-
-            errorBox.textContent =
-                'Unable to contact the server.';
-
+            errorBox.textContent = 'Unable to contact the server.';
             errorBox.style.display = 'block';
 
         } finally {
-
             saveButton.disabled = false;
-
             saveButton.textContent = 'Save Changes';
-
         }
-
     }
-
 );
 
 </script>

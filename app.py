@@ -337,62 +337,43 @@ def admin_teachers():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         full_name = request.form.get('full_name', '').strip()
-        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
 
-        if not username or not full_name or not email or '@' not in email:
-            flash('Enter a valid full name, username and email address.', 'error')
+        if not username or not full_name or not password:
+            flash(
+                'Enter the teacher name, username and temporary password.',
+                'error'
+            )
+            return redirect(url_for('admin_teachers'))
+
+        if len(password) < 10:
+            flash(
+                'Temporary password must contain at least 10 characters.',
+                'error'
+            )
             return redirect(url_for('admin_teachers'))
 
         try:
-            # Create the account with a random unknown password.
-            random_password = secrets.token_urlsafe(32)
-
             with database.get_connection() as con:
                 con.execute("""
                     INSERT INTO users (
                         username,
-                        email,
                         password_hash,
                         role,
                         full_name,
                         is_active,
                         must_change_password
                     )
-                    VALUES (?, ?, ?, 'teacher', ?, 1, 1)
+                    VALUES (?, ?, 'teacher', ?, 1, 1)
                 """, (
                     username,
-                    email,
-                    generate_password_hash(random_password),
+                    generate_password_hash(password),
                     full_name
                 ))
 
-                teacher_id = con.execute(
-                    "SELECT last_insert_rowid()"
-                ).fetchone()[0]
-
-            # Generate a one-time invitation and email it.
-            token = auth_module.create_teacher_invitation(teacher_id)
-
-            setup_path = url_for(
-                'teacher_password_setup',
-                token=token
-            )
-
-            base_url = os.environ.get('APP_BASE_URL', '').rstrip('/')
-
-            if base_url:
-                setup_url = base_url + setup_path
-            else:
-                setup_url = request.url_root.rstrip('/') + setup_path
-
-            email_service.send_teacher_invitation(
-                email,
-                full_name,
-                setup_url
-            )
-
             flash(
-                'Teacher account created. Invitation email sent successfully.',
+                'Teacher account created successfully. '
+                'Share the username and temporary password with the teacher.',
                 'success'
             )
 
@@ -400,53 +381,48 @@ def admin_teachers():
             flash('That username already exists.', 'error')
 
         except Exception:
-            logger.exception('Teacher invitation failed')
-            flash(
-                'Teacher account may have been created, but the invitation email could not be sent. Use Resend Invitation.',
-                'error'
-            )
+            logger.exception('Teacher account creation failed')
+            flash('Unable to create the teacher account.', 'error')
 
         return redirect(url_for('admin_teachers'))
 
     with database.get_connection() as con:
+
         teachers = [
             dict(x) for x in con.execute("""
-                SELECT id, username, email, full_name, is_active
+                SELECT id, username, full_name, is_active
                 FROM users
-                WHERE role='teacher'
+                WHERE role = 'teacher'
                 ORDER BY full_name
             """).fetchall()
         ]
 
         classes = [
-            
-
-    dict(x) for x in con.execute("""
-        SELECT id, class_name, section, academic_year
-        FROM classes
-        WHERE is_archived = 0
-        ORDER BY
-            CAST(
-                TRIM(
-                    REPLACE(LOWER(class_name), 'class', '')
-                ) AS INTEGER
-            ) ASC,
-            section COLLATE NOCASE ASC,
-            academic_year ASC
-    """).fetchall()
-
-
+            dict(x) for x in con.execute("""
+                SELECT id, class_name, section, academic_year
+                FROM classes
+                WHERE is_archived = 0
+                ORDER BY
+                    CAST(
+                        TRIM(
+                            REPLACE(LOWER(class_name), 'class', '')
+                        ) AS INTEGER
+                    ) ASC,
+                    section COLLATE NOCASE ASC,
+                    academic_year ASC
+            """).fetchall()
         ]
 
         assignments = {
-            t['id']: [
-                r['class_id']
-                for r in con.execute(
-                    'SELECT class_id FROM teacher_class_assignments WHERE teacher_id=?',
-                    (t['id'],)
-                ).fetchall()
+            teacher['id']: [
+                row['class_id']
+                for row in con.execute("""
+                    SELECT class_id
+                    FROM teacher_class_assignments
+                    WHERE teacher_id = ?
+                """, (teacher['id'],)).fetchall()
             ]
-            for t in teachers
+            for teacher in teachers
         }
 
     return render_template(
@@ -455,7 +431,6 @@ def admin_teachers():
         classes=classes,
         assignments=assignments
     )
-
 
 @app.route('/teacher/setup/<token>', methods=['GET', 'POST'])
 def teacher_password_setup(token):
@@ -569,6 +544,7 @@ def assign_teacher_classes(teacher_id):
     return jsonify({'success': True, 'assigned_class_ids': list(map(int, ids))})
 
 
+
 @app.route('/api/admin/teachers/<int:teacher_id>/account', methods=['PATCH'])
 @auth_module.role_required('admin')
 def update_teacher_account(teacher_id):
@@ -578,7 +554,12 @@ def update_teacher_account(teacher_id):
     if not isinstance(data, dict):
         return api_error('Invalid request data.', 400)
 
-    allowed_fields = {'full_name', 'username', 'email', 'is_active', 'temporary_password'}
+    allowed_fields = {
+        'full_name',
+        'username',
+        'is_active',
+        'temporary_password'
+    }
 
     if not set(data.keys()).issubset(allowed_fields):
         return api_error('Invalid fields supplied.', 400)
@@ -589,7 +570,7 @@ def update_teacher_account(teacher_id):
             teacher = con.execute("""
                 SELECT id
                 FROM users
-                WHERE id=? AND role='teacher'
+                WHERE id = ? AND role = 'teacher'
             """, (teacher_id,)).fetchone()
 
             if not teacher:
@@ -616,8 +597,9 @@ def update_teacher_account(teacher_id):
                 username = username.strip()
 
                 duplicate = con.execute("""
-                    SELECT id FROM users
-                    WHERE username=? AND id!=?
+                    SELECT id
+                    FROM users
+                    WHERE username = ? AND id != ?
                 """, (username, teacher_id)).fetchone()
 
                 if duplicate:
@@ -625,40 +607,23 @@ def update_teacher_account(teacher_id):
 
                 updates['username'] = username
 
-            # Update email
-            if 'email' in data:
-                email = data['email']
-
-                if not isinstance(email, str):
-                    return api_error('Enter a valid email address.', 400)
-
-                email = email.strip().lower()
-
-                if '@' not in email or '.' not in email.split('@')[-1]:
-                    return api_error('Enter a valid email address.', 400)
-
-                duplicate = con.execute("""
-                    SELECT id FROM users
-                    WHERE email=? AND id!=?
-                """, (email, teacher_id)).fetchone()
-
-                if duplicate:
-                    return api_error('Email address already exists.', 409)
-
-                updates['email'] = email
-
-            # Activate / Deactivate teacher
+            # Activate / deactivate teacher
             if 'is_active' in data:
                 if not isinstance(data['is_active'], bool):
                     return api_error('Invalid account status.', 400)
 
-                updates['is_active'] = 1 if data['is_active'] else 0
+                updates['is_active'] = (
+                    1 if data['is_active'] else 0
+                )
 
-            # Preserve existing temporary password functionality
-            if data.get('temporary_password'):
+            # Set a new temporary password
+            if 'temporary_password' in data:
                 password = data['temporary_password']
 
-                if not isinstance(password, str) or len(password) < 10:
+                if (
+                    not isinstance(password, str)
+                    or len(password) < 10
+                ):
                     return api_error(
                         'Temporary password must contain at least 10 characters.',
                         400
@@ -669,14 +634,14 @@ def update_teacher_account(teacher_id):
 
             if updates:
                 columns = ', '.join(
-                    f'"{column}"=?' for column in updates
+                    f'"{column}" = ?' for column in updates
                 )
 
                 values = list(updates.values())
                 values.append(teacher_id)
 
                 con.execute(
-                    f'UPDATE users SET {columns} WHERE id=?',
+                    f'UPDATE users SET {columns} WHERE id = ?',
                     values
                 )
 
@@ -687,13 +652,16 @@ def update_teacher_account(teacher_id):
 
     except sqlite3.IntegrityError:
         return api_error(
-            'Username or email address already exists.',
+            'Username already exists.',
             409
         )
 
     except Exception:
         logger.exception('Updating teacher account failed')
-        return api_error('Unable to update teacher account.', 500)
+        return api_error(
+            'Unable to update teacher account.',
+            500
+        )
 
 
 # --------------------------------------------------
@@ -749,6 +717,7 @@ def question_intelligence_page():
 
 
 @app.route("/api/question-intelligence")
+@auth_module.role_required("admin", "teacher")
 def question_intelligence_api():
     try:
         raw_test_id = request.args.get("test_id")
@@ -758,7 +727,10 @@ def question_intelligence_api():
 
         try:
             test_id = int(raw_test_id)
-        except ValueError:
+        except (TypeError, ValueError):
+            return api_error("Invalid test ID.", 400)
+
+        if test_id <= 0:
             return api_error("Invalid test ID.", 400)
 
         test = database.get_test(test_id)
@@ -768,7 +740,7 @@ def question_intelligence_api():
 
         user = auth_module.current_user()
 
-        if user and user["role"] == "teacher":
+        if user["role"] == "teacher":
             allowed_class_ids = set(
                 auth_module.assigned_class_ids(user["id"])
             )
@@ -777,7 +749,9 @@ def question_intelligence_api():
                 test.get("class_id") not in allowed_class_ids
                 or test.get("created_by") != user["id"]
             ):
-                return api_error("You cannot access this test.", 403)
+                return api_error(
+                    "You cannot access this test.", 403
+                )
 
         questions = question_intelligence_module.analyze_all_questions(
             test_id
@@ -789,7 +763,7 @@ def question_intelligence_api():
             "questions": questions
         })
 
-    except Exception as error:
+    except Exception:
         logger.exception("Question Intelligence analysis failed")
         return api_error("Unable to analyse questions.", 500)
 
