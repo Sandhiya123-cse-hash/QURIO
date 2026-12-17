@@ -1096,45 +1096,95 @@ def class_cards_pdf(class_id):
         return api_error(str(error), 500)
 
 
+
 @app.route("/api/dashboard")
+
 def dashboard_api():
     try:
-        with database.get_connection() as connection:
-            counts = connection.execute("""
-                SELECT
-                    (SELECT COUNT(*) FROM classes WHERE is_archived = 0) AS classes,
-                    (SELECT COUNT(*) FROM students WHERE class_id IS NOT NULL) AS students,
-                    (SELECT COUNT(*) FROM questions) AS questions,
-                    (SELECT COUNT(*) FROM tests WHERE status = 'completed') AS tests
-            """).fetchone()
         user = auth_module.current_user()
 
-        if user and user["role"] == "teacher":
-            recent_tests = database.get_tests(created_by=user["id"])
-        else:
-            recent_tests = database.get_tests()
-        user = auth_module.current_user()
-        if user and user['role'] == 'teacher':
-            allowed = set(auth_module.assigned_class_ids(user['id']))
-            recent_tests = [t for t in recent_tests if t['class_id'] in allowed]
-            with database.get_connection() as connection:
+        with database.get_connection() as connection:
+
+            if user and user["role"] == "teacher":
+                teacher_id = user["id"]
+
                 counts = connection.execute("""
                     SELECT
-                      (SELECT COUNT(*) FROM classes WHERE is_archived=0 AND id IN
-                        (SELECT class_id FROM teacher_class_assignments WHERE teacher_id=?)) AS classes,
-                      (SELECT COUNT(*) FROM students WHERE class_id IN
-                        (SELECT class_id FROM teacher_class_assignments WHERE teacher_id=?)) AS students,
-                      (SELECT COUNT(DISTINCT tq.question_id) FROM test_questions tq
-                        JOIN tests t ON t.id=tq.test_id
-                        WHERE t.class_id IN (SELECT class_id FROM teacher_class_assignments WHERE teacher_id=?)) AS questions,
-                      (SELECT COUNT(*) FROM tests WHERE status='completed' AND class_id IN
-                        (SELECT class_id FROM teacher_class_assignments WHERE teacher_id=?)) AS tests
-                """, (user['id'], user['id'], user['id'], user['id'])).fetchone()
-        else:
-            recent_tests = [test for test in recent_tests if test["class_id"] is not None]
-        recent_tests = recent_tests[:5]
+                        (
+                            SELECT COUNT(*)
+                            FROM classes
+                            WHERE is_archived = 0
+                            AND id IN (
+                                SELECT class_id
+                                FROM teacher_class_assignments
+                                WHERE teacher_id = ?
+                            )
+                        ) AS classes,
+
+                        (
+                            SELECT COUNT(*)
+                            FROM students
+                            WHERE class_id IN (
+                                SELECT class_id
+                                FROM teacher_class_assignments
+                                WHERE teacher_id = ?
+                            )
+                        ) AS students,
+
+                        (
+                            SELECT COUNT(DISTINCT tq.question_id)
+                            FROM test_questions tq
+                            JOIN tests t ON t.id = tq.test_id
+                            WHERE t.created_by = ?
+                        ) AS questions,
+
+                        (
+                            SELECT COUNT(*)
+                            FROM tests
+                            WHERE created_by = ?
+                            AND status = 'completed'
+                        ) AS tests
+                """, (
+                    teacher_id,
+                    teacher_id,
+                    teacher_id,
+                    teacher_id
+                )).fetchone()
+
+                recent_tests = database.get_tests(
+                    created_by=teacher_id
+                )
+
+                allowed_classes = set(
+                    auth_module.assigned_class_ids(teacher_id)
+                )
+
+                recent_tests = [
+                    test for test in recent_tests
+                    if test["class_id"] in allowed_classes
+                ]
+
+            else:
+                counts = connection.execute("""
+                    SELECT
+                        (SELECT COUNT(*) FROM classes
+                         WHERE is_archived = 0) AS classes,
+
+                        (SELECT COUNT(*) FROM students
+                         WHERE class_id IS NOT NULL) AS students,
+
+                        (SELECT COUNT(*) FROM questions)
+                        AS questions,
+
+                        (SELECT COUNT(*) FROM tests
+                         WHERE status = 'completed') AS tests
+                """).fetchone()
+
+                recent_tests = database.get_tests()
+
         recent = []
-        for test in recent_tests:
+
+        for test in recent_tests[:5]:
             result = {
                 "id": test["id"],
                 "test_name": test["test_name"],
@@ -1143,13 +1193,26 @@ def dashboard_api():
                 "status": test["status"],
                 "created_at": test["created_at"]
             }
+
             if test["status"] == "completed":
-                result["summary"] = database.get_test_report(test["id"])["summary"]
+                result["summary"] = database.get_test_report(
+                    test["id"]
+                )["summary"]
+
             recent.append(result)
-        return jsonify({"success": True, "counts": dict(counts), "recent_tests": recent})
-    except Exception as error:
+
+        return jsonify({
+            "success": True,
+            "counts": dict(counts),
+            "recent_tests": recent
+        })
+
+    except Exception:
         logger.exception("Dashboard data retrieval failed")
-        return api_error(str(error), 500)
+        return api_error(
+            "Unable to load dashboard data.",
+            500
+        )
 
 
 @app.route("/cards.pdf", methods=["GET"])
