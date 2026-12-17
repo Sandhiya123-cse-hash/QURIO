@@ -12,8 +12,24 @@
     <p>Understand question difficulty, student mistakes and learning trends.</p>
 </section>
 
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">SELECT TEST</p>
+            <h2>Choose a test to analyse</h2>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="intelligenceTestSelect">Select test</label>
+        <select id="intelligenceTestSelect">
+            <option value="">Loading tests...</option>
+        </select>
+    </div>
+</section>
+
 <div id="intelligenceMessage" class="message" role="status">
-    Loading question analytics...
+    Please select a test.
 </div>
 
 <section class="report-metrics">
@@ -61,13 +77,12 @@
             </thead>
             <tbody id="intelligenceRows">
                 <tr>
-                    <td colspan="7">Loading...</td>
+                    <td colspan="7">Select a test.</td>
                 </tr>
             </tbody>
         </table>
     </div>
 </section>
-
 
 <section class="panel">
     <div class="panel-heading">
@@ -107,7 +122,6 @@
         <p class="text-muted">Suggestions will appear here.</p>
     </div>
 </section>
-
 
 {% endblock %}
 

@@ -11,7 +11,7 @@
     let classes = [];
     let selectedTest = null;
     let activeTestId = null;
-    let sharedQuestions = [];
+    
     let creatingTest = false;
     let savingQuestion = false;
 
@@ -41,7 +41,12 @@
 
     function setSelectedTest(test, preservePendingClass = false) {
         const pendingClassId = preservePendingClass ? byId("testClass").value : "";
-        selectedTest = test;
+        selectedTest = test
+    ? {
+        ...test,
+        questions: Array.isArray(test.questions) ? test.questions : []
+    }
+    : null;
         activeTestId = test && test.kind !== "draft" &&
             test.status === "in_progress" ? Number(test.id) : null;
         byId("testName").value = test ? test.test_name : "";
@@ -62,7 +67,7 @@
         byId("activeTestPanel").hidden = !test || test.status !== "in_progress";
         renderTestQuestions();
         updateWorkflow();
-        renderSharedQuestions();
+        
         window.dispatchEvent(new CustomEvent("qurio-test-selected", {
             detail: {
                 draftId: test && test.kind === "draft" ? String(test.id) : null
@@ -152,47 +157,15 @@
     }
 
     function sourceLabel(source) {
-        if (source && source.startsWith("edited_copy:")) return "Edited copy";
-        return ({
-            shared: "Shared bank",
-            manual: "Manual",
-            imported: "Excel / CSV"
-        })[source] || "Shared bank";
-    }
+    if (source && source.startsWith("edited_copy:")) return "Edited copy";
 
-    function renderSharedQuestions() {
-        const target = byId("sharedQuestionBank");
-        if (!selectedTest) {
-            target.innerHTML = '<p class="text-muted">Create a test to browse shared questions.</p>';
-            byId("addSharedQuestions").disabled = true;
-            return;
-        }
-        const addedIds = new Set(selectedTest.questions.map(question => Number(question.id)));
-        selectedTest.questions.forEach(question => {
-            if (question.source && question.source.startsWith("edited_copy:")) {
-                const originalId = Number(question.source.split(":")[1]);
-                if (Number.isInteger(originalId) && originalId > 0) {
-                    addedIds.add(originalId);
-                }
-            }
-        });
-        target.innerHTML = sharedQuestions.length
-            ? sharedQuestions.map(question => {
-                const added = addedIds.has(Number(question.id));
-                return `<label class="question-choice shared-question-choice">
-                    <input type="checkbox" name="shared_question_id" value="${Number(question.id)}" ${added ? "disabled" : ""}>
-                    <span><strong>${escapeHtml(question.question_text)}</strong>
-                        <small>A. ${escapeHtml(question.option_a)} · B. ${escapeHtml(question.option_b)} · C. ${escapeHtml(question.option_c)} · D. ${escapeHtml(question.option_d)}</small>
-                    </span>
-                    <span class="usage-count">${added ? "Added" : `${Number(question.test_count) || 0} uses`}</span>
-                </label>`;
-            }).join("")
-            : '<p class="empty-state">The shared question bank is empty.</p>';
-        byId("addSharedQuestions").disabled =
-            !selectedTest ||
-            selectedTest.kind !== "draft" ||
-            !target.querySelector('input[name="shared_question_id"]:checked');
-    }
+    return ({
+        manual: "Manual",
+        imported: "Excel / CSV",
+        shared: "Existing"
+    })[source] || "Manual";
+}
+    
 
     function renderAssessments(tests) {
         byId("testTable").innerHTML = tests.length ? tests.map(test => {
@@ -223,28 +196,28 @@
         renderAssessments(await api("/api/assessments"));
     }
 
-    async function loadSharedQuestionBank() {
-        sharedQuestions = await api("/api/questions");
-        renderSharedQuestions();
-    }
-
     async function loadSelectedTest(testId, kind = "test", preservePendingClass = false) {
-        const url = kind === "draft"
-            ? `/api/test-drafts/${encodeURIComponent(testId)}`
-            : `/api/tests/${Number(testId)}`;
-        const result = await api(url);
-        result.test.kind = kind;
-        setSelectedTest(result.test, preservePendingClass);
-        await Promise.all([loadAssessments(), loadSharedQuestionBank()]);
-        if (selectedTest.status === "in_progress") {
-            const current = await api("/api/active-question");
-            if (!current.test || Number(current.test.id) !== Number(selectedTest.id)) {
-                throw new Error("This test is not the active session.");
-            }
-            await loadActiveTest(current.test);
-        }
-    }
+    const url = kind === "draft"
+        ? `/api/test-drafts/${encodeURIComponent(testId)}`
+        : `/api/tests/${Number(testId)}`;
 
+    const result = await api(url);
+    result.test.kind = kind;
+
+    setSelectedTest(result.test, preservePendingClass);
+
+    await loadAssessments();
+
+    if (selectedTest.status === "in_progress") {
+        const current = await api("/api/active-question");
+
+        if (!current.test || Number(current.test.id) !== Number(selectedTest.id)) {
+            throw new Error("This test is not the active session.");
+        }
+
+        await loadActiveTest(current.test);
+    }
+}
     async function refreshSelectedTest() {
         if (!selectedTest || selectedTest.kind !== "draft") return;
         await loadSelectedTest(selectedTest.id, selectedTest.kind, true);
@@ -348,7 +321,7 @@
                 body: JSON.stringify({ test_name: byId("testName").value.trim() })
             });
             setSelectedTest({ ...result.test, kind: "draft" });
-            await Promise.all([loadAssessments(), loadSharedQuestionBank()]);
+            await loadAssessments();
             showMessage("testMessage", `Draft “${result.test.test_name}” created.`);
         } catch (error) {
             showMessage("testMessage", error.message, "error");
@@ -470,35 +443,9 @@
         }
     });
 
-    byId("sharedQuestionBank").addEventListener("change", () => {
-        byId("addSharedQuestions").disabled =
-            !selectedTest ||
-            selectedTest.kind !== "draft" ||
-            !byId("sharedQuestionBank").querySelector('input[name="shared_question_id"]:checked');
-    });
+    
 
-    byId("addSharedQuestions").addEventListener("click", async () => {
-        if (!selectedTest || selectedTest.kind !== "draft") return;
-        const questionIds = [
-            ...byId("sharedQuestionBank").querySelectorAll('input[name="shared_question_id"]:checked')
-        ].map(input => Number(input.value));
-        if (!questionIds.length) return;
-        try {
-            const result = await api(`/api/test-drafts/${encodeURIComponent(selectedTest.id)}/questions`, {
-                method: "POST",
-                body: JSON.stringify({ question_ids: questionIds })
-            });
-            await refreshSelectedTest();
-            showMessage(
-                "sharedQuestionMessage",
-                result.added_count
-                    ? `${result.added_count} shared question${result.added_count === 1 ? "" : "s"} added.`
-                    : "Those questions are already in this test."
-            );
-        } catch (error) {
-            showMessage("sharedQuestionMessage", error.message, "error");
-        }
-    });
+    
 
     byId("testTable").addEventListener("click", async event => {
         const button = event.target.closest("button[data-id]");

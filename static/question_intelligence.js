@@ -13,6 +13,9 @@
             "'": "&#39;"
         })[char]);
 
+    let selectedTestId = null;
+    let loadingRequest = 0;
+
     function showMessage(message, type = "info") {
         const element = byId("intelligenceMessage");
         element.textContent = message;
@@ -23,7 +26,6 @@
         return total ? (value / total) * 100 : 0;
     }
 
-    // 1. Draw A/B/C/D answer distribution bars
     function createAnswerChart(question) {
         const options = ["A", "B", "C", "D"];
         const counts = question.option_distribution || {};
@@ -40,25 +42,21 @@
                     return `
                         <div class="answer-bar-row">
                             <strong>${option}</strong>
-
                             <div class="answer-bar-track">
                                 <div class="answer-bar-fill"
                                      style="width: ${percentage}%">
                                 </div>
                             </div>
-
                             <span>
                                 ${count} (${percentage.toFixed(1)}%)
                             </span>
                         </div>
                     `;
                 }).join("")}
-
             </div>
         `;
     }
 
-    // 2. Show correct and incorrect percentages
     function createAccuracyAnalysis(questions) {
         if (!questions.length) {
             return "<p>No question data available.</p>";
@@ -69,11 +67,8 @@
             const correct = Number(question.correct) || 0;
             const incorrect = Number(question.incorrect) || 0;
 
-            const correctPercentage =
-                getPercentage(correct, total);
-
-            const incorrectPercentage =
-                getPercentage(incorrect, total);
+            const correctPercentage = getPercentage(correct, total);
+            const incorrectPercentage = getPercentage(incorrect, total);
 
             return `
                 <div class="accuracy-item">
@@ -103,7 +98,6 @@
         }).join("");
     }
 
-    // 3. Generate automatic teacher suggestions
     function createSuggestions(questions) {
         const container = byId("intelligenceSuggestions");
 
@@ -169,7 +163,6 @@
         `).join("");
     }
 
-    // 4. Display question performance table and summary
     function displayQuestions(questions) {
         const totalQuestions = questions.length;
 
@@ -236,15 +229,24 @@
         createSuggestions(questions);
     }
 
-    // 5. Load analytics from Flask API
+    // Load only the selected test's analytics.
     async function loadIntelligence() {
-        showMessage("Loading question analytics...");
+        if (!selectedTestId) {
+            return;
+        }
+
+        const requestNumber = ++loadingRequest;
+
+        showMessage("Loading selected test analytics...");
 
         try {
-            const response =
-                await fetch("/api/question-intelligence");
+            const response = await fetch(
+                `/api/question-intelligence?test_id=${encodeURIComponent(selectedTestId)}`
+            );
 
             const data = await response.json();
+
+            if (requestNumber !== loadingRequest) return;
 
             if (!response.ok || !data.success) {
                 throw new Error(
@@ -255,19 +257,89 @@
             displayQuestions(data.questions || []);
 
             showMessage(
-                "Question analysis updated successfully.",
+                "Selected test analysis updated successfully.",
                 "info"
             );
 
         } catch (error) {
+            if (requestNumber !== loadingRequest) return;
+
+            displayQuestions([]);
             showMessage(error.message, "error");
         }
     }
 
+    // Load available tests into the dropdown.
+    async function loadTests() {
+        const select = byId("intelligenceTestSelect");
+
+        try {
+            showMessage("Loading available tests...");
+
+            const response = await fetch("/api/tests");
+            const tests = await response.json();
+
+            if (!response.ok || !Array.isArray(tests)) {
+                throw new Error("Unable to load tests.");
+            }
+
+            select.innerHTML = "";
+
+            if (tests.length === 0) {
+                select.innerHTML =
+                    '<option value="">No tests available</option>';
+
+                selectedTestId = null;
+                displayQuestions([]);
+                showMessage("No tests are available.", "info");
+                return;
+            }
+
+            tests.forEach(test => {
+                const option = document.createElement("option");
+
+                option.value = test.id;
+                option.textContent =
+                    test.test_name || `Test ${test.id}`;
+
+                select.appendChild(option);
+            });
+
+            // Select the first available test.
+            select.value = String(tests[0].id);
+            selectedTestId = tests[0].id;
+
+            await loadIntelligence();
+
+        } catch (error) {
+            displayQuestions([]);
+            showMessage(error.message, "error");
+        }
+    }
+
+    // Analyse a different test when the dropdown changes.
+    byId("intelligenceTestSelect").addEventListener(
+        "change",
+        () => {
+            const value = byId("intelligenceTestSelect").value;
+
+            selectedTestId = value ? Number(value) : null;
+
+            if (!selectedTestId) {
+                displayQuestions([]);
+                showMessage("Please select a test.", "info");
+                return;
+            }
+
+            loadIntelligence();
+        }
+    );
+
+    // Refresh only the currently selected test.
     byId("refreshIntelligence").addEventListener(
         "click",
         loadIntelligence
     );
 
-    loadIntelligence();
+    loadTests();
 })();

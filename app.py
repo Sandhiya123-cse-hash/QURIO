@@ -747,19 +747,52 @@ def question_intelligence_page():
     return render_template("question_intelligence.html")
 
 
+
 @app.route("/api/question-intelligence")
 def question_intelligence_api():
     try:
-        questions = question_intelligence_module.analyze_all_questions()
+        raw_test_id = request.args.get("test_id")
+
+        if not raw_test_id:
+            return api_error("Please select a test.", 400)
+
+        try:
+            test_id = int(raw_test_id)
+        except ValueError:
+            return api_error("Invalid test ID.", 400)
+
+        test = database.get_test(test_id)
+
+        if test is None:
+            return api_error("Test not found.", 404)
+
+        user = auth_module.current_user()
+
+        if user and user["role"] == "teacher":
+            allowed_class_ids = set(
+                auth_module.assigned_class_ids(user["id"])
+            )
+
+            if (
+                test.get("class_id") not in allowed_class_ids
+                or test.get("created_by") != user["id"]
+            ):
+                return api_error("You cannot access this test.", 403)
+
+        questions = question_intelligence_module.analyze_all_questions(
+            test_id
+        )
 
         return jsonify({
             "success": True,
+            "test_id": test_id,
             "questions": questions
         })
 
     except Exception as error:
         logger.exception("Question Intelligence analysis failed")
         return api_error("Unable to analyse questions.", 500)
+
 
 
 # --------------------------------------------------
@@ -1384,30 +1417,39 @@ def assign_test_draft_api(draft_id):
         return api_error(str(error), 500)
 
 
+
 @app.route("/api/test-drafts/<draft_id>/questions", methods=["POST"])
 def test_draft_questions_api(draft_id):
     data = request.get_json(silent=True)
+
     if not isinstance(data, dict):
-        return api_error("A question or question ID list is required.", 400)
+        return api_error("A question object is required.", 400)
+
+    if "question_ids" in data:
+        return api_error(
+            "Adding questions from the shared question bank is disabled.",
+            400
+        )
+
     try:
-        if "question_ids" in data:
-            added_count = database.add_existing_questions_to_draft(
-                draft_id, data.get("question_ids")
-            )
-        else:
-            values = question_values(data.get("question"))
-            added_count = database.add_new_questions_to_draft(
-                draft_id, [values], "manual"
-            )
+        values = question_values(data.get("question"))
+
+        added_count = database.add_new_questions_to_draft(
+            draft_id, [values], "manual"
+        )
+
         return jsonify({
             "success": True,
             "added_count": added_count,
             "test": database.get_test_draft(draft_id)
         }), 201
+
     except ValueError as error:
         if str(error) == "Draft test not found.":
             return api_error(str(error), 404)
+
         return api_error(str(error), 400)
+
     except Exception as error:
         logger.exception("Draft question update failed")
         return api_error(str(error), 500)

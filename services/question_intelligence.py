@@ -6,9 +6,9 @@ import database
 MIN_RESPONSES_FOR_DIFFICULTY = 5
 
 
-def analyze_all_questions():
+def analyze_all_questions(test_id):
     """
-    Analyse legacy responses and responses from completed tests.
+    Analyse only questions and responses belonging to the selected test.
     Does not modify the database.
     """
 
@@ -21,23 +21,18 @@ def analyze_all_questions():
                 q.question_text,
                 q.correct_answer,
 
-                (
-                    SELECT COUNT(DISTINCT tq.test_id)
-                    FROM test_questions tq
-                    JOIN tests t ON t.id = tq.test_id
-                    WHERE tq.question_id = q.id
-                    AND t.status = 'completed'
-                ) AS completed_test_count,
+                CASE
+                    WHEN t.status = 'completed' THEN 1
+                    ELSE 0
+                END AS completed_test_count,
 
                 COUNT(r.id) AS total_responses,
 
-                SUM(
-                    CASE WHEN r.is_correct = 1 THEN 1 ELSE 0 END
-                ) AS correct_count,
+                SUM(CASE WHEN r.is_correct = 1 THEN 1 ELSE 0 END)
+                    AS correct_count,
 
-                SUM(
-                    CASE WHEN r.is_correct = 0 THEN 1 ELSE 0 END
-                ) AS incorrect_count,
+                SUM(CASE WHEN r.is_correct = 0 THEN 1 ELSE 0 END)
+                    AS incorrect_count,
 
                 SUM(CASE WHEN r.answer = 'A' THEN 1 ELSE 0 END)
                     AS option_a_count,
@@ -51,23 +46,23 @@ def analyze_all_questions():
                 SUM(CASE WHEN r.answer = 'D' THEN 1 ELSE 0 END)
                     AS option_d_count
 
-            FROM questions q
+            FROM test_questions tq
+
+            JOIN questions q
+                ON q.id = tq.question_id
+
+            JOIN tests t
+                ON t.id = tq.test_id
 
             LEFT JOIN responses r
                 ON r.question_id = q.id
-                AND (
-                    r.test_id IS NULL
-                    OR EXISTS (
-                        SELECT 1
-                        FROM tests t
-                        WHERE t.id = r.test_id
-                        AND t.status = 'completed'
-                    )
-                )
+                AND r.test_id = t.id
+
+            WHERE t.id = ?
 
             GROUP BY q.id
-            ORDER BY q.id DESC
-        """).fetchall()
+            ORDER BY tq.position ASC
+        """, (test_id,)).fetchall()
 
     analytics = []
 
