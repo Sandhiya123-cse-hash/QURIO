@@ -1,6 +1,206 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
 :root{--plum:#593568;--plum-dark:#3f2450;--violet:#8b62a2;--lilac:#d8b8ed;--ink:#292333;--muted:#777180;--line:#e9e3ed;--paper:#fff;--bg:#f7f4f8}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:'DM Sans',sans-serif;color:var(--ink)}body.qurio-auth{min-height:100vh;background:linear-gradient(135deg,#f5eff9 0%,#fbf9fc 55%,#f0e8f5 100%);padding:34px;display:grid;place-items:center}a{color:inherit;text-decoration:none}.portal-wrap,.login-layout{width:min(1240px,100%);min-height:690px;background:var(--paper);border:1px solid #eee7f1;border-radius:25px;overflow:hidden;display:grid;grid-template-columns:44% 56%;box-shadow:0 24px 70px rgba(61,35,74,.13)}.portal-brand,.login-brand{position:relative;overflow:hidden;background:linear-gradient(145deg,#68417a 0%,#593268 58%,#75458b 100%);color:#fff;padding:42px 46px;display:flex;flex-direction:column;justify-content:space-between}.qurio-logo{display:inline-flex;align-items:center;gap:13px;position:relative;z-index:2;width:max-content;color:#fff}.logo-symbol{width:46px;height:46px;border:1px solid #ffffff65;border-radius:14px;background:#ffffff1c;display:grid;place-items:center;font-family:Manrope,sans-serif;font-size:27px;font-weight:800}.qurio-logo strong{display:block;font-family:Manrope,sans-serif;font-size:23px;letter-spacing:.5px}.qurio-logo small{display:block;font-size:9px;letter-spacing:1.5px;color:#e0cfe8;margin-top:3px;font-weight:700}.brand-message{position:relative;z-index:2;max-width:440px;margin:auto 0}.overline{display:inline-block;font-size:10px;letter-spacing:2px;font-weight:800;color:#e4c8f0}.brand-message h1{font-family:Manrope,sans-serif;font-size:clamp(34px,4vw,49px);line-height:1.12;letter-spacing:-1.8px;margin:18px 0 17px}.brand-message h1 em{font-style:normal;color:#dfb8f2}.brand-message p{max-width:400px;color:#eee2f2;font-size:15px;line-height:1.75;margin:0}.brand-foot{position:relative;z-index:2;color:#e1cde9;font-size:12px}.decor{position:absolute;border:1px solid #ffffff18;transform:rotate(30deg);pointer-events:none}.decor-one{width:260px;height:260px;right:-95px;top:90px;border-radius:42px;background:#ffffff09}.decor-two{width:180px;height:180px;left:-110px;bottom:30px;border-radius:38px;background:#ffffff08}.portal-content{padding:65px clamp(35px,7vw,90px);display:flex;flex-direction:column;justify-content:center}.portal-heading{margin-bottom:35px}.secure-tag{display:inline-flex;align-items:center;gap:8px;border-radius:30px;padding:8px 12px;background:#edf8f3;color:#25815e;font-size:10px;letter-spacing:1.1px;font-weight:800}.secure-tag i{width:7px;height:7px;background:#32a879;border-radius:50%;box-shadow:0 0 0 3px #32a87920}.portal-heading h2,.form-wrap h2{font-family:Manrope,sans-serif;font-size:32px;letter-spacing:-1px;margin:20px 0 7px;color:#292333}.portal-heading p,.form-intro{margin:0;color:var(--muted);font-size:14px;line-height:1.6}.role-cards{display:grid;gap:15px}.role-card{display:flex;align-items:center;gap:16px;padding:21px;border:1px solid var(--line);border-radius:15px;transition:.2s ease;background:#fff}.role-card:hover{border-color:#c5a8d2;transform:translateY(-2px);box-shadow:0 12px 25px #56356812}.role-icon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:23px;flex:0 0 48px}.admin-icon{background:#f1e8f5;color:#68417a}.staff-icon{background:#eaf3f4;color:#3d777d}.role-copy{display:block;flex:1}.role-copy strong{display:block;font-size:16px;color:#32283a}.role-copy small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}.role-arrow{font-size:23px;color:#89639b}.portal-note{margin:27px 0 0;color:#8b8490;font-size:12px}.portal-note span{color:#825b95;font-size:17px;margin-right:7px}.portal-content footer,.login-panel footer{font-size:11px;color:#938b98;margin-top:40px}.portal-content footer span,.login-panel footer span{padding:0 6px;color:#b3a9b9}
-.login-layout{grid-template-columns:43% 57%;min-height:700px}.login-brand{padding:40px 43px}.login-brand .brand-message{margin:75px 0 auto}.login-brand .brand-message h1{font-size:clamp(33px,3.5vw,44px)}.abstract-grid{display:grid;grid-template-columns:repeat(4,54px);gap:10px;margin-top:36px}.abstract-grid span{width:54px;height:54px;border:1px solid #ffffff4a;background:#ffffff12;border-radius:13px;display:grid;place-items:center;color:#edddf5;font-size:20px}.login-panel{padding:36px clamp(34px,7vw,88px) 26px;display:flex;flex-direction:column}.back-link{font-size:12px;color:#7c6b83;width:max-content}.back-link:hover{color:var(--plum)}.form-wrap{width:min(420px,100%);margin:auto}.form-wrap h2{font-size:30px;margin-top:20px}.form-intro{margin-bottom:29px}.form-wrap form label{display:block;font-size:12px;font-weight:700;color:#48404d;margin:17px 0 8px}.form-wrap input{width:100%;height:49px;border:1px solid #e4dce8;border-radius:10px;padding:0 14px;background:#fff;font:14px 'DM Sans',sans-serif;color:var(--ink);outline:none;transition:.18s}.form-wrap input::placeholder{color:#aaa2ae}.form-wrap input:focus{border-color:#9875a8;box-shadow:0 0 0 3px #8b62a21c}.password-wrap{position:relative}.password-wrap input{padding-right:65px}.toggle-password{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#765786;font-weight:700;font-size:11px;cursor:pointer;padding:7px}.submit-button{width:100%;height:49px;margin-top:25px;border:0;border-radius:10px;background:linear-gradient(100deg,#633b75,#794c8c);color:white;font:700 14px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 8px 17px #59356826;transition:.2s}.submit-button:hover{background:linear-gradient(100deg,#4e2d60,#693d7d);transform:translateY(-1px)}.submit-button span{font-size:18px;margin-left:8px}.form-error{padding:11px 13px;background:#fff1f0;border:1px solid #f3d0cc;color:#a43d35;border-radius:9px;font-size:12px;margin:0 0 17px}.form-foot{text-align:center;margin-top:24px;color:#8a818f;font-size:12px}.assistance-box{margin-top:25px;border:1px solid #e9e2ed;background:#faf8fb;border-radius:11px;padding:15px 16px}.assistance-box strong{font-size:12px;color:#4b3855}.assistance-box p{font-size:12px;color:#77717d;line-height:1.55;margin:6px 0}.assistance-box span{font-size:11px;color:#8b8290}.login-panel footer{margin-top:30px}.staff-brand{background:linear-gradient(145deg,#674079 0%,#543064 60%,#79518b 100%)}.classroom-visual{height:180px;max-width:390px;position:relative;margin-top:30px;border:1px solid #ffffff30;border-radius:17px;background:linear-gradient(140deg,#ffffff17,#ffffff06);overflow:hidden;padding:17px}.visual-board{position:relative;z-index:1;border:1px solid #ffffff45;background:#ffffff12;border-radius:10px;padding:12px 15px;width:78%;height:112px}.visual-board>span{font-size:8px;letter-spacing:1.5px;color:#e7d6ee}.visual-board b{display:block;font-size:12px;margin-top:8px;color:white}.visual-qr{display:flex;gap:4px;margin-top:10px}.visual-qr i{width:17px;height:17px;border:3px solid #e4c6f0;background:#ffffff22}.visual-students{position:absolute;right:16px;bottom:0;display:flex;gap:9px;align-items:flex-end}.visual-students span{width:30px;height:54px;border-radius:18px 18px 0 0;background:#d4b3e3a8}.visual-students span:nth-child(2){height:68px;background:#f0dff7a6}.visual-students span:nth-child(3){height:58px}.visual-students span:nth-child(4){height:72px;background:#f0dff7a6}
-@media(max-width:850px){body.qurio-auth{padding:16px}.portal-wrap,.login-layout{grid-template-columns:1fr;min-height:0}.portal-brand,.login-brand{min-height:310px;padding:27px 30px}.brand-message{margin:45px 0 25px}.brand-message h1{font-size:34px}.brand-foot{font-size:11px}.portal-content{padding:38px 30px}.login-brand .brand-message{margin:42px 0 25px}.login-brand .brand-message h1{font-size:34px}.abstract-grid{display:none}.classroom-visual{display:none}.login-panel{padding:25px 30px 30px;min-height:520px}.form-wrap{margin:45px auto}.portal-content footer,.login-panel footer{margin-top:28px}}
-@media(max-width:420px){body.qurio-auth{padding:0}.portal-wrap,.login-layout{border-radius:0;border:0}.portal-brand,.login-brand{padding:24px}.portal-content,.login-panel{padding-left:24px;padding-right:24px}.portal-heading h2{font-size:27px}.role-card{padding:16px;gap:12px}.role-icon{width:42px;height:42px;flex-basis:42px}}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:'DM Sans',sans-serif;color:var(--ink)}
+
+body.qurio-auth{min-height:100vh;background:linear-gradient(135deg,#f5eff9 0%,#fbf9fc 55%,#f0e8f5 100%);padding:34px;display:grid;place-items:center}
+
+a{color:inherit;text-decoration:none}
+
+.portal-wrap,.login-layout{width:min(1240px,100%);min-height:690px;background:var(--paper);border:1px solid #eee7f1;border-radius:25px;overflow:hidden;display:grid;grid-template-columns:44% 56%;box-shadow:0 24px 70px rgba(61,35,74,.13)}
+
+.portal-brand,.login-brand{position:relative;overflow:hidden;background:linear-gradient(145deg,#68417a 0%,#593268 58%,#75458b 100%);color:#fff;padding:42px 46px;display:flex;flex-direction:column;justify-content:space-between}
+
+.qurio-logo{display:inline-flex;align-items:center;gap:13px;position:relative;z-index:2;width:max-content;color:#fff}
+
+.logo-symbol{width:46px;height:46px;border:1px solid #ffffff65;border-radius:14px;background:#ffffff1c;display:grid;place-items:center;font-family:Manrope,sans-serif;font-size:27px;font-weight:800}
+
+.qurio-logo strong{display:block;font-family:Manrope,sans-serif;font-size:23px;letter-spacing:.5px}
+
+.qurio-logo small{display:block;font-size:9px;letter-spacing:1.5px;color:#e0cfe8;margin-top:3px;font-weight:700}
+
+.brand-message{position:relative;z-index:2;max-width:440px;margin:auto 0}
+
+.overline{display:inline-block;font-size:10px;letter-spacing:2px;font-weight:800;color:#e4c8f0}
+
+.brand-message h1{font-family:Manrope,sans-serif;font-size:clamp(34px,4vw,49px);line-height:1.12;letter-spacing:-1.8px;margin:18px 0 17px}
+
+.brand-message h1 em{font-style:normal;color:#dfb8f2}
+
+.brand-message p{max-width:400px;color:#eee2f2;font-size:15px;line-height:1.75;margin:0}
+
+.brand-foot{position:relative;z-index:2;color:#e1cde9;font-size:12px}
+
+.decor{position:absolute;border:1px solid #ffffff18;transform:rotate(30deg);pointer-events:none}
+
+.decor-one{width:260px;height:260px;right:-95px;top:90px;border-radius:42px;background:#ffffff09}
+
+.decor-two{width:180px;height:180px;left:-110px;bottom:30px;border-radius:38px;background:#ffffff08}
+
+.portal-content{padding:65px clamp(35px,7vw,90px);display:flex;flex-direction:column;justify-content:center}
+
+.portal-heading{margin-bottom:35px}
+
+.secure-tag{display:inline-flex;align-items:center;gap:8px;border-radius:30px;padding:8px 12px;background:#edf8f3;color:#25815e;font-size:10px;letter-spacing:1.1px;font-weight:800}
+
+.secure-tag i{width:7px;height:7px;background:#32a879;border-radius:50%;box-shadow:0 0 0 3px #32a87920}
+
+.portal-heading h2,.form-wrap h2{font-family:Manrope,sans-serif;font-size:32px;letter-spacing:-1px;margin:20px 0 7px;color:#292333}
+
+.portal-heading p,.form-intro{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+
+.role-cards{display:grid;gap:15px}
+
+.role-card{display:flex;align-items:center;gap:16px;padding:21px;border:1px solid var(--line);border-radius:15px;transition:.2s ease;background:#fff}
+
+.role-card:hover{border-color:#c5a8d2;transform:translateY(-2px);box-shadow:0 12px 25px #56356812}
+
+.role-icon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:23px;flex:0 0 48px}
+
+.admin-icon{background:#f1e8f5;color:#68417a}
+
+.staff-icon{background:#eaf3f4;color:#3d777d}
+
+.role-copy{display:block;flex:1}
+
+.role-copy strong{display:block;font-size:16px;color:#32283a}
+
+.role-copy small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}
+
+.role-arrow{font-size:23px;color:#89639b}
+
+.portal-note{margin:27px 0 0;color:#8b8490;font-size:12px}
+
+.portal-note span{color:#825b95;font-size:17px;margin-right:7px}
+
+.portal-content footer,.login-panel footer{font-size:11px;color:#938b98;margin-top:40px}
+
+.portal-content footer span,.login-panel footer span{padding:0 6px;color:#b3a9b9}
+
+.login-layout{grid-template-columns:43% 57%;min-height:700px}
+
+.login-brand{padding:40px 43px}
+
+.login-brand .brand-message{margin:75px 0 auto}
+
+.login-brand .brand-message h1{font-size:clamp(33px,3.5vw,44px)}
+
+.abstract-grid{display:grid;grid-template-columns:repeat(4,54px);gap:10px;margin-top:36px}
+
+.abstract-grid span{width:54px;height:54px;border:1px solid #ffffff4a;background:#ffffff12;border-radius:13px;display:grid;place-items:center;color:#edddf5;font-size:20px}
+
+.login-panel{padding:36px clamp(34px,7vw,88px) 26px;display:flex;flex-direction:column}
+
+.back-link{font-size:12px;color:#7c6b83;width:max-content}
+
+.back-link:hover{color:var(--plum)}
+
+.form-wrap{width:min(420px,100%);margin:auto}
+
+.form-wrap h2{font-size:30px;margin-top:20px}
+
+.form-intro{margin-bottom:29px}
+
+.form-wrap form label{display:block;font-size:12px;font-weight:700;color:#48404d;margin:17px 0 8px}
+
+.form-wrap input{width:100%;height:49px;border:1px solid #e4dce8;border-radius:10px;padding:0 14px;background:#fff;font:14px 'DM Sans',sans-serif;color:var(--ink);outline:none;transition:.18s}
+
+.form-wrap input::placeholder{color:#aaa2ae}
+
+.form-wrap input:focus{border-color:#9875a8;box-shadow:0 0 0 3px #8b62a21c}
+
+.password-wrap{position:relative}
+
+.password-wrap input{padding-right:65px}
+
+.toggle-password{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#765786;font-weight:700;font-size:11px;cursor:pointer;padding:7px}
+
+.submit-button{width:100%;height:49px;margin-top:25px;border:0;border-radius:10px;background:linear-gradient(100deg,#633b75,#794c8c);color:white;font:700 14px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 8px 17px #59356826;transition:.2s}
+
+.submit-button:hover{background:linear-gradient(100deg,#4e2d60,#693d7d);transform:translateY(-1px)}
+
+.submit-button span{font-size:18px;margin-left:8px}
+
+.form-error{padding:11px 13px;background:#fff1f0;border:1px solid #f3d0cc;color:#a43d35;border-radius:9px;font-size:12px;margin:0 0 17px}
+
+.form-foot{text-align:center;margin-top:24px;color:#8a818f;font-size:12px}
+
+.login-panel footer{margin-top:30px}
+
+.staff-brand{background:linear-gradient(145deg,#674079 0%,#543064 60%,#79518b 100%)}
+
+.classroom-visual{height:180px;max-width:390px;position:relative;margin-top:30px;border:1px solid #ffffff30;border-radius:17px;background:linear-gradient(140deg,#ffffff17,#ffffff06);overflow:hidden;padding:17px}
+
+.visual-board{position:relative;z-index:1;border:1px solid #ffffff45;background:#ffffff12;border-radius:10px;padding:12px 15px;width:78%;height:112px}
+
+.visual-board>span{font-size:8px;letter-spacing:1.5px;color:#e7d6ee}
+
+.visual-board b{display:block;font-size:12px;margin-top:8px;color:white}
+
+.visual-qr{display:flex;gap:4px;margin-top:10px}
+
+.visual-qr i{width:17px;height:17px;border:3px solid #e4c6f0;background:#ffffff22}
+
+.visual-students{position:absolute;right:16px;bottom:0;display:flex;gap:9px;align-items:flex-end}
+
+.visual-students span{width:30px;height:54px;border-radius:18px 18px 0 0;background:#d4b3e3a8}
+
+.visual-students span:nth-child(2){height:68px;background:#f0dff7a6}
+
+.visual-students span:nth-child(3){height:58px}
+
+.visual-students span:nth-child(4){height:72px;background:#f0dff7a6}
+
+@media(max-width:850px){
+    body.qurio-auth{padding:16px}
+    .portal-wrap,.login-layout{grid-template-columns:1fr;min-height:0}
+    .portal-brand,.login-brand{min-height:310px;padding:27px 30px}
+    .brand-message{margin:45px 0 25px}
+    .brand-message h1{font-size:34px}
+    .brand-foot{font-size:11px}
+    .portal-content{padding:38px 30px}
+    .login-brand .brand-message{margin:42px 0 25px}
+    .login-brand .brand-message h1{font-size:34px}
+    .abstract-grid{display:none}
+    .classroom-visual{display:none}
+    .login-panel{padding:25px 30px 30px;min-height:520px}
+    .form-wrap{margin:45px auto}
+    .portal-content footer,.login-panel footer{margin-top:28px}
+}
+
+@media(max-width:420px){
+    body.qurio-auth{padding:0}
+    .portal-wrap,.login-layout{border-radius:0;border:0}
+    .portal-brand,.login-brand{padding:24px}
+    .portal-content,.login-panel{padding-left:24px;padding-right:24px}
+    .portal-heading h2{font-size:27px}
+    .role-card{padding:16px;gap:12px}
+    .role-icon{width:42px;height:42px;flex-basis:42px}
+}
+
+/* =====================================
+   FORGOT PASSWORD LINK
+===================================== */
+
+.forgot-password-section {
+    display: block;
+    width: 100%;
+    text-align: right;
+    margin-top: 18px;
+}
+
+.forgot-password-link {
+    display: inline-block;
+    color: #68417a;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.forgot-password-link:hover {
+    color: #3f2450;
+    text-decoration: underline;
+}

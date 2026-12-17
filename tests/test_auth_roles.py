@@ -7,6 +7,7 @@ from unittest.mock import patch
 import app as app_module
 import auth_module
 import database
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 class AuthenticationAndRoleTests(unittest.TestCase):
@@ -230,6 +231,83 @@ class AuthenticationAndRoleTests(unittest.TestCase):
             self.client.delete(f"/api/tests/{test_id}", headers=headers).status_code,
             403
         )
+
+    def test_staff_forgot_password_resets_and_authenticates_with_new_password(self):
+        with database.get_connection() as connection:
+            connection.execute("""
+                INSERT INTO users (
+                    username, password_hash, role, full_name,
+                    must_change_password
+                ) VALUES (?, ?, 'teacher', ?, 0)
+            """, (
+                "recovery_teacher",
+                generate_password_hash("OldPassword#2026"),
+                "Recovery Teacher"
+            ))
+
+        login_page = self.client.get("/staff-login")
+        self.assertEqual(login_page.status_code, 200)
+        self.assertIn(b'href="/staff-forgot-password"', login_page.data)
+        self.assertIn(b"Forgot Password?", login_page.data)
+        self.assertGreater(
+            login_page.data.index(b'class="forgot-password-link"'),
+            login_page.data.index(b'class="submit-button"')
+        )
+
+        recovery_page = self.client.get("/staff-forgot-password")
+        self.assertEqual(recovery_page.status_code, 200)
+        self.assertIn(
+            b'action="/staff-forgot-password"',
+            recovery_page.data
+        )
+        self.assertIn(b'name="new_password"', recovery_page.data)
+        self.assertIn(b'name="confirm_password"', recovery_page.data)
+
+        csrf_token = self._csrf()
+        invalid_password = self.client.post("/staff-forgot-password", data={
+            "csrf_token": csrf_token,
+            "username": "recovery_teacher",
+            "new_password": "short",
+            "confirm_password": "short"
+        })
+        self.assertIn(b"at least 10 characters", invalid_password.data)
+
+        mismatched_password = self.client.post(
+            "/staff-forgot-password",
+            data={
+                "csrf_token": csrf_token,
+                "username": "recovery_teacher",
+                "new_password": "NewPassword#2026",
+                "confirm_password": "DifferentPassword#2026"
+            }
+        )
+        self.assertIn(b"do not match", mismatched_password.data)
+
+        new_password = "NewPassword#2026"
+        reset = self.client.post("/staff-forgot-password", data={
+            "csrf_token": csrf_token,
+            "username": "recovery_teacher",
+            "new_password": new_password,
+            "confirm_password": new_password
+        })
+        self.assertEqual(reset.status_code, 200)
+        self.assertIn(b"Password reset successfully", reset.data)
+
+        with database.get_connection() as connection:
+            stored_hash = connection.execute(
+                "SELECT password_hash FROM users WHERE username = ?",
+                ("recovery_teacher",)
+            ).fetchone()["password_hash"]
+        self.assertTrue(check_password_hash(stored_hash, new_password))
+        self.assertNotEqual(stored_hash, new_password)
+
+        login = self.client.post("/staff-login", data={
+            "username": "recovery_teacher",
+            "password": new_password
+        })
+        self.assertEqual(login.status_code, 302)
+        with self.client.session_transaction() as session:
+            self.assertTrue(session.get("user_id"))
 
 
 if __name__ == '__main__':

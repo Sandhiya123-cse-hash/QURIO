@@ -135,7 +135,9 @@ def enforce_login_and_roles():
         return None
     if (
     request.endpoint == 'static'
-    or request.path in ('/login', '/admin-login', '/staff-login')
+    or request.path in (
+        '/login', '/admin-login', '/staff-login', '/staff-forgot-password'
+    )
     or request.path.startswith('/teacher/setup/')
     ):
         return None
@@ -315,6 +317,66 @@ def change_password():
         return redirect(url_for('admin_dashboard' if user['role']=='admin' else 'index'))
     return render_template('change_password.html')
 
+@app.route('/staff-forgot-password', methods=['GET', 'POST'])
+def staff_forgot_password():
+
+    if request.method == 'POST':
+
+        username = request.form.get('username', '').strip()
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if not username or not new_password or not confirm_password:
+            return render_template(
+                'staff_forgot_password.html',
+                error='Please fill in all fields.'
+            )
+
+        if len(new_password) < 10:
+            return render_template(
+                'staff_forgot_password.html',
+                error='Password must contain at least 10 characters.'
+            )
+
+        if new_password != confirm_password:
+            return render_template(
+                'staff_forgot_password.html',
+                error='New password and confirmation do not match.'
+            )
+
+        with database.get_connection() as con:
+
+            staff = con.execute('''
+                SELECT id
+                FROM users
+                WHERE username = ? COLLATE NOCASE
+                  AND role = 'teacher'
+                  AND is_active = 1
+            ''', (username,)).fetchone()
+
+            if not staff:
+                return render_template(
+                    'staff_forgot_password.html',
+                    error='Staff account not found or inactive.'
+                )
+
+            con.execute('''
+                UPDATE users
+                SET password_hash = ?,
+                    must_change_password = 0
+                WHERE id = ?
+                  AND role = 'teacher'
+            ''', (
+                generate_password_hash(new_password),
+                staff['id']
+            ))
+
+        return render_template(
+            'staff_forgot_password.html',
+            success='Password reset successfully. Please log in.'
+        )
+
+    return render_template('staff_forgot_password.html')
 
 @app.route('/admin')
 @auth_module.role_required('admin')

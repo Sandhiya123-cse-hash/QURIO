@@ -1,7 +1,162 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#563568"><title>Staff Sign in | QURIO</title><link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}"></head>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#563568">
+
+    <title>Staff Sign in | QURIO</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='auth.css') }}">
+</head>
+
 <body class="qurio-auth">
+
 <main class="login-layout">
-<section class="login-brand staff-brand"><a class="qurio-logo" href="{{ url_for('login') }}"><span class="logo-symbol">Q</span><span><strong>QURIO</strong><small>SMART CLASSROOM RESPONSE SYSTEM</small></span></a><div class="brand-message"><span class="overline">TEACHING WORKSPACE</span><h1>Engage every<br><em>mind in the room.</em></h1><p>Bring student participation to life. Scan response cards, explore classroom insights and make every lesson interactive.</p><div class="classroom-visual" aria-hidden="true"><div class="visual-board"><span>QURIO CLASSROOM</span><b>Scan. Engage. Understand.</b><div class="visual-qr"><i></i><i></i><i></i><i></i></div></div><div class="visual-students"><span></span><span></span><span></span><span></span></div></div></div><div class="brand-foot">Making classroom participation visible.</div><div class="decor decor-one"></div><div class="decor decor-two"></div></section>
-<section class="login-panel"><a class="back-link" href="{{ url_for('login') }}">← All sign-in options</a><div class="form-wrap"><span class="secure-tag"><i></i> STAFF ACCESS</span><h2>Welcome back</h2><p class="form-intro">Sign in with the credentials from your invitation email.</p>{% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}<form method="post" action="{{ url_for('staff_login') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="username">Username</label><input id="username" name="username" autocomplete="username" placeholder="Enter your username" required autofocus><div class="label-row"><label for="password">Password</label></div><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="toggle-password" type="button" data-password-toggle="password" aria-label="Show password">Show</button></div><button class="submit-button" type="submit">Sign in <span>→</span></button></form><div class="assistance-box"><strong>First time signing in?</strong><p>Use the secure invitation link sent to your registered email address to create your password.</p><span>Need another invitation? Contact your system administrator.</span></div></div><footer>QURIO <span>·</span> Smart Classroom Response System</footer></section>
-</main><script src="{{ url_for('static', filename='auth.js') }}" defer></script></body></html>
+
+    <!-- LEFT BRAND SECTION -->
+    <section class="login-brand staff-brand">
+
+        <a class="qurio-logo" href="{{ url_for('login') }}">
+            <span class="logo-symbol">Q</span>
+
+            <span>
+                <strong>QURIO</strong>
+                <small>SMART CLASSROOM RESPONSE SYSTEM</small>
+            </span>
+        </a>
+
+        <div class="brand-message">
+
+            <span class="overline">TEACHING WORKSPACE</span>
+
+            <h1>
+                Engage every<br>
+                <em>mind in the room.</em>
+            </h1>
+
+            <p>
+                Bring student participation to life. Scan response cards,
+                explore classroom insights and make every lesson interactive.
+            </p>
+
+            <div class="classroom-visual" aria-hidden="true">
+
+                <div class="visual-board">
+                    <span>QURIO CLASSROOM</span>
+                    <b>Scan. Engage. Understand.</b>
+
+                    <div class="visual-qr">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                    </div>
+                </div>
+
+                <div class="visual-students">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="brand-foot">
+            Making classroom participation visible.
+        </div>
+
+        <div class="decor decor-one"></div>
+        <div class="decor decor-two"></div>
+
+    </section>
+
+    <section class="login-panel">
+
+        <a class="back-link" href="{{ url_for('login') }}">
+            ← All sign-in options
+        </a>
+
+        <div class="form-wrap">
+
+            <span class="secure-tag">
+                <i></i> STAFF ACCESS
+            </span>
+
+            <h2>Welcome back</h2>
+
+            <p class="form-intro">
+                Sign in with your credentials.
+            </p>
+
+            {% if error %}
+                <div class="form-error" role="alert">
+                    {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('staff_login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <label for="username">Username</label>
+
+                <input
+                    id="username"
+                    name="username"
+                    autocomplete="username"
+                    placeholder="Enter your username"
+                    required
+                    autofocus
+                >
+
+                <div class="label-row">
+                    <label for="password">Password</label>
+                </div>
+
+                <div class="password-wrap">
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                        required
+                    >
+                    <button
+                        class="toggle-password"
+                        type="button"
+                        data-password-toggle="password"
+                        aria-label="Show password"
+                    >Show</button>
+                </div>
+
+                <button class="submit-button" type="submit">
+                    Sign in <span>→</span>
+                </button>
+
+                <div class="forgot-password-section">
+                    <a class="forgot-password-link"
+                       href="{{ url_for('staff_forgot_password') }}">
+                        Forgot Password?
+                    </a>
+                </div>
+            </form>
+
+        </div>
+
+        <footer>
+            QURIO <span>·</span> Smart Classroom Response System
+        </footer>
+
+    </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='auth.js') }}" defer></script>
+
+</body>
+</html>
