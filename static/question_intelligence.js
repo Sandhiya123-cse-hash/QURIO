@@ -296,14 +296,22 @@
             }
 
             tests.forEach(test => {
-                const option = document.createElement("option");
+    const option = document.createElement("option");
 
-                option.value = test.id;
-                option.textContent =
-                    test.test_name || `Test ${test.id}`;
+    option.value = test.id;
 
-                select.appendChild(option);
-            });
+    const className = test.class_name || "Class";
+    const section = test.section
+        ? ` ${test.section}`
+        : "";
+
+    const testName = test.test_name || `Test ${test.id}`;
+
+    option.textContent =
+        `${className}${section} – ${testName}`;
+
+    select.appendChild(option);
+});
 
             // Select the first available test.
             select.value = String(tests[0].id);
