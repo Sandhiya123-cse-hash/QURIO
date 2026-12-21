@@ -2983,3 +2983,107 @@ tr:hover td { background: #fcf9fd; }
     .workflow-conduct-actions{align-items:stretch;flex-direction:column}
     .workflow-conduct-actions>*{width:100%;text-align:center}
 }
+/* ==========================================
+   QURIO – PROFESSIONAL UNIFIED PLUM THEME
+   ========================================== */
+
+:root {
+    --primary: #623858 !important;
+    --primary-dark: #4f2c49 !important;
+    --primary-light: #f2eaf1 !important;
+    --secondary: #79536f !important;
+    --accent: #623858 !important;
+}
+
+/* Main page background */
+body,
+.main-content,
+.dashboard-container {
+    background: #faf8fa !important;
+}
+
+/* Sidebar */
+.sidebar {
+    background: #623858 !important;
+}
+
+/* Dashboard hero sections */
+.admin-hero,
+.teacher-hero,
+.dashboard-hero,
+.unified-tests-hero {
+    background: #623858 !important;
+    color: #ffffff !important;
+}
+
+/* Primary buttons */
+.btn-primary,
+.btn-small:not(.btn-small-danger),
+button.primary,
+input[type="submit"] {
+    background: #623858 !important;
+    border-color: #623858 !important;
+    color: #ffffff !important;
+}
+
+/* Button hover */
+.btn-primary:hover,
+.btn-small:not(.btn-small-danger):hover,
+button.primary:hover {
+    background: #4f2c49 !important;
+    border-color: #4f2c49 !important;
+}
+
+/* Active navigation and tabs */
+.sidebar a.active,
+.nav-link.active,
+.tab.active,
+.active-tab {
+    background: #79536f !important;
+    color: #ffffff !important;
+}
+
+/* Links */
+a:not(.btn):not(.btn-primary) {
+    color: #623858;
+}
+
+/* Icons and icon containers */
+.stat-icon,
+.card-icon,
+.feature-icon {
+    color: #623858 !important;
+    background: #f2eaf1 !important;
+}
+
+/* Cards */
+.stat-card,
+.feature-card,
+.dashboard-card,
+.card {
+    background: #ffffff;
+    border-color: #e9e1e8;
+}
+
+/* Highlighted sections */
+.active-question-box,
+.assessment-status,
+.import-info {
+    background: #f2eaf1 !important;
+    border-color: #d9c5d5 !important;
+}
+
+/* Input focus */
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #623858 !important;
+    box-shadow: 0 0 0 3px rgba(98, 56, 88, 0.12) !important;
+}
+
+/* Preserve danger and success colours */
+.btn-danger,
+.btn-small-danger {
+    background: #dc3545 !important;
+    border-color: #dc3545 !important;
+}
