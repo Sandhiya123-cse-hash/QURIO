@@ -1,0 +1,266 @@
+
+{% extends "base.html" %}
+
+{% block title %}Teacher Accounts | QURIO SPARK{% endblock %}
+{% block page_label %}Teacher Accounts{% endblock %}
+
+{% block content %}
+
+<style>
+.teacher-directory {
+    padding: 10px 0 35px;
+}
+
+.teacher-header {
+    background: linear-gradient(120deg, #172b49, #344b80, #6252b5);
+    color: white;
+    padding: 38px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(30, 45, 80, 0.15);
+}
+
+.teacher-header::after {
+    content: "";
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 50%;
+    right: -55px;
+    top: -100px;
+    box-shadow: 0 0 0 35px rgba(255,255,255,0.04);
+}
+
+.teacher-header .eyebrow {
+    color: #d8dfff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.teacher-header h1 {
+    font-size: 34px;
+    margin: 12px 0;
+    color: white;
+}
+
+.teacher-header p {
+    color: #e0e6f5;
+    margin-bottom: 22px;
+}
+
+.teacher-back {
+    display: inline-block;
+    background: white;
+    color: #243858 !important;
+    text-decoration: none;
+    padding: 12px 20px;
+    border-radius: 9px;
+    font-weight: 700;
+    transition: 0.2s;
+}
+
+.teacher-back:hover {
+    background: #e9edff;
+    transform: translateY(-2px);
+}
+
+.teacher-summary {
+    background: white;
+    border: 1px solid #e9eaf1;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 5px 18px rgba(30, 45, 80, 0.04);
+}
+
+.teacher-summary-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #edf0ff;
+    color: #5148a5;
+    font-size: 25px;
+}
+
+.teacher-summary small {
+    display: block;
+    color: #7b8495;
+    font-size: 13px;
+}
+
+.teacher-summary strong {
+    display: block;
+    color: #243653;
+    font-size: 25px;
+    margin-top: 3px;
+}
+
+.teacher-section-title {
+    color: #253653;
+    font-size: 21px;
+    margin-bottom: 17px;
+}
+
+.teacher-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 17px;
+}
+
+.teacher-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: white;
+    border: 1px solid #e9eaf1;
+    border-radius: 15px;
+    padding: 19px;
+    box-shadow: 0 5px 16px rgba(30, 45, 80, 0.045);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.teacher-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(30, 45, 80, 0.10);
+    border-color: #c9c9ed;
+}
+
+.teacher-avatar {
+    width: 49px;
+    height: 49px;
+    min-width: 49px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #263d68, #7562bd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.teacher-info {
+    min-width: 0;
+}
+
+.teacher-info strong {
+    display: block;
+    color: #263650;
+    font-size: 15px;
+    margin-bottom: 5px;
+    overflow-wrap: anywhere;
+}
+
+.teacher-info small {
+    color: #8991a2;
+    font-size: 12px;
+}
+
+.teacher-empty {
+    background: white;
+    border: 1px dashed #ccd2df;
+    border-radius: 15px;
+    padding: 40px;
+    text-align: center;
+    color: #7b8495;
+}
+
+@media (max-width: 600px) {
+    .teacher-header {
+        padding: 25px 20px;
+    }
+
+    .teacher-header h1 {
+        font-size: 26px;
+    }
+
+    .teacher-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="teacher-directory">
+
+    <section class="teacher-header">
+        <p class="eyebrow">QURIO SPARK · ADMINISTRATION</p>
+
+        <h1>Teacher Accounts</h1>
+
+        <p>
+            Manage and view all registered teachers in your institution.
+        </p>
+
+        <a class="teacher-back"
+           href="{{ url_for('admin_dashboard') }}">
+            ← Back to Dashboard
+        </a>
+    </section>
+
+    <section class="teacher-summary">
+
+        <div class="teacher-summary-icon">♙</div>
+
+        <div>
+            <small>Total Registered Teachers</small>
+            <strong>{{ teachers|length }}</strong>
+        </div>
+
+    </section>
+
+    <h2 class="teacher-section-title">
+        All Teachers
+    </h2>
+
+    {% if teachers %}
+
+    <section class="teacher-grid">
+
+        {% for teacher in teachers %}
+
+        <article class="teacher-card">
+
+            <div class="teacher-avatar">
+                {{ (teacher.full_name or teacher.username)[:1]|upper }}
+            </div>
+
+            <div class="teacher-info">
+
+                <strong>
+                    {{ teacher.full_name or teacher.username }}
+                </strong>
+
+                <small>
+                    Username: {{ teacher.username }}
+                </small>
+
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+    {% else %}
+
+    <div class="teacher-empty">
+        <h3>No teachers registered yet</h3>
+        <p>Teacher accounts will appear here after registration.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

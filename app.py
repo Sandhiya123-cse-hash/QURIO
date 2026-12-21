@@ -378,18 +378,98 @@ def staff_forgot_password():
 
     return render_template('staff_forgot_password.html')
 
+
+
+@app.route('/admin/teacher-list')
+@auth_module.role_required('admin')
+def admin_teacher_list():
+
+    with database.get_connection() as con:
+        teachers = [
+            dict(row) for row in con.execute("""
+                SELECT full_name, username
+                FROM users
+                WHERE role = 'teacher'
+                ORDER BY full_name
+            """).fetchall()
+        ]
+
+    return render_template(
+        'admin_teacher_list.html',
+        teachers=teachers
+    )
+
+
+@app.route('/admin/active-classes')
+@auth_module.role_required('admin')
+def admin_active_classes():
+
+    with database.get_connection() as con:
+        active_classes = [
+            dict(row) for row in con.execute("""
+                SELECT class_name, section, academic_year
+                FROM classes
+                WHERE is_archived = 0
+                ORDER BY class_name, section
+            """).fetchall()
+        ]
+
+    return render_template(
+        'admin_active_classes.html',
+        active_classes=active_classes
+    )
+
+
+
 @app.route('/admin')
 @auth_module.role_required('admin')
 def admin_dashboard():
-    with database.get_connection() as con:
-        counts = {
-            'teachers': con.execute("SELECT COUNT(*) FROM users WHERE role='teacher'").fetchone()[0],
-            'classes': con.execute('SELECT COUNT(*) FROM classes WHERE is_archived=0').fetchone()[0],
-            'students': con.execute('SELECT COUNT(*) FROM students').fetchone()[0],
-        }
-        teachers = con.execute("SELECT id,username,full_name,is_active FROM users WHERE role='teacher' ORDER BY full_name").fetchall()
-    return render_template('admin_dashboard.html', counts=counts, teachers=[dict(x) for x in teachers])
 
+    with database.get_connection() as con:
+
+        counts = {
+            'teachers': con.execute("""
+                SELECT COUNT(*)
+                FROM users
+                WHERE role = 'teacher'
+            """).fetchone()[0],
+
+            'classes': con.execute("""
+                SELECT COUNT(*)
+                FROM classes
+                WHERE is_archived = 0
+            """).fetchone()[0],
+
+            'students': con.execute("""
+                SELECT COUNT(*)
+                FROM students
+            """).fetchone()[0]
+        }
+
+        teachers = [
+            dict(row) for row in con.execute("""
+                SELECT id, username, full_name, is_active
+                FROM users
+                WHERE role = 'teacher'
+                ORDER BY full_name
+            """).fetchall()
+        ]
+
+        active_classes = [
+            dict(row) for row in con.execute("""
+                SELECT id, class_name, section, academic_year
+                FROM classes
+                WHERE is_archived = 0
+                ORDER BY class_name, section
+            """).fetchall()
+        ]
+
+    return render_template(
+        'admin_dashboard.html',
+        counts=counts,
+        teachers=teachers,
+        active_classes=active_classes
+    )
 
 
 @app.route('/admin/teachers', methods=['GET', 'POST'])

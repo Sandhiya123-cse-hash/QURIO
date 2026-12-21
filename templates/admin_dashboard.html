@@ -1,10 +1,413 @@
+
 {% extends "base.html" %}
 {% block title %}QURIO SPARK | Administrator{% endblock %}
 {% block page_label %}Administrator workspace{% endblock %}
+
 {% block content %}
 
-<section class="admin-hero"><p class="eyebrow">QURIO SPARK · CONTROL CENTRE</p><h1>Good to see you, {{ current_user.full_name }}.</h1><p>Manage your teachers, organise class sections and keep your classroom response system running smoothly.</p><div class="hero-actions"><a href="{{ url_for('admin_teachers') }}">＋ Create teacher account</a><a class="secondary" href="{{ url_for('classes_page') }}">Explore classes →</a></div></section>
-<section class="admin-metrics" aria-label="System overview"><article class="admin-metric"><span class="symbol">♙</span><div><small>Teacher accounts</small><strong>{{ counts.teachers }}</strong></div></article><article class="admin-metric"><span class="symbol">▦</span><div><small>Active classes</small><strong>{{ counts.classes }}</strong></div></article><article class="admin-metric"><span class="symbol">♟</span><div><small>Students enrolled</small><strong>{{ counts.students }}</strong></div></article></section>
-<section class="admin-grid"><a class="admin-action" href="{{ url_for('admin_teachers') }}"><span class="action-icon">♙</span><h2>Teacher accounts</h2><p>Create accounts, assign sections, reset temporary passwords and activate or deactivate teachers.</p><b>Manage teachers ↗</b></a><a class="admin-action" href="{{ url_for('classes_page') }}"><span class="action-icon">▦</span><h2>Classes &amp; sections</h2><p>Open a class to view its sections, student rosters and QR card tools.</p><b>Manage classes ↗</b></a><a class="admin-action" href="{{ url_for('reports_page') }}"><span class="action-icon">▤</span><h2>Reports &amp; insights</h2><p>Review classroom results and student response reports.</p><b>View reports ↗</b></a><a class="admin-action" href="{{ url_for('admin_teachers') }}"><span class="action-icon">⚙</span><h2>Account security</h2><p>Manage teacher access and issue a new temporary password when needed.</p><b>Open account controls ↗</b></a></section>
-<div class="dashboard-bottom"><strong>Quick tip</strong><br>Open a class to see its sections. Each section keeps its own student roster and QR cards.</div>
+<style>
+
+.admin-metric-toggle {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+
+    background: #ffffff !important;
+    color: #172b45 !important;
+
+    border: 1px solid #e8e8ee;
+    border-radius: 18px;
+
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 25px;
+
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-metric-toggle:hover {
+    background: #ffffff !important;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+}
+
+.admin-metric-toggle:focus {
+    background: #ffffff !important;
+}
+
+.admin-metric-toggle[aria-expanded="true"] {
+    background: #ffffff !important;
+    border: 1px solid #159b91;
+}
+
+.admin-metric-toggle small {
+    color: #64748b !important;
+}
+
+.admin-metric-toggle strong {
+    display: block;
+    color: #172b45 !important;
+}
+
+
+.admin-metric-toggle:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+}
+
+.admin-metric-toggle:focus-visible {
+    outline: 3px solid #159b91;
+    outline-offset: 3px;
+}
+
+.admin-metric-toggle .metric-arrow {
+    margin-left: auto;
+    font-size: 18px;
+    color: #159b91;
+}
+
+.admin-metric-toggle[aria-expanded="true"] {
+    border: 2px solid #159b91;
+}
+
+.admin-details {
+    margin: 20px 0;
+    padding: 24px;
+    background: white;
+    border: 1px solid #e8e8ee;
+    border-radius: 16px;
+}
+
+.admin-details[hidden] {
+    display: none !important;
+}
+
+.admin-details h2 {
+    margin-top: 0;
+    margin-bottom: 18px;
+}
+
+.admin-detail-list {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.admin-detail-list li {
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: #f7f7fb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-detail-list small {
+    color: #777;
+}
+
+.admin-empty {
+    color: #777;
+    padding: 12px 0;
+}
+
+.admin-metric-toggle .symbol {
+    flex-shrink: 0;
+}
+
+/* Remove coloured borders from dashboard cards */
+.admin-metric-toggle,
+.admin-metric-toggle:hover,
+.admin-metric-toggle:focus,
+.admin-metric-toggle:focus-visible,
+.admin-metric-toggle[aria-expanded="true"] {
+    border: 1px solid #e8e8ee !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Keep the original white background */
+.admin-metric-toggle,
+.admin-metric-toggle:hover,
+.admin-metric-toggle:focus,
+.admin-metric-toggle[aria-expanded="true"] {
+    background: #ffffff !important;
+}
+
+/* Remove the down arrow */
+.admin-metric-toggle .metric-arrow {
+    display: none !important;
+}
+
+</style>
+
+<section class="admin-hero">
+
+    <p class="eyebrow">QURIO SPARK · CONTROL CENTRE</p>
+
+    <h1>Good to see you, {{ current_user.full_name }}.</h1>
+
+    <p>
+        Manage your teachers, organise class sections and keep
+        your classroom response system running smoothly.
+    </p>
+
+    <div class="hero-actions">
+        <a href="{{ url_for('admin_teachers') }}">
+            ＋ Create teacher account
+        </a>
+
+        <a class="secondary" href="{{ url_for('classes_page') }}">
+            Explore classes →
+        </a>
+    </div>
+
+</section>
+
+<section class="admin-metrics" aria-label="System overview">
+
+    <!-- Teacher accounts card -->
+    <a class="admin-metric admin-metric-toggle"
+   href="{{ url_for('admin_teacher_list') }}">
+
+    <span class="symbol">♙</span>
+
+    <div>
+        <small>Teacher accounts</small>
+        <strong>{{ counts.teachers }}</strong>
+    </div>
+
+</a>
+
+    <!-- Active classes card -->
+    <a class="admin-metric admin-metric-toggle"
+   href="{{ url_for('admin_active_classes') }}">
+
+    <span class="symbol">▦</span>
+
+    <div>
+        <small>Active classes</small>
+        <strong>{{ counts.classes }}</strong>
+    </div>
+
+</a>
+
+    <!-- Students card -->
+    <article class="admin-metric">
+
+        <span class="symbol">♟</span>
+
+        <div>
+            <small>Students enrolled</small>
+            <strong>{{ counts.students }}</strong>
+        </div>
+
+    </article>
+
+</section>
+
+<!-- Teacher list -->
+<section id="teacherListPanel"
+         class="admin-details"
+         hidden>
+
+    <h2>Registered Teacher Accounts</h2>
+
+    {% if teachers %}
+
+        <ul class="admin-detail-list">
+
+            {% for teacher in teachers %}
+
+                <li>
+                    <strong>
+                        {{ teacher.full_name or teacher.username }}
+                    </strong>
+
+                    <small>Teacher</small>
+                </li>
+
+            {% endfor %}
+
+        </ul>
+
+    {% else %}
+
+        <p class="admin-empty">No teacher accounts found.</p>
+
+    {% endif %}
+
+</section>
+
+<!-- Active class list -->
+<section id="classListPanel"
+         class="admin-details"
+         hidden>
+
+    <h2>Active Classes</h2>
+
+    {% if active_classes %}
+
+        <ul class="admin-detail-list">
+
+            {% for classroom in active_classes %}
+
+                <li>
+                    <strong>
+                        {{ classroom.class_name }}
+                        {% if classroom.section %}
+                            - {{ classroom.section }}
+                        {% endif %}
+                    </strong>
+
+                    <small>
+                        {{ classroom.academic_year or '' }}
+                    </small>
+                </li>
+
+            {% endfor %}
+
+        </ul>
+
+    {% else %}
+
+        <p class="admin-empty">No active classes found.</p>
+
+    {% endif %}
+
+</section>
+
+<section class="admin-grid">
+
+    <a class="admin-action"
+       href="{{ url_for('admin_teachers') }}">
+
+        <span class="action-icon">♙</span>
+
+        <h2>Teacher accounts</h2>
+
+        <p>
+            Create accounts, assign sections, reset temporary
+            passwords and activate or deactivate teachers.
+        </p>
+
+        <b>Manage teachers ↗</b>
+
+    </a>
+
+    <a class="admin-action"
+       href="{{ url_for('classes_page') }}">
+
+        <span class="action-icon">▦</span>
+
+        <h2>Classes &amp; sections</h2>
+
+        <p>
+            Open a class to view its sections, student rosters
+            and QR card tools.
+        </p>
+
+        <b>Manage classes ↗</b>
+
+    </a>
+
+    <a class="admin-action"
+       href="{{ url_for('reports_page') }}">
+
+        <span class="action-icon">▤</span>
+
+        <h2>Reports &amp; insights</h2>
+
+        <p>
+            Review classroom results and student response reports.
+        </p>
+
+        <b>View reports ↗</b>
+
+    </a>
+
+    <a class="admin-action"
+       href="{{ url_for('admin_teachers') }}">
+
+        <span class="action-icon">⚙</span>
+
+        <h2>Account security</h2>
+
+        <p>
+            Manage teacher access and issue a new temporary
+            password when needed.
+        </p>
+
+        <b>Open account controls ↗</b>
+
+    </a>
+
+</section>
+
+<div class="dashboard-bottom">
+    <strong>Quick tip</strong>
+    <br>
+    Open a class to see its sections. Each section keeps its
+    own student roster and QR cards.
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const buttons = document.querySelectorAll(
+        ".admin-metric-toggle"
+    );
+
+    buttons.forEach(button => {
+
+        button.addEventListener("click", function () {
+
+            const panelId = this.dataset.panel;
+            const panel = document.getElementById(panelId);
+
+            const isAlreadyOpen =
+                this.getAttribute("aria-expanded") === "true";
+
+            // Close all detail panels first.
+            buttons.forEach(otherButton => {
+                const otherPanel = document.getElementById(
+                    otherButton.dataset.panel
+                );
+
+                otherButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+                otherPanel.hidden = true;
+            });
+
+            // Open the selected panel if it was previously closed.
+            if (!isAlreadyOpen) {
+
+                panel.hidden = false;
+
+                this.setAttribute(
+                    "aria-expanded",
+                    "true"
+                );
+
+                panel.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest"
+                });
+            }
+
+        });
+
+    });
+
+});
+</script>
+
 {% endblock %}

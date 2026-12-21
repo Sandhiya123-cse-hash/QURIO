@@ -1,0 +1,316 @@
+
+{% extends "base.html" %}
+
+{% block title %}Active Classes | QURIO SPARK{% endblock %}
+{% block page_label %}Active Classes{% endblock %}
+
+{% block content %}
+
+<style>
+.classes-directory {
+    padding: 10px 0 35px;
+}
+
+.classes-header {
+    background: linear-gradient(120deg, #172b49, #344b80, #6252b5);
+    color: white;
+    padding: 38px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(30, 45, 80, 0.15);
+}
+
+.classes-header::after {
+    content: "";
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 50%;
+    right: -55px;
+    top: -100px;
+    box-shadow: 0 0 0 35px rgba(255,255,255,0.04);
+}
+
+.classes-header .eyebrow {
+    color: #d8dfff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.classes-header h1 {
+    font-size: 34px;
+    margin: 12px 0;
+    color: white;
+}
+
+.classes-header p {
+    color: #e0e6f5;
+    margin-bottom: 22px;
+}
+
+.classes-back {
+    display: inline-block;
+    background: white;
+    color: #243858 !important;
+    text-decoration: none;
+    padding: 12px 20px;
+    border-radius: 9px;
+    font-weight: 700;
+    transition: 0.2s;
+}
+
+.classes-back:hover {
+    background: #e9edff;
+    transform: translateY(-2px);
+}
+
+.classes-summary {
+    background: white;
+    border: 1px solid #e9eaf1;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 5px 18px rgba(30, 45, 80, 0.04);
+}
+
+.classes-summary-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #edf0ff;
+    color: #5148a5;
+    font-size: 25px;
+}
+
+.classes-summary small {
+    display: block;
+    color: #7b8495;
+    font-size: 13px;
+}
+
+.classes-summary strong {
+    display: block;
+    color: #243653;
+    font-size: 25px;
+    margin-top: 3px;
+}
+
+.classes-section-title {
+    color: #253653;
+    font-size: 21px;
+    margin-bottom: 17px;
+}
+
+.classes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 17px;
+}
+
+.class-card {
+    background: white;
+    border: 1px solid #e9eaf1;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 5px 16px rgba(30, 45, 80, 0.045);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.class-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(30, 45, 80, 0.10);
+    border-color: #c9c9ed;
+}
+
+.class-card-top {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 17px;
+}
+
+.class-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #263d68, #7562bd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 22px;
+}
+
+.class-card h3 {
+    color: #263650;
+    font-size: 17px;
+    margin: 0;
+}
+
+.class-card .class-subtitle {
+    color: #8991a2;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.class-card-footer {
+    border-top: 1px solid #edf0f4;
+    padding-top: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.class-year {
+    color: #7b8495;
+    font-size: 12px;
+}
+
+.class-status {
+    background: #e8f7ef;
+    color: #238454;
+    border-radius: 20px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.classes-empty {
+    background: white;
+    border: 1px dashed #ccd2df;
+    border-radius: 15px;
+    padding: 40px;
+    text-align: center;
+    color: #7b8495;
+}
+
+@media (max-width: 600px) {
+    .classes-header {
+        padding: 25px 20px;
+    }
+
+    .classes-header h1 {
+        font-size: 26px;
+    }
+
+    .classes-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="classes-directory">
+
+    <!-- Header -->
+    <section class="classes-header">
+
+        <p class="eyebrow">
+            QURIO SPARK · ADMINISTRATION
+        </p>
+
+        <h1>Active Classes</h1>
+
+        <p>
+            View all currently active classes and their sections.
+        </p>
+
+        <a class="classes-back"
+           href="{{ url_for('admin_dashboard') }}">
+            ← Back to Dashboard
+        </a>
+
+    </section>
+
+    <!-- Summary -->
+    <section class="classes-summary">
+
+        <div class="classes-summary-icon">▦</div>
+
+        <div>
+            <small>Total Active Classes</small>
+            <strong>{{ active_classes|length }}</strong>
+        </div>
+
+    </section>
+
+    <!-- Class cards -->
+    <h2 class="classes-section-title">
+        All Active Classes
+    </h2>
+
+    {% if active_classes %}
+
+    <section class="classes-grid">
+
+        {% for classroom in active_classes %}
+
+        <article class="class-card">
+
+            <div class="class-card-top">
+
+                <div class="class-icon">
+                    ▦
+                </div>
+
+                <div>
+                    <h3>
+                        {{ classroom.class_name }}
+                        {% if classroom.section %}
+                            - {{ classroom.section }}
+                        {% endif %}
+                    </h3>
+
+                    <p class="class-subtitle">
+                        Classroom Section
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="class-card-footer">
+
+                <span class="class-year">
+                    {{ classroom.academic_year or 'Academic year not specified' }}
+                </span>
+
+                <span class="class-status">
+                    ● Active
+                </span>
+
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+    {% else %}
+
+    <div class="classes-empty">
+
+        <h3>No Active Classes Found</h3>
+
+        <p>
+            Active classes will appear here when they are created.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
