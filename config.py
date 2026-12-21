@@ -74,9 +74,9 @@ MARKER_SIZE = 40
 # OPENCV / ARUCO CONFIGURATION
 # ==========================================
 
-ARUCO_DICTIONARY = cv2.aruco.DICT_4X4_50
+ARUCO_DICTIONARY = cv2.aruco.DICT_5X5_1000
 
-ARUCO_MARKER_ID = 0
+ARUCO_MARKER_ID = 0  # Student database ID 1 maps to marker ID 0
 
 SUPPORTED_ANSWERS = ["A", "B", "C", "D"]
 
