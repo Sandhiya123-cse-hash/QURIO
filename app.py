@@ -130,22 +130,34 @@ def inject_user():
 
 @app.before_request
 def enforce_login_and_roles():
-    # Existing integration tests exercise legacy service routes directly; dedicated auth tests opt in to enforcement.
+    # Existing integration tests exercise legacy service routes directly.
     if app.config.get('TESTING') and not app.config.get('AUTH_ENFORCEMENT_TESTING'):
         return None
+
+    # Allow public authentication pages.
     if (
-    request.endpoint == 'static'
-    or request.path in (
-        '/login', '/admin-login', '/staff-login', '/staff-forgot-password'
-    )
-    or request.path.startswith('/teacher/setup/')
+        request.endpoint == 'static'
+        or request.path in (
+            '/login',
+            '/admin-login',
+            '/staff-login',
+            '/staff-forgot-password',
+            '/admin-forgot-password'
+        )
+        or request.path.startswith('/teacher/setup/')
     ):
         return None
+
+    # CSRF protection.
     if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and session.get('user_id'):
         expected = session.get('csrf_token', '')
         supplied = request.headers.get('X-CSRFToken') or request.form.get('csrf_token', '')
+
         if not expected or not supplied or not hmac.compare_digest(expected, supplied):
-            return jsonify({'success': False, 'error': 'Security token expired. Refresh the page and try again.'}), 400
+            return jsonify({
+                'success': False,
+                'error': 'Security token expired. Refresh the page and try again.'
+            }), 400
     user = auth_module.current_user()
     if not user:
         if request.path.startswith('/api/'):
@@ -378,7 +390,75 @@ def staff_forgot_password():
 
     return render_template('staff_forgot_password.html')
 
+@app.route('/admin-forgot-password', methods=['GET', 'POST'])
+def admin_forgot_password():
 
+    if request.method == 'POST':
+
+        username = request.form.get('username', '').strip()
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if not username or not new_password or not confirm_password:
+            return render_template(
+                'admin_forgot_password.html',
+                error='Please fill in all fields.'
+            )
+
+        if len(new_password) < 10:
+            return render_template(
+                'admin_forgot_password.html',
+                error='Password must contain at least 10 characters.'
+            )
+
+        if new_password != confirm_password:
+            return render_template(
+                'admin_forgot_password.html',
+                error='New password and confirmation do not match.'
+            )
+
+        try:
+            with database.get_connection() as con:
+
+                admin = con.execute('''
+                    SELECT id
+                    FROM users
+                    WHERE username = ? COLLATE NOCASE
+                      AND role = 'admin'
+                      AND is_active = 1
+                ''', (username,)).fetchone()
+
+                if not admin:
+                    return render_template(
+                        'admin_forgot_password.html',
+                        error='Admin account not found or inactive.'
+                    )
+
+                con.execute('''
+                    UPDATE users
+                    SET password_hash = ?,
+                        must_change_password = 0
+                    WHERE id = ?
+                      AND role = 'admin'
+                ''', (
+                    generate_password_hash(new_password),
+                    admin['id']
+                ))
+
+            return render_template(
+                'admin_forgot_password.html',
+                success='Password reset successfully. Please log in.'
+            )
+
+        except Exception:
+            logger.exception('Admin password reset failed')
+
+            return render_template(
+                'admin_forgot_password.html',
+                error='Unable to reset password. Please try again.'
+            )
+
+    return render_template('admin_forgot_password.html')
 
 @app.route('/admin/teacher-list')
 @auth_module.role_required('admin')

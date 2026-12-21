@@ -204,3 +204,27 @@ a{color:inherit;text-decoration:none}
     color: #3f2450;
     text-decoration: underline;
 }
+.success-message {
+    background: #e8f7ee;
+    color: #167a43;
+    border: 1px solid #a8dfbd;
+    padding: 13px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
+.error-message {
+    background: #fff0f0;
+    color: #c62828;
+    border: 1px solid #f2b8b8;
+    padding: 13px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
