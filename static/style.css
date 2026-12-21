@@ -2880,7 +2880,6 @@ tr:hover td { background: #fcf9fd; }
 .admin-action:hover{transform:translateY(-3px);border-color:#aaa3ed;box-shadow:0 14px 28px #17233f14}
 .admin-action .action-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#efedff;color:var(--qs-violet);font-size:23px}
 .admin-action h2{font-size:19px;color:var(--qs-ink)!important;margin:14px 0 7px}.admin-action p{color:var(--qs-muted);font-size:13px;line-height:1.65;margin:0 0 17px}.admin-action b{color:var(--qs-teal);font-size:13px}
-.dashboard-bottom{margin-top:19px;padding:17px 20px;border:1px solid #e3e9f2;border-radius:14px;background:#f4f7fb;color:#52617a;font-size:13px;line-height:1.7}.dashboard-bottom strong{color:var(--qs-ink)}
 /* Teacher account management */
 .teacher-row{border:1px solid #e5eaf2!important;border-radius:15px!important;padding:20px!important;margin:14px 0!important;background:#fff;box-shadow:0 5px 18px #17233f08}
 .teacher-row h3{color:#243653!important}.assign-save-btn{background:#0c9b91!important;color:#fff!important}.assign-save-btn:hover{background:#087d76!important}.account-toggle-btn,.account-reset-btn{border:0;border-radius:9px;padding:10px 14px;font-weight:750;cursor:pointer}.account-toggle-btn{background:#fff0f0;color:#a33e4a}.account-reset-btn{background:#e8f6f5;color:#087d76}
