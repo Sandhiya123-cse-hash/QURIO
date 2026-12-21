@@ -10,19 +10,26 @@
 {% block content %}
 
 <div class="class-roster-navigation">
-    <a class="button-link" href="{{ url_for('classes_page') }}">← Back to Classes</a>
+    <a class="button-link" href="{{ url_for('classes_page') }}">
+        ← Back to Classes
+    </a>
 </div>
 
 <div id="classMessage" class="message" role="status"></div>
 
-<section class="panel roster-panel" id="studentRoster" data-class-id="{{ classroom.id }}">
+<section class="panel roster-panel"
+         id="studentRoster"
+         data-class-id="{{ classroom.id }}"
+         data-role="{{ current_user.role }}">
 
     <div class="panel-heading roster-heading">
         <div>
             <p class="eyebrow">ACTIVE CLASS</p>
+
             <h2 id="selectedClassTitle">
                 {{ classroom.class_name }} — {{ classroom.section }}
             </h2>
+
             <p id="selectedClassMeta" class="text-muted">
                 {{ classroom.academic_year }}
                 {% if classroom.is_archived %}
@@ -31,12 +38,17 @@
             </p>
         </div>
 
-        <div class="card-export-controls" {% if current_user.role != 'admin' %}hidden{% endif %}>
-            <span class="text-muted">Two cards per A4 landscape page · compact QR</span>
+        {% if current_user.role == 'admin' %}
+        <div class="card-export-controls">
+            <span class="text-muted">
+                Two cards per A4 landscape page · compact QR
+            </span>
+
             <a id="cardsDownload" class="button-link" href="#">
                 Download class cards PDF
             </a>
         </div>
+        {% endif %}
     </div>
 
     <!-- Student search and count -->
@@ -56,20 +68,31 @@
         </label>
     </div>
 
-    <!-- Add student and import roster -->
-    <div class="content-grid import-layout" {% if current_user.role != 'admin' %}hidden{% endif %}>
+    <!-- Add student and import roster: Admin only -->
+    {% if current_user.role == 'admin' %}
+    <div class="content-grid import-layout">
 
         <form id="studentForm" class="inline-form">
             <h3>Add a student</h3>
 
             <label>
                 Student code
-                <input type="text" id="studentCode" placeholder="STU001" required>
+                <input
+                    type="text"
+                    id="studentCode"
+                    placeholder="STU001"
+                    required
+                >
             </label>
 
             <label>
                 Student name
-                <input type="text" id="studentName" placeholder="Student name" required>
+                <input
+                    type="text"
+                    id="studentName"
+                    placeholder="Student name"
+                    required
+                >
             </label>
 
             <button type="submit">Add student</button>
@@ -85,29 +108,52 @@
             </p>
 
             <div class="form-actions">
-                <button id="studentTemplate" type="button" class="btn-secondary">
+                <button
+                    id="studentTemplate"
+                    type="button"
+                    class="btn-secondary"
+                >
                     Download template
                 </button>
 
-                <input type="file" id="studentFile" accept=".csv,.xlsx">
+                <input
+                    type="file"
+                    id="studentFile"
+                    accept=".csv,.xlsx"
+                >
             </div>
 
-            <button id="previewStudents" type="button" class="btn-secondary">
+            <button
+                id="previewStudents"
+                type="button"
+                class="btn-secondary"
+            >
                 Preview import
             </button>
 
-            <div id="studentImportMessage" class="message" role="status"></div>
+            <div
+                id="studentImportMessage"
+                class="message"
+                role="status"
+            ></div>
         </div>
 
     </div>
+    {% endif %}
 
-    <!-- Import preview -->
+    <!-- Import preview: Admin only -->
+    {% if current_user.role == 'admin' %}
     <div id="studentPreviewWrap" class="preview-section" hidden>
 
         <div class="panel-heading">
             <h3>Import preview</h3>
 
-            <button id="confirmStudentImport" type="button" class="btn-success" disabled>
+            <button
+                id="confirmStudentImport"
+                type="button"
+                class="btn-success"
+                disabled
+            >
                 Confirm import
             </button>
         </div>
@@ -126,6 +172,7 @@
         </div>
 
     </div>
+    {% endif %}
 
     <div id="studentMessage" class="message" role="status"></div>
 
@@ -137,12 +184,18 @@
                     <th>Student code</th>
                     <th>Student name</th>
                     <th>QR identifier</th>
+
+                    {% if current_user.role == 'admin' %}
+                    <th>Card &amp; Actions</th>
+                    {% endif %}
                 </tr>
             </thead>
 
             <tbody id="studentTable">
                 <tr>
-                    <td colspan="3">Loading this class's roster…</td>
+                    <td colspan="{{ 4 if current_user.role == 'admin' else 3 }}">
+                        Loading this class's roster…
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -151,6 +204,7 @@
 </section>
 
 <!-- Edit student dialog -->
+{% if current_user.role == 'admin' %}
 <dialog id="studentDialog" class="dialog">
 
     <form method="dialog">
@@ -158,12 +212,20 @@
 
         <label>
             Student code
-            <input type="text" id="editStudentCode" required>
+            <input
+                type="text"
+                id="editStudentCode"
+                required
+            >
         </label>
 
         <label>
             Student name
-            <input type="text" id="editStudentName" required>
+            <input
+                type="text"
+                id="editStudentName"
+                required
+            >
         </label>
 
         <div class="form-actions">
@@ -171,16 +233,24 @@
                 Save changes
             </button>
 
-            <button type="button" class="btn-secondary" data-close-dialog>
+            <button
+                type="button"
+                class="btn-secondary"
+                data-close-dialog
+            >
                 Cancel
             </button>
         </div>
     </form>
 
 </dialog>
+{% endif %}
 
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='class_management.js') }}" defer></script>
+<script
+    src="{{ url_for('static', filename='class_management.js') }}"
+    defer
+></script>
 {% endblock %}

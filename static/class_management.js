@@ -7,7 +7,9 @@
     if (!classList && !roster) return;
 
     const byId = id => document.getElementById(id);
-    const isAdmin = document.body.dataset.role === "admin";
+    const isAdmin =
+    document.body.dataset.role === "admin" ||
+    roster?.dataset.role === "admin";
     
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -191,10 +193,14 @@ function renderClasses() {
 async function loadStudents() {
     if (!selectedClassId) return;
 
-    const search = encodeURIComponent(byId("studentSearch").value.trim());
+    const search = encodeURIComponent(
+        byId("studentSearch").value.trim()
+    );
 
     try {
-        students = await api(`/api/classes/${selectedClassId}/students?search=${search}`);
+        students = await api(
+            `/api/classes/${selectedClassId}/students?search=${search}`
+        );
 
         byId("studentCount").textContent = students.length;
 
@@ -205,6 +211,7 @@ async function loadStudents() {
 
                 return `
                     <tr class="student-roster-row">
+
                         <td>
                             <span class="code-chip">
                                 ${escapeHtml(student.student_code)}
@@ -216,6 +223,7 @@ async function loadStudents() {
                                 <span class="student-avatar">
                                     ${escapeHtml(initial)}
                                 </span>
+
                                 <span class="student-display-name">
                                     ${escapeHtml(name)}
                                 </span>
@@ -225,10 +233,50 @@ async function loadStudents() {
                         <td class="token-cell">
                             S${String(student.id).padStart(3, "0")}
                         </td>
+
+                        ${isAdmin ? `
+                            <td class="student-actions-cell">
+
+                                <a
+                                    class="button-link student-card-download"
+                                    href="${cardPdfUrl(student.id)}"
+                                    data-student-id="${Number(student.id)}"
+                                >
+                                    <span aria-hidden="true">▣</span>
+                                    Card PDF
+                                </a>
+
+                                <button
+                                    class="icon-button edit-student"
+                                    data-id="${Number(student.id)}"
+                                    type="button"
+                                >
+                                    <span aria-hidden="true">✎</span>
+                                    Edit
+                                </button>
+
+                                <button
+                                    class="icon-button remove-student"
+                                    data-id="${Number(student.id)}"
+                                    type="button"
+                                >
+                                    <span aria-hidden="true">▣</span>
+                                    Remove
+                                </button>
+
+                            </td>
+                        ` : ""}
+
                     </tr>
                 `;
             }).join("")
-            : '<tr><td colspan="3">No students match this search.</td></tr>';
+            : `
+                <tr>
+                    <td colspan="${isAdmin ? 4 : 3}">
+                        No students match this search.
+                    </td>
+                </tr>
+            `;
 
     } catch (error) {
         showMessage("studentMessage", error.message, "error");
