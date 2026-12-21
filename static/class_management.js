@@ -50,7 +50,7 @@
             } else {
                 showMessage("classMessage", "This class is not available.", "error");
                 byId("studentTable").innerHTML =
-                    '<tr><td colspan="4">This class is not available.</td></tr>';
+                    '<tr><td colspan="3">This class is not available.</td></tr>';
             }
         } else if (selectedClassId &&
             !classes.some(item => Number(item.id) === selectedClassId)) {
@@ -187,28 +187,54 @@ function renderClasses() {
         await loadClasses();
     }
 
-    async function loadStudents() {
-        if (!selectedClassId) return;
-        const search = encodeURIComponent(byId("studentSearch").value.trim());
-        try {
-            students = await api(`/api/classes/${selectedClassId}/students?search=${search}`);
-            byId("studentCount").textContent = students.length;
-            byId("studentTable").innerHTML = students.length ? students.map(student => `
-                <tr>
-                    <td><span class="code-chip">${escapeHtml(student.student_code)}</span></td>
-                    <td>${escapeHtml(student.student_name)}</td>
-                    <td class="token-cell">S${String(student.id).padStart(3, "0")}</td>
-                    <td class="table-actions">
-                        ${isAdmin ? `<a class="btn-small student-card-download" data-student-id="${Number(student.id)}" href="${cardPdfUrl(Number(student.id))}">Card PDF</a>
-                        <button type="button" class="btn-small edit-student" data-id="${Number(student.id)}">Edit</button>
-                        <button type="button" class="btn-small btn-small-danger remove-student" data-id="${Number(student.id)}">Remove</button>` : '<span class="text-muted">View only</span>'}
-                    </td>
-                </tr>`).join("") :
-                '<tr><td colspan="4">No students match this search.</td></tr>';
-        } catch (error) {
-            showMessage("studentMessage", error.message, "error");
-        }
+    
+async function loadStudents() {
+    if (!selectedClassId) return;
+
+    const search = encodeURIComponent(byId("studentSearch").value.trim());
+
+    try {
+        students = await api(`/api/classes/${selectedClassId}/students?search=${search}`);
+
+        byId("studentCount").textContent = students.length;
+
+        byId("studentTable").innerHTML = students.length
+            ? students.map(student => {
+                const name = String(student.student_name || "Unknown");
+                const initial = name.trim().charAt(0).toUpperCase() || "?";
+
+                return `
+                    <tr class="student-roster-row">
+                        <td>
+                            <span class="code-chip">
+                                ${escapeHtml(student.student_code)}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="student-name-cell">
+                                <span class="student-avatar">
+                                    ${escapeHtml(initial)}
+                                </span>
+                                <span class="student-display-name">
+                                    ${escapeHtml(name)}
+                                </span>
+                            </div>
+                        </td>
+
+                        <td class="token-cell">
+                            S${String(student.id).padStart(3, "0")}
+                        </td>
+                    </tr>
+                `;
+            }).join("")
+            : '<tr><td colspan="3">No students match this search.</td></tr>';
+
+    } catch (error) {
+        showMessage("studentMessage", error.message, "error");
     }
+}
+
 
     const classForm = byId("classForm");
     if (classForm) classForm.addEventListener("submit", async event => {

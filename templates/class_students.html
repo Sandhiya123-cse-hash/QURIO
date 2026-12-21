@@ -1,72 +1,186 @@
+
 {% extends "base.html" %}
 {% block title %}{{ classroom.class_name }} — Students | PLICKERS-2.0{% endblock %}
 {% block page_label %}{{ classroom.class_name }} Students{% endblock %}
+
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 {% endblock %}
+
 {% block content %}
+
 <div class="class-roster-navigation">
     <a class="button-link" href="{{ url_for('classes_page') }}">← Back to Classes</a>
 </div>
+
 <div id="classMessage" class="message" role="status"></div>
 
 <section class="panel roster-panel" id="studentRoster" data-class-id="{{ classroom.id }}">
+
     <div class="panel-heading roster-heading">
-        <div><p class="eyebrow">ACTIVE CLASS</p><h2 id="selectedClassTitle">{{ classroom.class_name }} — {{ classroom.section }}</h2><p id="selectedClassMeta" class="text-muted">{{ classroom.academic_year }}{% if classroom.is_archived %} · Archived (read-only){% endif %}</p></div>
-    <div class="card-export-controls" {% if current_user.role != 'admin' %}hidden{% endif %}>
-        <span class="text-muted">Two cards per A4 landscape page · compact QR</span>
-        <a id="cardsDownload" class="button-link" href="#">Download class cards PDF</a>
-    </div>
-    </div>
+        <div>
+            <p class="eyebrow">ACTIVE CLASS</p>
+            <h2 id="selectedClassTitle">
+                {{ classroom.class_name }} — {{ classroom.section }}
+            </h2>
+            <p id="selectedClassMeta" class="text-muted">
+                {{ classroom.academic_year }}
+                {% if classroom.is_archived %}
+                    · Archived (read-only)
+                {% endif %}
+            </p>
+        </div>
 
-    
-
-    <div class="roster-toolbar">
-        <div class="roster-count"><strong id="studentCount">0</strong><span>students</span></div>
-        <label class="search-field">⌕ <input type="search" id="studentSearch" placeholder="Search name or student code"></label>
-    </div>
-
-    <div class="content-grid import-layout" {% if current_user.role != 'admin' %}hidden{% endif %}>
-        <form id="studentForm" class="inline-form">
-            <h3>Add a student</h3>
-            <label>Student code<input type="text" id="studentCode" placeholder="STU001" required></label>
-            <label>Student name<input type="text" id="studentName" placeholder="Student name" required></label>
-            <button type="submit">Add student</button>
-        </form>
-        <div class="import-card">
-            <h3>Import a roster</h3>
-            <p>Use a CSV or XLSX file with <strong>Student Code</strong> and <strong>Student Name</strong> columns.</p>
-            <div class="form-actions">
-                <button id="studentTemplate" type="button" class="btn-secondary">Download template</button>
-                <input type="file" id="studentFile" accept=".csv,.xlsx">
-            </div>
-            <button id="previewStudents" type="button" class="btn-secondary">Preview import</button>
-            <div id="studentImportMessage" class="message" role="status"></div>
+        <div class="card-export-controls" {% if current_user.role != 'admin' %}hidden{% endif %}>
+            <span class="text-muted">Two cards per A4 landscape page · compact QR</span>
+            <a id="cardsDownload" class="button-link" href="#">
+                Download class cards PDF
+            </a>
         </div>
     </div>
 
-    <div id="studentPreviewWrap" class="preview-section" hidden>
-        <div class="panel-heading"><h3>Import preview</h3><button id="confirmStudentImport" type="button" class="btn-success" disabled>Confirm import</button></div>
-        <div class="table-wrapper"><table><thead><tr><th>Student code</th><th>Student name</th></tr></thead><tbody id="studentPreview"></tbody></table></div>
+    <!-- Student search and count -->
+    <div class="roster-toolbar">
+        <div class="roster-count">
+            <strong id="studentCount">0</strong>
+            <span>students</span>
+        </div>
+
+        <label class="search-field">
+            ⌕
+            <input
+                type="search"
+                id="studentSearch"
+                placeholder="Search name or student code"
+            >
+        </label>
     </div>
+
+    <!-- Add student and import roster -->
+    <div class="content-grid import-layout" {% if current_user.role != 'admin' %}hidden{% endif %}>
+
+        <form id="studentForm" class="inline-form">
+            <h3>Add a student</h3>
+
+            <label>
+                Student code
+                <input type="text" id="studentCode" placeholder="STU001" required>
+            </label>
+
+            <label>
+                Student name
+                <input type="text" id="studentName" placeholder="Student name" required>
+            </label>
+
+            <button type="submit">Add student</button>
+        </form>
+
+        <div class="import-card">
+            <h3>Import a roster</h3>
+
+            <p>
+                Use a CSV or XLSX file with
+                <strong>Student Code</strong> and
+                <strong>Student Name</strong> columns.
+            </p>
+
+            <div class="form-actions">
+                <button id="studentTemplate" type="button" class="btn-secondary">
+                    Download template
+                </button>
+
+                <input type="file" id="studentFile" accept=".csv,.xlsx">
+            </div>
+
+            <button id="previewStudents" type="button" class="btn-secondary">
+                Preview import
+            </button>
+
+            <div id="studentImportMessage" class="message" role="status"></div>
+        </div>
+
+    </div>
+
+    <!-- Import preview -->
+    <div id="studentPreviewWrap" class="preview-section" hidden>
+
+        <div class="panel-heading">
+            <h3>Import preview</h3>
+
+            <button id="confirmStudentImport" type="button" class="btn-success" disabled>
+                Confirm import
+            </button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student code</th>
+                        <th>Student name</th>
+                    </tr>
+                </thead>
+
+                <tbody id="studentPreview"></tbody>
+            </table>
+        </div>
+
+    </div>
+
     <div id="studentMessage" class="message" role="status"></div>
+
+    <!-- Student list -->
     <div class="table-wrapper">
         <table>
-            <thead><tr><th>Student code</th><th>Student name</th><th>QR identifier</th><th>Card &amp; actions</th></tr></thead>
-            <tbody id="studentTable"><tr><td colspan="4">Loading this class's roster…</td></tr></tbody>
+            <thead>
+                <tr>
+                    <th>Student code</th>
+                    <th>Student name</th>
+                    <th>QR identifier</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentTable">
+                <tr>
+                    <td colspan="3">Loading this class's roster…</td>
+                </tr>
+            </tbody>
         </table>
     </div>
+
 </section>
 
+<!-- Edit student dialog -->
 <dialog id="studentDialog" class="dialog">
+
     <form method="dialog">
         <h2>Edit student</h2>
-        <label>Student code<input type="text" id="editStudentCode" required></label>
-        <label>Student name<input type="text" id="editStudentName" required></label>
-        <div class="form-actions"><button type="button" id="saveStudentEdit">Save changes</button><button type="button" class="btn-secondary" data-close-dialog>Cancel</button></div>
+
+        <label>
+            Student code
+            <input type="text" id="editStudentCode" required>
+        </label>
+
+        <label>
+            Student name
+            <input type="text" id="editStudentName" required>
+        </label>
+
+        <div class="form-actions">
+            <button type="button" id="saveStudentEdit">
+                Save changes
+            </button>
+
+            <button type="button" class="btn-secondary" data-close-dialog>
+                Cancel
+            </button>
+        </div>
     </form>
+
 </dialog>
+
 {% endblock %}
+
 {% block scripts %}
 <script src="{{ url_for('static', filename='class_management.js') }}" defer></script>
 {% endblock %}

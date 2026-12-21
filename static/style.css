@@ -2983,6 +2983,7 @@ tr:hover td { background: #fcf9fd; }
     .workflow-conduct-actions{align-items:stretch;flex-direction:column}
     .workflow-conduct-actions>*{width:100%;text-align:center}
 }
+
 /* ==========================================
    QURIO – PROFESSIONAL UNIFIED PLUM THEME
    ========================================== */
@@ -3086,4 +3087,47 @@ textarea:focus {
 .btn-small-danger {
     background: #dc3545 !important;
     border-color: #dc3545 !important;
+}
+
+/* Student roster display */
+.student-roster-row td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    vertical-align: middle;
+}
+
+.student-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 180px;
+}
+
+.student-avatar {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #6366f1, #14b8a6);
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.student-display-name {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.student-roster-row:hover {
+    background: rgba(20, 184, 166, 0.045);
+}
+
+.token-cell {
+    font-weight: 600;
+    letter-spacing: 0.4px;
 }
