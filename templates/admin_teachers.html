@@ -7,50 +7,425 @@
 {% block content %}
 
 <style>
-.teacher-row {
-    border-top: 1px solid #eaddea;
-    padding: 22px 0;
+/* =========================================
+   TEACHER MANAGEMENT - QRTALKS UI
+========================================= */
+
+.teacher-management {
+    --tm-primary: #5630a0;
+    --tm-primary-dark: #35145f;
+    --tm-purple: #6b35b5;
+    --tm-light: #f3edff;
+    --tm-border: #e8e0f3;
+    --tm-text: #24143f;
+    --tm-muted: #71677e;
+    --tm-bg: #f7f5ff;
+    color: var(--tm-text);
+    width: 100%;
 }
 
-.teacher-row h3 {
-    color: #563568;
-    margin-bottom: 10px;
+/* PAGE HEADING */
+
+.tm-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
 }
 
-.teacher-row p {
-    margin: 7px 0;
-    color: #51445a;
+.tm-heading-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
 }
 
-.class-selection {
-    position: relative;
-    margin-top: 15px;
-    max-width: 420px;
-}
-
-.select-class-btn {
-    background: #563568;
+.tm-heading-icon {
+    width: 76px;
+    height: 76px;
+    min-width: 76px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #7135c4, #3d137b);
     color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 11px 20px;
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    box-shadow: 0 7px 18px rgba(86, 48, 160, .2);
+}
+
+.tm-heading h1 {
+    color: #241044;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 750;
+    margin: 0 0 5px;
+    letter-spacing: -.7px;
+}
+
+.tm-heading p {
+    color: #625775;
+    font-size: 15px;
+    margin: 0;
+}
+
+.tm-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 19px;
+    border: 1px solid #e5dcf5;
+    background: #fff;
+    color: #57368a;
+    border-radius: 30px;
+    font-size: 13px;
     font-weight: 600;
 }
 
+/* FLASH MESSAGES */
+
+.teacher-management .message {
+    padding: 13px 17px;
+    border-radius: 10px;
+    margin-bottom: 17px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.teacher-management .message.success {
+    background: #e8f8ee;
+    color: #16763b;
+    border: 1px solid #b9e6c8;
+}
+
+.teacher-management .message.error,
+.teacher-management .message.danger {
+    background: #fff0f0;
+    color: #bd3030;
+    border: 1px solid #f1c4c4;
+}
+
+/* GENERAL PANELS */
+
+.tm-panel {
+    background: #fff;
+    border: 1px solid #eee8f6;
+    border-radius: 17px;
+    padding: 23px;
+    margin-bottom: 23px;
+    box-shadow: 0 5px 18px rgba(54, 26, 91, .055);
+}
+
+.tm-section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #29134c;
+    font-size: 21px;
+    font-weight: 750;
+    margin: 0 0 20px;
+}
+
+.tm-title-icon {
+    width: 39px;
+    height: 39px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: linear-gradient(135deg, #8038c4, #53169c);
+    font-size: 23px;
+}
+
+/* CREATE TEACHER PANEL */
+
+.tm-create-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 25px;
+    align-items: center;
+}
+
+.tm-create-illustration {
+    min-height: 160px;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #f3eaff, #e9ddff);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #6030a5;
+    text-align: center;
+    padding: 15px;
+    box-sizing: border-box;
+}
+
+.tm-create-illustration .tm-illustration-icon {
+    font-size: 58px;
+    line-height: 1.2;
+}
+
+.tm-create-illustration strong {
+    font-size: 15px;
+    margin-top: 9px;
+}
+
+.tm-create-illustration span {
+    font-size: 12px;
+    color: #76658f;
+    margin-top: 4px;
+}
+
+.tm-create-content {
+    min-width: 0;
+    border-left: 2px solid #eee7f5;
+    padding-left: 25px;
+}
+
+.tm-create-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 14px;
+    align-items: end;
+}
+
+.tm-field {
+    min-width: 0;
+}
+
+.tm-field label {
+    display: block;
+    color: #291b43;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+
+.tm-field input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid #dcd3e9;
+    border-radius: 10px;
+    background: #fff;
+    color: #302044;
+    font-size: 14px;
+    outline: none;
+    transition: .2s ease;
+}
+
+.tm-field input:focus {
+    border-color: #7139bd;
+    box-shadow: 0 0 0 3px rgba(113, 57, 189, .1);
+}
+
+.tm-field input::placeholder {
+    color: #93899f;
+}
+
+.tm-required {
+    color: #e04459;
+}
+
+.tm-create-submit {
+    height: 48px;
+    padding: 0 21px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #7134b7, #4c168f);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: .2s ease;
+}
+
+.tm-create-submit:hover {
+    background: linear-gradient(135deg, #8146c8, #5c229e);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 13px rgba(86, 48, 160, .2);
+}
+
+.tm-create-note {
+    color: #82768e;
+    font-size: 12px;
+    margin: 12px 0 0;
+}
+
+/* TEACHER LIST */
+
+.tm-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 19px;
+}
+
+.tm-list-heading-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tm-list-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1e8ff;
+    color: #5e2aa4;
+    font-size: 25px;
+}
+
+.tm-list-heading h2 {
+    margin: 0 0 4px;
+    color: #291447;
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.tm-list-heading p {
+    margin: 0;
+    color: #766b82;
+    font-size: 13px;
+}
+
+/* TEACHER GRID */
+
+.tm-teacher-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.teacher-row {
+    min-width: 0;
+    border: 1px solid #e8e0f2;
+    border-radius: 13px;
+    padding: 17px;
+    background: #fff;
+    transition: .2s ease;
+    box-shadow: 0 2px 6px rgba(45, 20, 75, .025);
+}
+
+.teacher-row:hover {
+    border-color: #cbb5eb;
+    box-shadow: 0 5px 15px rgba(75, 38, 120, .07);
+    transform: translateY(-2px);
+}
+
+.tm-teacher-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.tm-avatar {
+    width: 70px;
+    height: 70px;
+    min-width: 70px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #f3e8ff, #e8d8ff);
+    color: #59269e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 29px;
+    font-weight: 750;
+}
+
+.tm-teacher-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.tm-teacher-info h3 {
+    color: #251342;
+    font-size: 17px;
+    font-weight: 750;
+    margin: 0 0 7px;
+    overflow-wrap: anywhere;
+}
+
+.tm-teacher-info h3 small {
+    color: #81768e;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.tm-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 7px;
+}
+
+.tm-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.tm-status.active {
+    background: #e3f8e9;
+    color: #18833c;
+}
+
+.tm-status.inactive {
+    background: #fff0ed;
+    color: #c24b40;
+}
+
+/* CLASS ASSIGNMENT AREA */
+
+.class-selection {
+    position: relative;
+    margin-top: 16px;
+    max-width: 100%;
+}
+
+.select-class-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f2eaff;
+    color: #562a96;
+    border: 1px solid #e5d7f5;
+    border-radius: 8px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 12px;
+    transition: .2s ease;
+}
+
 .select-class-btn:hover {
-    background: #704583;
+    background: #e9dcfb;
 }
 
 .class-dropdown {
     display: none;
-    margin-top: 10px;
-    padding: 15px;
+    position: relative;
+    z-index: 5;
+    margin-top: 9px;
+    padding: 12px;
     background: #fff;
     border: 1px solid #e5d5e8;
     border-radius: 10px;
     box-shadow: 0 5px 15px rgba(50,20,60,.10);
-    max-height: 230px;
+    max-height: 210px;
     overflow-y: auto;
 }
 
@@ -62,47 +437,59 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 5px;
+    padding: 10px 5px;
     border-bottom: 1px solid #f1eaf2;
     cursor: pointer;
+    color: #51445a;
+    font-size: 13px;
+}
+
+.class-option:last-child {
+    border-bottom: none;
 }
 
 .class-option input {
     accent-color: #563568;
+    width: 16px;
+    height: 16px;
 }
 
 .selected-heading {
-    font-size: 13px;
-    font-weight: 600;
-    color: #563568;
-    margin-top: 17px;
+    font-size: 12px;
+    font-weight: 750;
+    color: #594078;
+    margin-top: 15px;
     margin-bottom: 8px;
 }
 
 .selected-classes {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
+    gap: 7px;
+    margin-bottom: 12px;
 }
 
 .selected-class-tag {
     display: inline-block;
-    background: #f1e5f4;
-    color: #563568;
+    background: #f1eaff;
+    color: #56318f;
+    border: 1px solid #e7dbf7;
     border-radius: 20px;
-    padding: 7px 13px;
-    font-size: 13px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 600;
 }
 
 .no-selection {
-    color: #888;
-    font-size: 13px;
+    color: #968b9e;
+    font-size: 12px;
 }
+
+/* TEACHER ACTIONS */
 
 .assign-actions {
     display: flex;
-    gap: 10px;
+    gap: 9px;
     margin-top: 12px;
     flex-wrap: wrap;
 }
@@ -113,32 +500,45 @@
     justify-content: center;
     border: none;
     border-radius: 8px;
-    padding: 11px 19px;
+    padding: 10px 14px;
     cursor: pointer;
-    font-weight: 600;
-    font-size: 14px;
+    font-weight: 700;
+    font-size: 12px;
+    transition: .2s ease;
 }
 
 .assign-save-btn {
-    background: #c64d96;
+    background: #5b2a9e;
     color: white;
 }
 
 .assign-save-btn:hover {
-    background: #ad3e82;
+    background: #713bb7;
+}
+
+.assign-save-btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
 }
 
 .assign-actions .edit-staff-btn {
-    background: #eee5f5;
-    color: #563568;
-    border: 1px solid #dfcce9;
+    background: #f0e8fb;
+    color: #5a2998;
+    border: 1px solid #e2d4f3;
 }
+
+.assign-actions .edit-staff-btn:hover {
+    background: #e5d8f7;
+}
+
+/* EDIT STAFF MODAL */
 
 .edit-modal {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(35,20,40,.55);
+    background: rgba(35,20,55,.6);
+    backdrop-filter: blur(3px);
     z-index: 99999;
     justify-content: center;
     align-items: center;
@@ -154,14 +554,18 @@
     width: 100%;
     max-width: 460px;
     padding: 28px;
-    border-radius: 16px;
-    box-shadow: 0 10px 35px rgba(0,0,0,.2);
+    border-radius: 17px;
+    border: 1px solid #eee5f8;
+    box-shadow: 0 15px 45px rgba(0,0,0,.2);
     box-sizing: border-box;
+    max-height: 90vh;
+    overflow-y: auto;
 }
 
 .edit-modal-content h2 {
-    color: #563568;
+    color: #35165e;
     margin-top: 0;
+    font-size: 22px;
 }
 
 .edit-modal-subtitle {
@@ -176,8 +580,8 @@
 
 .edit-form-group label {
     display: block;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     color: #563568;
     margin-bottom: 7px;
 }
@@ -188,8 +592,22 @@
     box-sizing: border-box;
     padding: 12px;
     border: 1px solid #dfd0e4;
-    border-radius: 8px;
+    border-radius: 9px;
     font-size: 14px;
+    outline: none;
+}
+
+.edit-form-group input:focus,
+.edit-form-group select:focus {
+    border-color: #7139bd;
+    box-shadow: 0 0 0 3px rgba(113, 57, 189, .1);
+}
+
+.edit-form-group small {
+    display: block;
+    color: #847990;
+    font-size: 11px;
+    margin-top: 7px;
 }
 
 .edit-modal-actions {
@@ -202,19 +620,23 @@
 .edit-modal-actions button {
     padding: 11px 19px;
     border: none;
-    border-radius: 8px;
-    font-weight: 600;
+    border-radius: 9px;
+    font-weight: 700;
     cursor: pointer;
 }
 
 .cancel-edit-btn {
-    background: #f1edf2;
+    background: #f1edf5;
     color: #594b60;
 }
 
 .save-edit-btn {
-    background: #563568;
+    background: #56309a;
     color: white;
+}
+
+.save-edit-btn:hover {
+    background: #7040b5;
 }
 
 .save-edit-btn:disabled {
@@ -224,197 +646,457 @@
 
 .edit-error {
     color: #c03955;
+    background: #fff0f0;
+    border-radius: 7px;
+    padding: 9px;
     font-size: 13px;
     margin-top: 12px;
     display: none;
 }
 
-@media (max-width: 600px) {
-    .class-selection,
-    .class-dropdown {
-        max-width: 100%;
+/* EMPTY STATE */
+
+.tm-empty-state {
+    padding: 35px 15px;
+    text-align: center;
+    color: #82758f;
+    background: #faf8fd;
+    border: 1px dashed #ded1ed;
+    border-radius: 12px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1100px) {
+    .tm-create-layout {
+        grid-template-columns: 160px minmax(0, 1fr);
+    }
+
+    .tm-create-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tm-create-submit {
         width: 100%;
-        box-sizing: border-box;
+    }
+}
+
+@media (max-width: 850px) {
+    .tm-teacher-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tm-create-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .tm-create-illustration {
+        min-height: 105px;
+        flex-direction: row;
+        gap: 15px;
+    }
+
+    .tm-create-illustration .tm-illustration-icon {
+        font-size: 42px;
+    }
+
+    .tm-create-content {
+        border-left: none;
+        border-top: 1px solid #eee7f5;
+        padding-left: 0;
+        padding-top: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .tm-panel {
+        padding: 16px;
+        border-radius: 13px;
+    }
+
+    .tm-heading {
+        align-items: flex-start;
+    }
+
+    .tm-heading-icon {
+        width: 55px;
+        height: 55px;
+        min-width: 55px;
+        font-size: 25px;
+        border-radius: 14px;
+    }
+
+    .tm-heading-left {
+        gap: 12px;
+    }
+
+    .tm-heading p {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .tm-breadcrumb {
+        display: none;
+    }
+
+    .tm-create-form {
+        grid-template-columns: 1fr;
+    }
+
+    .tm-list-heading {
+        align-items: flex-start;
+    }
+
+    .tm-list-heading h2 {
+        font-size: 17px;
+    }
+
+    .tm-teacher-top {
+        align-items: flex-start;
+    }
+
+    .tm-avatar {
+        width: 53px;
+        height: 53px;
+        min-width: 53px;
+        font-size: 23px;
+    }
+
+    .tm-teacher-info h3 {
+        font-size: 15px;
+    }
+
+    .assign-actions button {
+        flex: 1;
     }
 
     .edit-modal-content {
         padding: 20px;
     }
+
+    .edit-modal-actions button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 380px) {
+    .tm-teacher-top {
+        gap: 9px;
+    }
+
+    .tm-avatar {
+        width: 45px;
+        height: 45px;
+        min-width: 45px;
+    }
+
+    .assign-actions {
+        flex-direction: column;
+    }
+
+    .assign-actions button {
+        width: 100%;
+    }
 }
 </style>
 
-<section class="page-heading">
-    <p class="eyebrow">ACCOUNT MANAGEMENT</p>
-    <h1>Teacher accounts</h1>
-    <p>Create teacher accounts using a username and temporary password.</p>
-</section>
 
-{% with messages=get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <div class="message {{ category }}">
-            {{ message }}
+<div class="teacher-management">
+
+    <!-- PAGE HEADING -->
+
+    <section class="tm-heading">
+        <div class="tm-heading-left">
+            <div class="tm-heading-icon">♟</div>
+
+            <div>
+                <h1>Teacher Management</h1>
+                <p>Create teacher accounts and manage existing teachers and class assignments.</p>
+            </div>
         </div>
-    {% endfor %}
-{% endwith %}
 
-<!-- CREATE TEACHER -->
+        <div class="tm-breadcrumb">
+            <span>⌂</span>
+            <span>Admin</span>
+            <span>›</span>
+            <strong>Teachers</strong>
+        </div>
+    </section>
 
-<section class="panel">
-    <h2>Create teacher account</h2>
 
-    <form method="POST" class="stack-form">
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="{{ csrf_token }}"
-        >
+    <!-- FLASH MESSAGES -->
 
-        <label>
-            Teacher full name
-            <input name="full_name" required>
-        </label>
+    {% with messages=get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
 
-        <label>
-            Username
-            <input name="username" required autocomplete="off">
-        </label>
 
-        <label>
-            Temporary password
-            <input
-                type="password"
-                name="password"
-                minlength="10"
-                required
-                autocomplete="new-password"
-            >
-        </label>
+    <!-- CREATE TEACHER -->
 
-        <p class="text-muted">
-            The teacher must change this password during the first login.
-        </p>
+    <section class="tm-panel">
 
-        <button type="submit">
-            Create Teacher Account
-        </button>
-    </form>
-</section>
+        <div class="tm-create-layout">
 
-<!-- TEACHER LIST -->
-
-<section class="panel">
-    <h2>Assign classes and manage accounts</h2>
-
-    {% for teacher in teachers %}
-
-        <article
-            class="teacher-row"
-            data-teacher="{{ teacher.id }}"
-            data-full-name="{{ teacher.full_name }}"
-            data-username="{{ teacher.username }}"
-            data-active="{{ 1 if teacher.is_active else 0 }}"
-        >
-
-            <h3>
-                {{ teacher.full_name }}
-                <small>({{ teacher.username }})</small>
-            </h3>
-
-            <p>
-                Status:
-                <strong class="teacher-status">
-                    {{ 'Active' if teacher.is_active else 'Inactive' }}
-                </strong>
-            </p>
-
-            <div class="class-selection">
-
-                <button
-                    type="button"
-                    class="select-class-btn"
-                    onclick="toggleClassDropdown(this)"
-                >
-                    Select Classes ▼
-                </button>
-
-                <div class="class-dropdown">
-
-                    {% for classroom in classes %}
-                        <label class="class-option">
-
-                            <input
-                                type="checkbox"
-                                class="class-checkbox"
-                                value="{{ classroom.id }}"
-                                data-label="{{ classroom.class_name }} - {{ classroom.section }} ({{ classroom.academic_year }})"
-
-                                {% if classroom.id in assignments[teacher.id] %}
-                                    checked
-                                {% endif %}
-                            >
-
-                            <span>
-                                {{ classroom.class_name }} -
-                                {{ classroom.section }}
-                                ({{ classroom.academic_year }})
-                            </span>
-
-                        </label>
-                    {% else %}
-                        <p>No available classes.</p>
-                    {% endfor %}
-
+            <div class="tm-create-illustration">
+                <div class="tm-illustration-icon">👩‍🏫</div>
+                <div>
+                    <strong>Teacher Accounts</strong>
+                    <span>Create and manage staff access</span>
                 </div>
             </div>
 
-            <p class="selected-heading">Selected Classes:</p>
+            <div class="tm-create-content">
 
-            <div class="selected-classes">
+                <h2 class="tm-section-title">
+                    <span class="tm-title-icon">+</span>
+                    Create Teacher Account
+                </h2>
 
-                {% for classroom in classes %}
-                    {% if classroom.id in assignments[teacher.id] %}
-                        <span class="selected-class-tag">
-                            {{ classroom.class_name }} -
-                            {{ classroom.section }}
-                            ({{ classroom.academic_year }})
-                        </span>
-                    {% endif %}
+                <form method="POST" class="tm-create-form">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}"
+                    >
+
+                    <div class="tm-field">
+                        <label>
+                            Teacher Name <span class="tm-required">*</span>
+                        </label>
+
+                        <input
+                            name="full_name"
+                            placeholder="Enter full name"
+                            required
+                        >
+                    </div>
+
+                    <div class="tm-field">
+                        <label>
+                            Username <span class="tm-required">*</span>
+                        </label>
+
+                        <input
+                            name="username"
+                            placeholder="Enter username"
+                            required
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <div class="tm-field">
+                        <label>
+                            Temporary Password <span class="tm-required">*</span>
+                        </label>
+
+                        <input
+                            type="password"
+                            name="password"
+                            minlength="10"
+                            placeholder="Minimum 10 characters"
+                            required
+                            autocomplete="new-password"
+                        >
+                    </div>
+
+                    <button type="submit" class="tm-create-submit">
+                        ➤ Create Account
+                    </button>
+
+                </form>
+
+                <p class="tm-create-note">
+                    The teacher must change this password during the first login.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TEACHER LIST -->
+
+    <section class="tm-panel">
+
+        <div class="tm-list-heading">
+
+            <div class="tm-list-heading-left">
+
+                <div class="tm-list-icon">♟</div>
+
+                <div>
+                    <h2>Registered Teachers</h2>
+                    <p>Manage existing teacher accounts and class assignments</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        {% if teachers %}
+
+            <div class="tm-teacher-grid">
+
+                {% for teacher in teachers %}
+
+                    <article
+                        class="teacher-row"
+                        data-teacher="{{ teacher.id }}"
+                        data-full-name="{{ teacher.full_name }}"
+                        data-username="{{ teacher.username }}"
+                        data-active="{{ 1 if teacher.is_active else 0 }}"
+                    >
+
+                        <div class="tm-teacher-top">
+
+                            <div class="tm-avatar">
+                                {{ teacher.full_name[0]|upper if teacher.full_name else 'T' }}
+                            </div>
+
+                            <div class="tm-teacher-info">
+
+                                <h3>
+                                    {{ teacher.full_name }}
+                                    <small>({{ teacher.username }})</small>
+                                </h3>
+
+                                <span class="tm-status {{ 'active' if teacher.is_active else 'inactive' }}">
+                                    {{ 'Active' if teacher.is_active else 'Inactive' }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- CLASS SELECTION -->
+
+                        <div class="class-selection">
+
+                            <button
+                                type="button"
+                                class="select-class-btn"
+                                onclick="toggleClassDropdown(this)"
+                            >
+                                Select Classes ▼
+                            </button>
+
+                            <div class="class-dropdown">
+
+                                {% for classroom in classes %}
+
+                                    <label class="class-option">
+
+                                        <input
+                                            type="checkbox"
+                                            class="class-checkbox"
+                                            value="{{ classroom.id }}"
+                                            data-label="{{ classroom.class_name }} - {{ classroom.section }} ({{ classroom.academic_year }})"
+
+                                            {% if classroom.id in assignments[teacher.id] %}
+                                                checked
+                                            {% endif %}
+                                        >
+
+                                        <span>
+                                            {{ classroom.class_name }} -
+                                            {{ classroom.section }}
+                                            ({{ classroom.academic_year }})
+                                        </span>
+
+                                    </label>
+
+                                {% else %}
+
+                                    <p>No available classes.</p>
+
+                                {% endfor %}
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- SELECTED CLASSES -->
+
+                        <p class="selected-heading">Assigned Classes</p>
+
+                        <div class="selected-classes">
+
+                            {% for classroom in classes %}
+
+                                {% if classroom.id in assignments[teacher.id] %}
+
+                                    <span class="selected-class-tag">
+                                        {{ classroom.class_name }} -
+                                        {{ classroom.section }}
+                                        ({{ classroom.academic_year }})
+                                    </span>
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                            {% if not assignments[teacher.id] %}
+
+                                <span class="no-selection">
+                                    No classes selected.
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- ACTIONS -->
+
+                        <div class="assign-actions">
+
+                            <button
+                                type="button"
+                                class="assign-save-btn"
+                                onclick="saveAssignments(this)"
+                            >
+                                ✓ Save Assignments
+                            </button>
+
+                            <button
+                                type="button"
+                                class="edit-staff-btn"
+                                onclick="openEditStaff(this)"
+                            >
+                                ✎ Edit Staff
+                            </button>
+
+                        </div>
+
+                    </article>
+
                 {% endfor %}
 
-                {% if not assignments[teacher.id] %}
-                    <span class="no-selection">
-                        No classes selected.
-                    </span>
-                {% endif %}
-
             </div>
 
-            <div class="assign-actions">
+        {% else %}
 
-                <button
-                    type="button"
-                    class="assign-save-btn"
-                    onclick="saveAssignments(this)"
-                >
-                    Save Assignments
-                </button>
-
-                <button
-                    type="button"
-                    class="edit-staff-btn"
-                    onclick="openEditStaff(this)"
-                >
-                    Edit Staff
-                </button>
-
+            <div class="tm-empty-state">
+                <h3>No Teacher Accounts Yet</h3>
+                <p>Create a teacher account using the form above.</p>
             </div>
 
-        </article>
+        {% endif %}
 
-    {% else %}
-        <p>No teacher accounts yet.</p>
-    {% endfor %}
-</section>
+    </section>
+
+</div>
+
 
 <!-- EDIT STAFF MODAL -->
 
@@ -425,6 +1107,7 @@
     aria-modal="true"
     aria-labelledby="editStaffTitle"
 >
+
     <div class="edit-modal-content">
 
         <h2 id="editStaffTitle">Edit Staff Details</h2>
@@ -448,9 +1131,11 @@
             </div>
 
             <div class="edit-form-group">
+
                 <label for="editTemporaryPassword">
                     New Temporary Password (Optional)
                 </label>
+
                 <input
                     type="password"
                     id="editTemporaryPassword"
@@ -458,22 +1143,28 @@
                     autocomplete="new-password"
                     placeholder="Leave blank to keep current password"
                 >
+
                 <small>
                     If changed, the teacher must change it at next login.
                 </small>
+
             </div>
 
             <div class="edit-form-group">
+
                 <label for="editStatus">Login Status</label>
+
                 <select id="editStatus" required>
                     <option value="1">Active</option>
                     <option value="0">Inactive</option>
                 </select>
+
             </div>
 
             <p class="edit-error" id="editStaffError" role="alert"></p>
 
             <div class="edit-modal-actions">
+
                 <button
                     type="button"
                     class="cancel-edit-btn"
@@ -489,16 +1180,21 @@
                 >
                     Save Changes
                 </button>
+
             </div>
 
         </form>
+
     </div>
+
 </div>
+
 
 <script>
 
-const csrfToken = {{ csrf_token | tojson }};
-
+const csrfToken = document.querySelector(
+    'input[name="csrf_token"]'
+)?.value || '';
 async function apiRequest(url, method, data) {
     return fetch(url, {
         method: method,
@@ -510,10 +1206,12 @@ async function apiRequest(url, method, data) {
     });
 }
 
+
 function toggleClassDropdown(button) {
     const card = button.closest('.teacher-row');
     card.querySelector('.class-dropdown').classList.toggle('show');
 }
+
 
 document.querySelectorAll('.teacher-row').forEach(card => {
     card.querySelectorAll('.class-checkbox').forEach(checkbox => {
@@ -522,6 +1220,7 @@ document.querySelectorAll('.teacher-row').forEach(card => {
         });
     });
 });
+
 
 function updateSelectedClasses(card) {
     const checkboxes = card.querySelectorAll('.class-checkbox');
@@ -546,6 +1245,7 @@ function updateSelectedClasses(card) {
         container.appendChild(tag);
     });
 }
+
 
 async function saveAssignments(button) {
     const card = button.closest('.teacher-row');
@@ -580,9 +1280,10 @@ async function saveAssignments(button) {
 
     } finally {
         button.disabled = false;
-        button.textContent = 'Save Assignments';
+        button.textContent = '✓ Save Assignments';
     }
 }
+
 
 function openEditStaff(button) {
     const card = button.closest('.teacher-row');
@@ -612,9 +1313,11 @@ function openEditStaff(button) {
     document.getElementById('editStaffModal').classList.add('show');
 }
 
+
 function closeEditStaff() {
     document.getElementById('editStaffModal').classList.remove('show');
 }
+
 
 document.getElementById('editStaffModal').addEventListener(
     'click',
@@ -624,6 +1327,7 @@ document.getElementById('editStaffModal').addEventListener(
         }
     }
 );
+
 
 document.getElementById('editStaffForm').addEventListener(
     'submit',
