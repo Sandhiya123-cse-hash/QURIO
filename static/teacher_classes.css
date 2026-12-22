@@ -1895,3 +1895,107 @@
         flex-direction: column;
     }
 }
+
+/* =====================================================
+   QURIO — STUDENT MANAGEMENT ALIGNMENT FIX
+   File input centering + equal button alignment
+===================================================== */
+
+/* Keep both admin cards equal in height */
+.q-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 22px;
+}
+
+/* Make both cards use a vertical layout */
+.q-admin-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+/* Consistent form field spacing */
+.q-admin-card .q-form-label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Add student button stays at the bottom */
+.q-admin-card > .q-primary-button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+    box-sizing: border-box;
+}
+
+/* Import file input alignment */
+.q-admin-card input[type="file"] {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    padding: 5px 10px;
+    box-sizing: border-box;
+    line-height: 34px;
+    vertical-align: middle;
+    overflow: hidden;
+}
+
+/* Choose File button */
+.q-admin-card input[type="file"]::file-selector-button {
+    height: 32px;
+    margin: 0 10px 0 0;
+    padding: 0 13px;
+    border: 1px solid #dfe3f1;
+    border-radius: 7px;
+    background: #f4f5ff;
+    color: #245BFF;
+    font: inherit;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+/* Import buttons aligned at the bottom */
+.q-import-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+/* Consistent button height */
+.q-import-actions button,
+.q-admin-card > .q-primary-button {
+    min-height: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+/* Prevent button text from changing alignment */
+.q-import-actions button {
+    white-space: nowrap;
+}
+
+/* Responsive layout */
+@media (max-width: 760px) {
+    .q-admin-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .q-admin-card {
+        height: auto;
+    }
+}
