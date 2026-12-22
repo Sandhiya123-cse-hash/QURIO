@@ -5218,3 +5218,606 @@ textarea:focus {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================
+   QURIO SPARK — FINAL UNIFIED BLUE / PURPLE THEME
+   Apply consistently across ALL application pages.
+   ========================================================== */
+
+:root {
+    --primary: #354A9A !important;
+    --primary-dark: #203253 !important;
+    --primary-light: #F0ECFC !important;
+    --secondary: #7546D8 !important;
+    --accent: #25C4E8 !important;
+
+    --sidebar-bg: #203253;
+    --sidebar-active: #294C70;
+    --page-bg: #F4F3FC;
+    --card-bg: #FFFFFF;
+    --heading-color: #263D5A;
+    --text-color: #354A68;
+    --muted-color: #64748B;
+    --border-color: #E1E3F1;
+    --table-header: #F0ECFC;
+
+    --primary-gradient: linear-gradient(110deg, #354A9A, #7546D8);
+    --icon-gradient: linear-gradient(135deg, #7660E9, #20C3E9);
+}
+
+/* GLOBAL BACKGROUND AND TEXT */
+
+html,
+body {
+    background: #F4F3FC !important;
+    color: #354A68 !important;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+.main-area,
+.main-content,
+.dashboard-container,
+.content-area,
+.page-content,
+main {
+    background: #F4F3FC !important;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    background: #203253 !important;
+    color: #FFFFFF !important;
+    border-color: #203253 !important;
+}
+
+.sidebar *,
+.sidebar a,
+.sidebar span,
+.sidebar p {
+    color: #FFFFFF;
+}
+
+.sidebar a {
+    background: transparent !important;
+}
+
+.sidebar a:hover,
+.sidebar a.active,
+.sidebar .active,
+.sidebar .nav-link.active {
+    background: #294C70 !important;
+    color: #FFFFFF !important;
+    border-left-color: #25C4E8 !important;
+}
+
+.sidebar a:hover *,
+.sidebar a.active *,
+.sidebar .nav-link.active * {
+    color: #FFFFFF !important;
+}
+
+/* TOP NAVIGATION */
+
+.topbar,
+.top-bar,
+header:not(.teacher-welcome):not(.admin-hero),
+.breadcrumb-bar {
+    background: #FFFFFF !important;
+    color: #263D5A !important;
+    border-color: #E1E3F1 !important;
+}
+
+/* HEADINGS */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.page-title,
+.panel-heading,
+.section-heading {
+    color: #263D5A !important;
+}
+
+p,
+label,
+small,
+.text-muted,
+.helper-text {
+    color: #64748B;
+}
+
+/* HERO / WELCOME SECTIONS */
+
+.admin-hero,
+.teacher-hero,
+.dashboard-hero,
+.unified-tests-hero,
+.teacher-dashboard .teacher-welcome,
+.page-hero,
+.tm-page-hero {
+    background: linear-gradient(110deg, #354A9A, #7546D8) !important;
+    color: #FFFFFF !important;
+}
+
+.admin-hero *,
+.teacher-hero *,
+.dashboard-hero *,
+.unified-tests-hero *,
+.teacher-dashboard .teacher-welcome *,
+.page-hero *,
+.tm-page-hero * {
+    color: #FFFFFF !important;
+}
+
+.admin-hero h1,
+.teacher-hero h1,
+.dashboard-hero h1,
+.teacher-dashboard .teacher-welcome h1 {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+}
+
+.admin-hero p,
+.teacher-hero p,
+.dashboard-hero p,
+.teacher-dashboard .teacher-welcome p {
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+}
+
+.admin-hero .eyebrow,
+.teacher-hero .eyebrow,
+.dashboard-hero .eyebrow {
+    color: #FFFFFF !important;
+}
+
+/* PRIMARY BUTTONS */
+
+button,
+.btn,
+.btn-primary,
+.btn-small:not(.btn-small-danger),
+button.primary,
+input[type="submit"],
+.create-classroom-button,
+.create-teacher-btn,
+.tm-create-submit,
+.select-class-btn,
+.assign-save-btn,
+.toolbar-button.regulation-button {
+    background: #354A9A !important;
+    border-color: #354A9A !important;
+    color: #FFFFFF !important;
+}
+
+button:hover,
+.btn:hover,
+.btn-primary:hover,
+.btn-small:not(.btn-small-danger):hover,
+button.primary:hover,
+input[type="submit"]:hover,
+.create-classroom-button:hover,
+.create-teacher-btn:hover,
+.tm-create-submit:hover,
+.select-class-btn:hover,
+.assign-save-btn:hover {
+    background: #294C70 !important;
+    border-color: #294C70 !important;
+    color: #FFFFFF !important;
+}
+
+/* SECONDARY BUTTONS */
+
+.btn-secondary,
+.secondary-button,
+.toolbar-button {
+    background: #F0ECFC !important;
+    border: 1px solid #D9D5F0 !important;
+    color: #354A9A !important;
+}
+
+.btn-secondary:hover,
+.secondary-button:hover,
+.toolbar-button:hover {
+    background: #E5E0F8 !important;
+    color: #203253 !important;
+}
+
+/* REMOVE PINK AND GREEN BUTTON STYLING */
+
+.create-classroom-button,
+.archive-section,
+.restore-section,
+.edit-section,
+.delete-section,
+.preview-button,
+.download-button,
+.import-button,
+.student-form button {
+    background: #354A9A !important;
+    border-color: #354A9A !important;
+    color: #FFFFFF !important;
+}
+
+.archive-section:hover,
+.restore-section:hover,
+.edit-section:hover,
+.delete-section:hover {
+    background: #294C70 !important;
+    color: #FFFFFF !important;
+}
+
+/* CARDS AND PANELS */
+
+.card,
+.stat-card,
+.feature-card,
+.dashboard-card,
+.classroom-directory,
+.create-classroom-panel,
+.workflow-step,
+.assessments-panel,
+.teacher-stat-card,
+.teacher-action-card,
+.teacher-live-card,
+.teacher-table-card,
+.teacher-classroom-panel,
+.teacher-classroom-card,
+.student-card,
+.panel,
+.section-card,
+.teacher-row {
+    background: #FFFFFF !important;
+    border: 1px solid #E1E3F1 !important;
+    color: #354A68 !important;
+    box-shadow: 0 5px 20px rgba(32, 50, 83, 0.06) !important;
+}
+
+.card h1,
+.card h2,
+.card h3,
+.stat-card h3,
+.feature-card h3,
+.dashboard-card h3,
+.teacher-classroom-card h3 {
+    color: #263D5A !important;
+}
+
+/* STATISTICS */
+
+.stat-icon,
+.card-icon,
+.feature-icon,
+.teacher-stat-icon,
+.action-card-icon,
+.live-heading-icon,
+.workflow-step-number,
+.year-icon-badge,
+.class-icon-badge {
+    background: linear-gradient(135deg, #7660E9, #20C3E9) !important;
+    color: #FFFFFF !important;
+}
+
+.stat-icon *,
+.card-icon *,
+.feature-icon *,
+.teacher-stat-icon *,
+.action-card-icon *,
+.live-heading-icon * {
+    color: #FFFFFF !important;
+}
+
+/* STATISTIC NUMBERS */
+
+.stat-card strong,
+.teacher-stat-info strong,
+.teacher-live-stat strong,
+.dashboard-stat strong {
+    color: #263D5A !important;
+}
+
+/* TABLES */
+
+table {
+    background: #FFFFFF !important;
+    color: #354A68 !important;
+    border-color: #E1E3F1 !important;
+}
+
+thead,
+thead tr,
+table th {
+    background: #F0ECFC !important;
+    color: #263D5A !important;
+}
+
+table th {
+    font-weight: 800 !important;
+}
+
+table td {
+    background: #FFFFFF !important;
+    color: #354A68 !important;
+    border-color: #E1E3F1 !important;
+}
+
+table tbody tr:hover td {
+    background: #F4F3FC !important;
+}
+
+/* INPUTS AND DROPDOWNS */
+
+input,
+select,
+textarea {
+    background: #FFFFFF !important;
+    color: #263D5A !important;
+    border: 1px solid #D9DDEC !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #8290A7 !important;
+    opacity: 1 !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #25C4E8 !important;
+    box-shadow: 0 0 0 3px rgba(37, 196, 232, 0.16) !important;
+    outline: none !important;
+}
+
+/* CLASSROOM ACCORDIONS */
+
+.academic-directory .academic-year-card,
+.academic-directory .class-card {
+    background: #FFFFFF !important;
+    border-color: #E1E3F1 !important;
+}
+
+.academic-directory .academic-year-head,
+.academic-directory .class-head {
+    background: #FFFFFF !important;
+    color: #263D5A !important;
+}
+
+.academic-directory .academic-year-head:hover,
+.academic-directory .class-head:hover {
+    background: #F0ECFC !important;
+}
+
+.academic-directory .academic-year-copy h2,
+.academic-directory .class-header-copy h3,
+.academic-directory .section-main strong {
+    color: #263D5A !important;
+}
+
+.academic-directory .academic-year-body,
+.academic-directory .class-body {
+    background: #F4F3FC !important;
+}
+
+.academic-directory .section-row {
+    background: #FFFFFF !important;
+    border-color: #E1E3F1 !important;
+}
+
+.academic-directory .chevron {
+    background: #F0ECFC !important;
+    color: #354A9A !important;
+}
+
+/* TEACHER ACCOUNTS */
+
+.tm-create-illustration {
+    background: #F0ECFC !important;
+}
+
+.tm-create-illustration strong,
+.tm-create-illustration .tm-illustration-text strong {
+    color: #354A9A !important;
+}
+
+.tm-create-illustration span,
+.tm-create-illustration .tm-illustration-text span {
+    color: #64748B !important;
+}
+
+.select-class-btn,
+.assign-save-btn {
+    background: #354A9A !important;
+    color: #FFFFFF !important;
+}
+
+.selected-class-tag {
+    background: #F0ECFC !important;
+    color: #354A9A !important;
+    border-color: #D9D5F0 !important;
+}
+
+.teacher-row:hover {
+    border-color: #25C4E8 !important;
+}
+
+/* TEACHER DASHBOARD */
+
+.teacher-dashboard {
+    color: #354A68 !important;
+}
+
+.teacher-dashboard .teacher-welcome {
+    background: linear-gradient(110deg, #354A9A, #7546D8) !important;
+}
+
+.teacher-dashboard .action-yellow,
+.teacher-dashboard .action-green,
+.teacher-dashboard .action-pink,
+.teacher-dashboard .action-indigo {
+    background: #F0ECFC !important;
+    border-color: #E1E3F1 !important;
+}
+
+.teacher-dashboard .teacher-action-card h3,
+.teacher-dashboard .teacher-action-card p {
+    color: #263D5A !important;
+}
+
+.teacher-dashboard .teacher-section-label {
+    color: #354A9A !important;
+}
+
+.teacher-dashboard .teacher-recent-table th {
+    background: #F0ECFC !important;
+    color: #263D5A !important;
+}
+
+.teacher-dashboard .teacher-recent-table td {
+    background: #FFFFFF !important;
+    color: #354A68 !important;
+}
+
+/* ASSESSMENTS AND WORKFLOW */
+
+.unified-tests-page {
+    background: #F4F3FC !important;
+}
+
+.workflow-step,
+.assessments-panel,
+.workflow-option-card {
+    background: #FFFFFF !important;
+    border-color: #E1E3F1 !important;
+}
+
+.workflow-step-number,
+.assessment-status {
+    background: #F0ECFC !important;
+    color: #354A9A !important;
+}
+
+.workflow-step-heading h2,
+.workflow-option-card h3 {
+    color: #263D5A !important;
+}
+
+.workflow-test-summary > div {
+    background: #F4F3FC !important;
+    border-color: #E1E3F1 !important;
+}
+
+.workflow-test-summary strong {
+    color: #263D5A !important;
+}
+
+/* RESULTS AND REPORTS */
+
+.results-card,
+.report-card,
+.assessment-card {
+    background: #FFFFFF !important;
+    border-color: #E1E3F1 !important;
+}
+
+.results-card h2,
+.report-card h2,
+.assessment-card h2 {
+    color: #263D5A !important;
+}
+
+.results-card .eyebrow,
+.report-card .eyebrow {
+    color: #354A9A !important;
+}
+
+/* BADGES AND LABELS */
+
+.badge,
+.status-badge,
+.promotion-badge,
+.class-student-badge,
+.academic-year-student-badge {
+    background: #F0ECFC !important;
+    color: #354A9A !important;
+    border-color: #D9D5F0 !important;
+}
+
+/* LINKS */
+
+a:not(.sidebar a) {
+    color: #354A9A;
+}
+
+a:hover:not(.sidebar a) {
+    color: #294C70;
+}
+
+/* STUDENT AVATARS */
+
+.student-avatar,
+.teacher-avatar,
+.avatar {
+    background: linear-gradient(135deg, #7660E9, #20C3E9) !important;
+    color: #FFFFFF !important;
+}
+
+/* DIALOGS */
+
+.dialog,
+dialog,
+.modal-content {
+    background: #FFFFFF !important;
+    color: #354A68 !important;
+    border-color: #E1E3F1 !important;
+}
+
+.dialog h2,
+.dialog h3,
+.modal-content h2 {
+    color: #263D5A !important;
+}
+
+/* FOOTER */
+
+footer,
+.page-footer {
+    background: #F4F3FC !important;
+    color: #64748B !important;
+    border-color: #E1E3F1 !important;
+}
+
+/* SCROLLBAR */
+
+* {
+    scrollbar-color: #354A9A #F0ECFC;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .admin-hero,
+    .teacher-hero,
+    .dashboard-hero,
+    .teacher-dashboard .teacher-welcome {
+        padding: 25px !important;
+    }
+
+    .card,
+    .panel,
+    .workflow-step,
+    .assessments-panel {
+        min-width: 0;
+    }
+}
