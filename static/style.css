@@ -3131,3 +3131,283 @@ textarea:focus {
     font-weight: 600;
     letter-spacing: 0.4px;
 }
+/* Professional teacher illustration */
+
+.tm-create-illustration {
+    min-height: 190px;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #f4edff, #e8ddff);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 15px;
+    box-sizing: border-box;
+}
+
+.tm-teacher-image {
+    width: 125px;
+    height: 125px;
+    object-fit: contain;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.tm-create-illustration strong {
+    color: #45208f;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.tm-create-illustration span {
+    color: #62517e;
+    font-size: 12px;
+}
+
+/* =========================================
+   QURIO - PROFESSIONAL BUTTON THEME
+========================================= */
+
+/* Select Classes */
+
+.select-class-btn {
+    background: linear-gradient(135deg, #6635c5, #48209d);
+    color: #ffffff;
+    border: 1px solid #48209d;
+    border-radius: 9px;
+    padding: 11px 17px;
+    font-size: 13px;
+    font-weight: 750;
+    box-shadow: 0 3px 8px rgba(72, 32, 157, 0.15);
+}
+
+.select-class-btn:hover {
+    background: #39177f;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Selected Classes */
+
+.selected-heading {
+    color: #321568;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.selected-class-tag {
+    background: #eee5ff;
+    color: #45208f;
+    border: 1px solid #d7c4ff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Save Assignments */
+
+.assign-save-btn {
+    background: linear-gradient(135deg, #6332bd, #431b91);
+    color: #ffffff;
+    border: 1px solid #431b91;
+    padding: 12px 17px;
+    font-size: 13px;
+    font-weight: 750;
+    border-radius: 9px;
+    box-shadow: 0 3px 8px rgba(67, 27, 145, 0.16);
+}
+
+.assign-save-btn:hover {
+    background: #35136f;
+    color: #ffffff;
+}
+
+/* Edit Staff */
+
+.assign-actions .edit-staff-btn {
+    background: #ffffff;
+    color: #51249e;
+    border: 1.5px solid #7041c6;
+    padding: 12px 17px;
+    font-size: 13px;
+    font-weight: 750;
+    border-radius: 9px;
+}
+
+.assign-actions .edit-staff-btn:hover {
+    background: #f0e9ff;
+    color: #35136f;
+}
+
+/* Class Dropdown */
+
+.class-dropdown {
+    background: #ffffff;
+    border: 1px solid #d8c7f2;
+}
+
+.class-option {
+    color: #302044;
+    font-weight: 600;
+}
+
+.class-option:hover {
+    background: #f5f0ff;
+}
+
+.class-option input {
+    accent-color: #5626a8;
+}
+
+/* Teacher Cards */
+
+.teacher-row {
+    border: 1px solid #e5dcf5;
+    border-radius: 15px;
+    box-shadow: 0 4px 14px rgba(50, 25, 90, 0.05);
+}
+
+.teacher-row:hover {
+    border-color: #b99ae9;
+    box-shadow: 0 7px 18px rgba(75, 38, 120, 0.10);
+}
+
+/* Responsive teacher illustration */
+
+@media (max-width: 850px) {
+    .tm-teacher-image {
+        width: 90px;
+        height: 90px;
+    }
+}
+
+/* QURIO FINAL BUTTON OVERRIDES */
+
+.teacher-management .select-class-btn {
+    background: #51239e !important;
+    color: #ffffff !important;
+    border: 1px solid #51239e !important;
+    font-weight: 700 !important;
+    padding: 11px 17px !important;
+    border-radius: 9px !important;
+}
+
+.teacher-management .select-class-btn:hover {
+    background: #381575 !important;
+    color: #ffffff !important;
+}
+
+.teacher-management .assign-actions .assign-save-btn {
+    background: #51239e !important;
+    color: #ffffff !important;
+    border: 1px solid #51239e !important;
+    font-weight: 700 !important;
+    padding: 12px 17px !important;
+    border-radius: 9px !important;
+}
+
+.teacher-management .assign-actions .assign-save-btn:hover {
+    background: #381575 !important;
+    color: #ffffff !important;
+}
+
+.teacher-management .assign-actions .edit-staff-btn {
+    background: #ffffff !important;
+    color: #51239e !important;
+    border: 1.5px solid #51239e !important;
+    font-weight: 700 !important;
+    padding: 12px 17px !important;
+    border-radius: 9px !important;
+}
+
+.teacher-management .assign-actions .edit-staff-btn:hover {
+    background: #eee5ff !important;
+    color: #381575 !important;
+}
+
+.teacher-management .selected-heading {
+    color: #351568 !important;
+    font-weight: 750 !important;
+}
+
+.teacher-management .selected-class-tag {
+    background: #eee5ff !important;
+    color: #45208f !important;
+    border: 1px solid #d5c1f5 !important;
+    font-weight: 700 !important;
+}
+
+.teacher-management .tm-teacher-image {
+    width: 125px;
+    height: 125px;
+    object-fit: contain;
+    display: block;
+    margin-bottom: 6px;
+}
+
+/* Teacher illustration text alignment */
+
+.tm-create-illustration .tm-illustration-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    text-align: center;
+}
+
+.tm-create-illustration .tm-illustration-text strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 750;
+    color: #51239e;
+    margin: 0;
+}
+
+.tm-create-illustration .tm-illustration-text span {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #76658f;
+    margin: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+    .tm-create-illustration .tm-illustration-text span {
+        white-space: normal;
+    }
+}
+/* Create Account button – matching QURIO purple theme */
+
+.teacher-management .create-teacher-btn {
+    background: #51239e !important;
+    color: #ffffff !important;
+    border: 1px solid #51239e !important;
+    font-weight: 700 !important;
+    border-radius: 9px !important;
+}
+
+.teacher-management .create-teacher-btn:hover {
+    background: #381575 !important;
+    color: #ffffff !important;
+}
+
+/* Create Account button - QURIO purple theme */
+
+.tm-create-form .tm-create-submit {
+    background: #51239e !important;
+    color: #ffffff !important;
+    border: 1px solid #51239e !important;
+    font-weight: 700 !important;
+    border-radius: 9px !important;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.tm-create-form .tm-create-submit:hover {
+    background: #381575 !important;
+    border-color: #381575 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}

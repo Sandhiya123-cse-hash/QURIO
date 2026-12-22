@@ -35,7 +35,6 @@
       {% endif %}
     </nav>
     <div class="sidebar-user">
-      <span class="avatar">{{ (current_user.full_name or 'U')[:1]|upper }}</span>
       <span class="user-meta"><b>{{ current_user.full_name }}</b><small>{{ 'System Administrator' if current_user.role == 'admin' else 'Teacher account' }}</small></span>
       <a class="logout-icon" href="{{ url_for('logout') }}" title="Logout" aria-label="Logout">↗</a>
     </div>
