@@ -19,8 +19,8 @@
         try {
             const data = await api("/api/dashboard");
             byId("dashClasses").textContent = data.counts.classes;
-            byId("dashStudents").textContent = data.counts.students;
-            byId("dashQuestions").textContent = data.counts.questions;
+            byId("dashClasses").textContent = data.counts.classes;
+            byId("dashTests").textContent = data.counts.tests;
             byId("dashTests").textContent = data.counts.tests;
             table.innerHTML = data.recent_tests.length ? data.recent_tests.map(test => {
                 const summary = test.summary;

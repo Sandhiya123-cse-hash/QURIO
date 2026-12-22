@@ -1,6 +1,7 @@
 
 {% extends "base.html" %}
 
+<<<<<<< HEAD
 {% block title %}Classroom Workspace | QURIO{% endblock %}
 {% block page_label %}Classroom Workspace{% endblock %}
 
@@ -139,6 +140,221 @@
             </button>
         </div>
 
+=======
+{% block title %}Classes & Students | QURIO SPARK{% endblock %}
+{% block page_label %}Classes & Students{% endblock %}
+
+{% block content %}
+
+{% if current_user.role == 'teacher' %}
+
+<div class="teacher-classroom-workspace">
+
+    <!-- PAGE INTRO -->
+    <section class="teacher-classroom-heading">
+        <div>
+            <span class="teacher-classroom-eyebrow">YOUR TEACHING SPACE</span>
+            <h1>My Classrooms</h1>
+            <p>Everything you need to manage and organize your classrooms.</p>
+        </div>
+
+        <div class="classroom-heading-decoration" aria-hidden="true">
+            <span>✦</span>
+            <span>🎓</span>
+        </div>
+    </section>
+
+    <!-- CLASSROOM WORKSPACE -->
+    <section class="teacher-classroom-panel">
+
+        <div class="teacher-classroom-toolbar">
+
+            <div>
+                <span class="teacher-classroom-eyebrow">CLASSROOM COLLECTION</span>
+                <h2>Your Classes</h2>
+                <p>Choose a classroom to continue your teaching activities.</p>
+            </div>
+
+            <label class="teacher-archive-toggle">
+                <input type="checkbox" id="showArchived">
+                <span>Show archived</span>
+            </label>
+
+        </div>
+
+        <!-- CLASS SEARCH -->
+        <div class="teacher-class-search">
+            <span aria-hidden="true">⌕</span>
+            <input
+                type="search"
+                id="classSearch"
+                placeholder="Search by class, section or academic year..."
+                aria-label="Search classrooms">
+        </div>
+
+        <!-- DYNAMIC CLASS CARDS -->
+        <div id="classList" class="class-list teacher-class-list">
+            <p class="text-muted">Loading your classrooms...</p>
+        </div>
+
+    </section>
+
+    <!-- QUICK ACTIONS -->
+    <section class="teacher-classroom-shortcuts">
+
+        <div class="teacher-shortcut-heading">
+            <span class="teacher-classroom-eyebrow">TEACHING TOOLS</span>
+            <h2>Continue Your Work</h2>
+            <p>Jump directly into your teaching activities.</p>
+        </div>
+
+        <div class="teacher-shortcut-grid">
+
+            <a href="{{ url_for('tests_page') }}"
+               class="teacher-shortcut-card shortcut-purple">
+                <span class="teacher-shortcut-icon">✎</span>
+                <span>
+                    <strong>Create a Test</strong>
+                    <small>Prepare classroom assessments</small>
+                </span>
+                <span class="teacher-shortcut-arrow">↗</span>
+            </a>
+
+            <a href="{{ url_for('question_intelligence_page') }}"
+               class="teacher-shortcut-card shortcut-blue">
+                <span class="teacher-shortcut-icon">✦</span>
+                <span>
+                    <strong>Question Intelligence</strong>
+                    <small>Explore question insights</small>
+                </span>
+                <span class="teacher-shortcut-arrow">↗</span>
+            </a>
+
+            <a href="{{ url_for('reports_page') }}"
+               class="teacher-shortcut-card shortcut-green">
+                <span class="teacher-shortcut-icon">▤</span>
+                <span>
+                    <strong>View Reports</strong>
+                    <small>Review assessment results</small>
+                </span>
+                <span class="teacher-shortcut-arrow">↗</span>
+            </a>
+
+            <a href="{{ url_for('scanner_page') }}"
+               class="teacher-shortcut-card shortcut-orange">
+                <span class="teacher-shortcut-icon">▦</span>
+                <span>
+                    <strong>Scan Answers</strong>
+                    <small>Open classroom scanner</small>
+                </span>
+                <span class="teacher-shortcut-arrow">↗</span>
+            </a>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% else %}
+
+<!-- ADMIN VIEW: KEEP EXISTING ADMIN FUNCTIONALITY -->
+<section class="page-heading">
+    <p class="eyebrow">CLASSROOM SETUP</p>
+    <h1>Classes &amp; students</h1>
+    <p>Manage school classes and teacher assignments.</p>
+</section>
+
+<section class="content-grid class-layout">
+
+    <article class="panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">YOUR CLASSES</p>
+                <h2>Class list</h2>
+            </div>
+            <label class="inline-toggle">
+                <input type="checkbox" id="showArchived">
+                Show archived
+            </label>
+        </div>
+
+        <div id="classList" class="class-list">
+            <p class="text-muted">Loading classes…</p>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">NEW SECTION</p>
+                <h2>Create a class</h2>
+            </div>
+        </div>
+
+        <form id="classForm" class="stack-form">
+            <label>
+                Class name
+                <input type="text" id="className"
+                       placeholder="e.g. Class 10" required>
+            </label>
+
+            <div class="two-fields">
+                <label>
+                    Section
+                    <input type="text" id="classSection"
+                           placeholder="e.g. A" required>
+                </label>
+
+                <label>
+                    Academic year
+                    <input type="text" id="academicYear"
+                           placeholder="e.g. 2026–27" required>
+                </label>
+            </div>
+
+            <button type="submit">Create class</button>
+        </form>
+
+        <div id="classMessage" class="message" role="status"></div>
+    </article>
+
+</section>
+
+{% endif %}
+
+<!-- EXISTING EDIT DIALOG -->
+<dialog id="classDialog" class="dialog">
+    <form method="dialog">
+        <h2>Edit class details</h2>
+
+        <label>
+            Class name
+            <input type="text" id="editClassName" required>
+        </label>
+
+        <label>
+            Section
+            <input type="text" id="editClassSection" required>
+        </label>
+
+        <label>
+            Academic year
+            <input type="text" id="editAcademicYear" required>
+        </label>
+
+        <div class="form-actions">
+            <button type="button" id="saveClassEdit">
+                Save changes
+            </button>
+
+            <button type="button"
+                    class="btn-secondary"
+                    data-close-dialog>
+                Cancel
+            </button>
+        </div>
+>>>>>>> 5daadfd (teacher account is modified)
     </form>
 </dialog>
 

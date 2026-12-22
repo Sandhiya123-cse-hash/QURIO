@@ -101,8 +101,10 @@
     
 
 
+
 function renderClasses() {
     if (!classList) return;
+<<<<<<< HEAD
 
     const showArchived = byId("showArchived").checked;
 
@@ -264,6 +266,141 @@ function renderClasses() {
     }).join("");
 }
 
+=======
+
+    const showArchived = byId("showArchived").checked;
+    const searchText = (byId("classSearch")?.value || "")
+        .trim()
+        .toLocaleLowerCase();
+
+    const visibleClasses = classes.filter(item => {
+        const matchesArchive = showArchived || !item.is_archived;
+
+        const searchableText = [
+            item.class_name,
+            item.section,
+            item.academic_year
+        ].join(" ").toLocaleLowerCase();
+
+        return matchesArchive && searchableText.includes(searchText);
+    });
+
+    // Keep the existing admin class-management design and functionality.
+    if (isAdmin) {
+        const groups = new Map();
+
+        visibleClasses.forEach(item => {
+            const key = item.class_name.trim().toLocaleLowerCase();
+
+            if (!groups.has(key)) {
+                groups.set(key, {
+                    name: item.class_name,
+                    sections: []
+                });
+            }
+
+            groups.get(key).sections.push(item);
+        });
+
+        const renderSection = item => `
+            <article class="section-card${item.is_archived ? " is-archived" : ""}">
+                <a class="section-card-link"
+                   href="/classes/${Number(item.id)}/students">
+                    <strong>Section ${escapeHtml(item.section.trim().toUpperCase())}</strong>
+                    <span>${Number(item.student_count)} students</span>
+                    <small>${escapeHtml(item.academic_year)}</small>
+                </a>
+
+                <div class="section-card-actions">
+                    <button class="icon-button edit-class"
+                        data-id="${Number(item.id)}" type="button">Edit</button>
+
+                    <button class="icon-button archive-class"
+                        data-id="${Number(item.id)}"
+                        data-archived="${Number(item.is_archived)}"
+                        type="button">
+                        ${item.is_archived ? "Restore" : "Archive"}
+                    </button>
+
+                    <button class="icon-button delete-class"
+                        data-id="${Number(item.id)}" type="button"
+                        ${item.is_archived && Number(item.test_count) > 0
+                            ? "disabled title=\"Delete this class's tests first.\""
+                            : ""}>Delete</button>
+                </div>
+            </article>
+        `;
+
+        classList.innerHTML = groups.size
+            ? Array.from(groups.values()).map(group => `
+                <section class="class-row">
+                    <div class="class-row-heading">
+                        <h3>${escapeHtml(group.name)}</h3>
+                        <span>${group.sections.length} sections</span>
+                    </div>
+                    <div class="class-sections">
+                        ${group.sections.map(renderSection).join("")}
+                    </div>
+                </section>
+            `).join("")
+            : `<p class="empty-state">No matching classes found.</p>`;
+
+        return;
+    }
+
+    // Creative classroom cards for teachers.
+    classList.innerHTML = visibleClasses.length
+        ? visibleClasses.map(item => `
+            <a class="teacher-classroom-card"
+               href="/classes/${Number(item.id)}/students"
+               data-classroom-link="${Number(item.id)}">
+
+                <div class="teacher-class-card-top">
+                    <span class="teacher-class-icon">🎓</span>
+                    <span class="teacher-class-status ${item.is_archived ? "archived" : ""}">
+                        ${item.is_archived ? "Archived" : "Active"}
+                    </span>
+                </div>
+
+                <div class="teacher-class-card-content">
+                    <span class="teacher-class-label">CLASSROOM</span>
+                    <h3>${escapeHtml(item.class_name)}</h3>
+                    <p>Section ${escapeHtml(item.section.trim().toUpperCase())}</p>
+                </div>
+
+                <div class="teacher-class-card-details">
+                    <div>
+                        <small>ACADEMIC YEAR</small>
+                        <strong>${escapeHtml(item.academic_year)}</strong>
+                    </div>
+
+                    <div>
+                        <small>ASSESSMENTS</small>
+                        <strong>${Number(item.test_count || 0)}</strong>
+                    </div>
+                </div>
+
+                <div class="teacher-class-card-footer">
+                    <span>Open Classroom</span>
+                    <span>↗</span>
+                </div>
+
+            </a>
+        `).join("")
+        : `
+            <div class="teacher-class-empty">
+                <span>🏫</span>
+                <h3>${searchText ? "No classrooms found" : "No classrooms available"}</h3>
+                <p>
+                    ${searchText
+                        ? "Try another class name, section or academic year."
+                        : "Your assigned classrooms will appear here."}
+                </p>
+            </div>
+        `;
+}
+
+>>>>>>> 5daadfd (teacher account is modified)
     async function refreshClasses() {
         await loadClasses();
     }
@@ -404,6 +541,32 @@ async function loadStudents() {
             showMessage("classMessage", error.message, "error");
         }
     });
+    if (classList && !isAdmin) {
+        classList.addEventListener("click", event => {
+            const link = event.target.closest("[data-classroom-link]");
+            if (!link) return;
+
+            const classId = Number(link.dataset.classroomLink);
+
+            try {
+                const recent = JSON.parse(
+                    localStorage.getItem("qurio_recent_classrooms") || "[]"
+                );
+
+                const updated = [
+                    classId,
+                    ...recent.filter(id => Number(id) !== classId)
+                ].slice(0, 5);
+
+                localStorage.setItem(
+                    "qurio_recent_classrooms",
+                    JSON.stringify(updated)
+                );
+             } catch (error) {
+                console.warn("Unable to save recent classroom history.", error);
+             }
+        });
+}
 
     if (classList) classList.addEventListener("click", async event => {
         const button = event.target.closest("button[data-id]");
@@ -562,6 +725,11 @@ async function loadStudents() {
     if (studentSearch) studentSearch.addEventListener("input", () => loadStudents());
     const showArchived = byId("showArchived");
     if (showArchived) showArchived.addEventListener("change", refreshClasses);
+    const classSearch = byId("classSearch");
+
+    if (classSearch) {
+        classSearch.addEventListener("input", renderClasses);
+    }
 
     function normalizeHeader(value) {
         const header = String(value ?? "").replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
