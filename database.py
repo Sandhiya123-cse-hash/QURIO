@@ -776,12 +776,36 @@ def get_active_question_results():
 # CLASS MANAGEMENT
 # --------------------------------------------------
 
+def normalize_key(value):
+    return "".join(str(value or "").lower().split())
+
+
+def normalize_section(value):
+    text = str(value or "").strip()
+    if text.lower().startswith("section"):
+        text = text[7:].strip()
+    return "".join(text.upper().split())
+
+
+def normalize_class_name(value):
+    return normalize_key(value)
+
+
 def create_class(class_name, section, academic_year):
     values = (class_name, section, academic_year)
     if any(not isinstance(value, str) or not value.strip() for value in values):
         raise ValueError("Class name, section, and academic year are required.")
 
     with get_connection() as connection:
+        normalized_class = normalize_class_name(class_name)
+        normalized_section = normalize_section(section)
+        for row in connection.execute(
+            "SELECT id, class_name, section, academic_year FROM classes"
+        ).fetchall():
+            if (normalize_class_name(row["class_name"]) == normalized_class
+                    and normalize_section(row["section"]) == normalized_section
+                    and normalize_key(row["academic_year"]) == normalize_key(academic_year)):
+                raise ValueError("That class, section, and academic year already exist.")
         cursor = connection.execute("""
             INSERT INTO classes (class_name, section, academic_year)
             VALUES (?, ?, ?)
@@ -818,6 +842,17 @@ def update_class(class_id, class_name, section, academic_year):
     if any(not isinstance(value, str) or not value.strip() for value in values):
         raise ValueError("Class name, section, and academic year are required.")
     with get_connection() as connection:
+        normalized_class = normalize_class_name(class_name)
+        normalized_section = normalize_section(section)
+        for row in connection.execute(
+            "SELECT id, class_name, section, academic_year FROM classes"
+        ).fetchall():
+            if row["id"] != class_id and (
+                normalize_class_name(row["class_name"]) == normalized_class
+                and normalize_section(row["section"]) == normalized_section
+                and normalize_key(row["academic_year"]) == normalize_key(academic_year)
+            ):
+                raise ValueError("That class, section, and academic year already exist.")
         cursor = connection.execute("""
             UPDATE classes
             SET class_name = ?, section = ?, academic_year = ?
@@ -832,6 +867,70 @@ def set_class_archived(class_id, archived):
             UPDATE classes SET is_archived = ? WHERE id = ?
         """, (int(bool(archived)), class_id))
         return cursor.rowcount == 1
+
+
+def rollover_academic_year(previous_year, new_year, class_names, auto_increment=True):
+    previous = str(previous_year or "").strip()
+    new = str(new_year or "").strip()
+    if not previous or not new:
+        raise ValueError("Previous and new academic years are required.")
+
+    import re
+
+    def promoted_name(name):
+        if not auto_increment:
+            return str(name).strip()
+        match = re.search(r"(\d+)(?!.*\d)", str(name))
+        if not match:
+            return str(name).strip()
+        start, end = match.span(1)
+        number = int(match.group(1)) + 1
+        padded = str(number).zfill(len(match.group(1)))
+        return str(name)[:start] + padded + str(name)[end:]
+
+    with get_connection() as connection:
+        existing_years = {
+            normalize_key(row["academic_year"])
+            for row in connection.execute(
+                "SELECT academic_year FROM classes"
+            ).fetchall()
+        }
+        if normalize_key(previous) not in existing_years:
+            raise ValueError("Previous academic year was not found.")
+        if normalize_key(new) in existing_years:
+            raise ValueError("The selected academic year already exists.")
+
+        selected = {normalize_class_name(name) for name in (class_names or [])}
+        created = []
+        for row in connection.execute("""
+            SELECT id, class_name, section, academic_year
+            FROM classes
+            WHERE is_archived = 0
+        """).fetchall():
+            if normalize_key(row["academic_year"]) != normalize_key(previous):
+                continue
+            if normalize_class_name(row["class_name"]) not in selected:
+                continue
+            target_name = promoted_name(row["class_name"])
+            target_section = normalize_section(row["section"])
+            # Compatibility guard: duplicate prevention is checked against normalized values below.
+            collision = False
+            for candidate in connection.execute(
+                "SELECT id, class_name, section, academic_year FROM classes"
+            ).fetchall():
+                if (normalize_class_name(candidate["class_name"]) == normalize_class_name(target_name)
+                        and normalize_section(candidate["section"]) == target_section
+                        and normalize_key(candidate["academic_year"]) == normalize_key(new)):
+                    collision = True
+                    break
+            if collision:
+                continue
+            cursor = connection.execute("""
+                INSERT INTO classes (class_name, section, academic_year)
+                VALUES (?, ?, ?)
+            """, (target_name, target_section, new))
+            created.append(cursor.lastrowid)
+        return created
 
 
 def delete_class(class_id):

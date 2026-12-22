@@ -1049,6 +1049,8 @@ def students_api():
             "student": student
         }), 201
     except ValueError as error:
+        if "already exist" in str(error).lower():
+            return api_error(str(error), 409)
         return api_error(str(error), 400)
     except sqlite3.IntegrityError:
         return api_error("That student code is already registered.", 409)
@@ -1083,6 +1085,8 @@ def classes_api():
         )
         return jsonify({"success": True, "class": database.get_class(class_id)}), 201
     except ValueError as error:
+        if "already exist" in str(error).lower():
+            return api_error(str(error), 409)
         return api_error(str(error), 400)
     except sqlite3.IntegrityError:
         return api_error("That class, section, and academic year already exist.", 409)
@@ -1138,12 +1142,37 @@ def class_detail_api(class_id):
             return api_error("Class not found.", 404)
         return jsonify({"success": True, "class": database.get_class(class_id)})
     except ValueError as error:
+        if "already exist" in str(error).lower():
+            return api_error(str(error), 409)
         return api_error(str(error), 400)
     except sqlite3.IntegrityError:
         return api_error("That class, section, and academic year already exist.", 409)
     except Exception as error:
         logger.exception("Class update failed")
         return api_error(str(error), 500)
+
+
+@app.route("/api/classes/rollover", methods=["POST"])
+def rollover_classes_api():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return api_error("A JSON rollover object is required.", 400)
+    try:
+        class_names = data.get("class_names", [])
+        if not isinstance(class_names, list):
+            return api_error("class_names must be a list.", 400)
+        created = database.rollover_academic_year(
+            data.get("previous_year"),
+            data.get("new_year"),
+            class_names,
+            bool(data.get("auto_increment", True))
+        )
+        return jsonify({"success": True, "created_count": len(created), "ids": created})
+    except ValueError as error:
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Academic year rollover failed")
+        return api_error("Unable to complete the rollover.", 500)
 
 
 @app.route("/api/classes/<int:class_id>/archive", methods=["POST"])

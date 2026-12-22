@@ -258,74 +258,58 @@
 
 {% else %}
 
-<!-- ADMIN VIEW: KEEP EXISTING ADMIN FUNCTIONALITY -->
-<section class="page-heading">
-    <p class="eyebrow">CLASSROOM SETUP</p>
-    <h1>Classes &amp; students</h1>
-    <p>Manage school classes and teacher assignments.</p>
+<section class="classroom-page-heading">
+    <p class="eyebrow">ACADEMIC MANAGEMENT / CLASSROOMS</p>
+    <h1>Your classroom workspace</h1>
+    <p>Organise classes, manage sections and oversee student groups.</p>
 </section>
 
-<section class="content-grid class-layout">
-
-    <article class="panel">
-        <div class="panel-heading">
-            <div>
-                <p class="eyebrow">YOUR CLASSES</p>
-                <h2>Class list</h2>
-            </div>
-            <label class="inline-toggle">
+<section class="classwork-layout">
+    <article class="classroom-directory panel">
+        <div class="directory-toolbar">
+            <button type="button" class="toolbar-button regulation-button" id="addRegulation">+ Add New Regulation</button>
+            <button type="button" class="toolbar-button" id="toggleAll">Expand All</button>
+            <label class="archive-toggle">
                 <input type="checkbox" id="showArchived">
-                Show archived
+                <span class="toggle-track" aria-hidden="true"></span>
+                <span>Include Archived</span>
             </label>
         </div>
-
-        <div id="classList" class="class-list">
-            <p class="text-muted">Loading classes…</p>
-        </div>
+        <div id="classList" class="academic-directory"><p class="text-muted">Loading classes…</p></div>
     </article>
 
-    <article class="panel">
-        <div class="panel-heading">
-            <div>
-                <p class="eyebrow">NEW SECTION</p>
-                <h2>Create a class</h2>
-            </div>
-        </div>
-
+    <aside class="create-classroom-panel panel">
+        <div class="create-icon" aria-hidden="true">+</div>
+        <p class="eyebrow">NEW CLASSROOM</p>
+        <h2>Create a classroom</h2>
+        <p class="create-helper">Add a class and section to organise your students.</p>
         <form id="classForm" class="stack-form">
             <label>
                 Class name
-                <input type="text" id="className"
-                       placeholder="e.g. Class 10" required>
+                <input type="text" id="className" placeholder="e.g. Class 10" required>
             </label>
-
             <div class="two-fields">
                 <label>
                     Section
-                    <input type="text" id="classSection"
-                           placeholder="e.g. A" required>
+                    <input type="text" id="classSection" placeholder="e.g. A" required>
                 </label>
-
                 <label>
                     Academic year
-                    <input type="text" id="academicYear"
-                           placeholder="e.g. 2026–27" required>
+                    <input type="text" id="academicYear" placeholder="e.g. 2026–27" required>
                 </label>
             </div>
-
-            <button type="submit">Create class</button>
+            <div id="classFieldError" class="field-error" aria-live="polite"></div>
+            <button type="submit" class="create-classroom-button">+ Create classroom</button>
         </form>
-
         <div id="classMessage" class="message" role="status"></div>
-    </article>
-
+    </aside>
 </section>
 
 {% endif %}
 
 <!-- EXISTING EDIT DIALOG -->
 <dialog id="classDialog" class="dialog">
-    <form method="dialog">
+    <form method="dialog" id="editClassForm">
         <h2>Edit class details</h2>
 
         <label>
@@ -342,6 +326,7 @@
             Academic year
             <input type="text" id="editAcademicYear" required>
         </label>
+        <div id="editClassError" class="field-error" aria-live="polite"></div>
 
         <div class="form-actions">
             <button type="button" id="saveClassEdit">
@@ -355,6 +340,37 @@
             </button>
         </div>
 >>>>>>> 5daadfd (teacher account is modified)
+    </form>
+</dialog>
+
+<dialog id="rolloverDialog" class="dialog rollover-dialog">
+    <form method="dialog" id="rolloverForm">
+        <h2>Carry over to a new academic year</h2>
+        <p id="rolloverSummary" class="dialog-copy"></p>
+        <label class="rollover-auto">
+            <input type="checkbox" id="autoIncrement" checked>
+            <span>Auto-increment class numbers</span>
+        </label>
+        <div class="rollover-controls">
+            <button type="button" class="toolbar-button" id="selectAllRollover">Select All</button>
+            <button type="button" class="toolbar-button" id="deselectAllRollover">Deselect All</button>
+        </div>
+        <div id="rolloverClasses" class="rollover-class-list"></div>
+        <div class="form-actions">
+            <button type="button" id="confirmRollover" class="create-classroom-button">Carry over selected (0)</button>
+            <button type="button" class="btn-secondary" id="freshRollover">No, start fresh (0 carried over)</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="confirmDialog" class="dialog confirm-dialog">
+    <form method="dialog">
+        <h2 id="confirmTitle">Confirm action</h2>
+        <p id="confirmCopy" class="dialog-copy"></p>
+        <div class="form-actions">
+            <button type="button" id="confirmAction" class="delete-confirm-button">Confirm</button>
+            <button type="button" class="btn-secondary" data-close-dialog>Cancel</button>
+        </div>
     </form>
 </dialog>
 

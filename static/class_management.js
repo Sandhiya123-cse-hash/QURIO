@@ -14,6 +14,12 @@
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
+    const normalizeKey = value => String(value || "").toLowerCase().replace(/\s+/g, "");
+    const normalizeSection = value => {
+        let text = String(value || "").trim();
+        if (/^section\s/i.test(text)) text = text.replace(/^section\s*/i, "");
+        return text.replace(/\s+/g, "").toUpperCase();
+    };
     let classes = [];
     let selectedClassId = null;
     let students = [];
@@ -41,8 +47,23 @@
         element.className = text ? `message ${type}` : "message";
     }
 
+    function toast(text, type = "success") {
+        let area = document.getElementById("toastArea");
+        if (!area) {
+            area = document.createElement("div");
+            area.id = "toastArea";
+            area.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:9999;display:grid;gap:8px";
+            document.body.appendChild(area);
+        }
+        const item = document.createElement("div");
+        item.textContent = text;
+        item.style.cssText = `min-width:240px;padding:12px 14px;border-radius:9px;background:${type === "error" ? "#dc2626" : "#1b6b4c"};color:#fff;box-shadow:0 8px 24px #0002;font-size:13px`;
+        area.appendChild(item);
+        setTimeout(() => item.remove(), 3500);
+    }
+
     async function loadClasses() {
-        const showArchived = isStudentPage || byId("showArchived").checked || isAdmin;
+        const showArchived = isStudentPage || Boolean(byId("showArchived")?.checked);
         classes = await api(`/api/classes${showArchived ? "?include_archived=1" : ""}`);
 
         if (isStudentPage) {
@@ -285,66 +306,51 @@ function renderClasses() {
         return matchesArchive && searchableText.includes(searchText);
     });
 
-    // Keep the existing admin class-management design and functionality.
+    // Academic year -> class -> section hierarchy for administrators.
     if (isAdmin) {
-        const groups = new Map();
-
+        const years = new Map();
         visibleClasses.forEach(item => {
-            const key = item.class_name.trim().toLocaleLowerCase();
-
-            if (!groups.has(key)) {
-                groups.set(key, {
-                    name: item.class_name,
-                    sections: []
-                });
-            }
-
-            groups.get(key).sections.push(item);
+            const yearKey = normalizeKey(item.academic_year);
+            if (!years.has(yearKey)) years.set(yearKey, { name: item.academic_year, classes: new Map() });
+            const year = years.get(yearKey);
+            const classKey = normalizeKey(item.class_name);
+            if (!year.classes.has(classKey)) year.classes.set(classKey, { name: item.class_name, sections: [] });
+            year.classes.get(classKey).sections.push(item);
         });
-
         const renderSection = item => `
-            <article class="section-card${item.is_archived ? " is-archived" : ""}">
-                <a class="section-card-link"
-                   href="/classes/${Number(item.id)}/students">
-                    <strong>Section ${escapeHtml(item.section.trim().toUpperCase())}</strong>
-                    <span>${Number(item.student_count)} students</span>
-                    <small>${escapeHtml(item.academic_year)}</small>
-                </a>
-
-                <div class="section-card-actions">
-                    <button class="icon-button edit-class"
-                        data-id="${Number(item.id)}" type="button">Edit</button>
-
-                    <button class="icon-button archive-class"
-                        data-id="${Number(item.id)}"
-                        data-archived="${Number(item.is_archived)}"
-                        type="button">
-                        ${item.is_archived ? "Restore" : "Archive"}
-                    </button>
-
-                    <button class="icon-button delete-class"
-                        data-id="${Number(item.id)}" type="button"
-                        ${item.is_archived && Number(item.test_count) > 0
-                            ? "disabled title=\"Delete this class's tests first.\""
-                            : ""}>Delete</button>
+            <article class="section-row${item.is_archived ? " is-archived" : ""}">
+                <div class="section-main">
+                    <strong><a href="/classes/${Number(item.id)}/students">Section ${escapeHtml(normalizeSection(item.section))}</a></strong>
+                    <span>${Number(item.student_count)} students · ${escapeHtml(item.academic_year)}</span>
+                    ${item.is_archived ? '<span class="promotion-badge">Archived</span>' : ""}
                 </div>
-            </article>
-        `;
-
-        classList.innerHTML = groups.size
-            ? Array.from(groups.values()).map(group => `
-                <section class="class-row">
-                    <div class="class-row-heading">
-                        <h3>${escapeHtml(group.name)}</h3>
-                        <span>${group.sections.length} sections</span>
-                    </div>
-                    <div class="class-sections">
-                        ${group.sections.map(renderSection).join("")}
-                    </div>
-                </section>
-            `).join("")
-            : `<p class="empty-state">No matching classes found.</p>`;
-
+                <div class="section-actions">
+                    <button class="edit-section edit-class" data-id="${Number(item.id)}" type="button">Edit</button>
+                    <button class="${item.is_archived ? "restore-section" : "archive-section"} archive-class" data-id="${Number(item.id)}" data-archived="${Number(item.is_archived)}" type="button">${item.is_archived ? "Restore" : "Archive"}</button>
+                    <button class="delete-section delete-class" data-id="${Number(item.id)}" type="button" ${Number(item.test_count) > 0 ? "disabled" : ""}>Delete</button>
+                </div>
+            </article>`;
+        classList.innerHTML = years.size ? Array.from(years.values()).map(year => {
+            const yearClasses = Array.from(year.classes.values());
+            const sectionCount = yearClasses.reduce((sum, group) => sum + group.sections.length, 0);
+            const studentCount = yearClasses.reduce((sum, group) => sum + group.sections.reduce((n, item) => n + Number(item.student_count || 0), 0), 0);
+            return `<section class="academic-year-card" data-year="${escapeHtml(year.name)}">
+                <button type="button" class="academic-year-head" aria-expanded="false">
+                    <span class="year-icon-badge" aria-hidden="true">▦</span>
+                    <span class="academic-year-copy"><h2>${escapeHtml(year.name)}</h2><span class="academic-year-subtitle">${yearClasses.length} classes · ${sectionCount} sections</span></span>
+                    <span class="academic-year-student-badge">${studentCount} students</span>
+                    <span class="chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="academic-year-body">${yearClasses.map(group => {
+                    const count = group.sections.reduce((sum, item) => sum + Number(item.student_count || 0), 0);
+                    return `<section class="class-card"><button type="button" class="class-head" aria-expanded="false">
+                        <span class="class-icon-badge" aria-hidden="true">▦</span>
+                        <span class="class-header-copy"><h3>${escapeHtml(group.name)}</h3><span class="class-header-subtitle">${group.sections.length} sections</span></span>
+                        <span class="class-student-badge">${count} students</span>
+                        <span class="chevron" aria-hidden="true">›</span>
+                    </button><div class="class-body">${group.sections.map(renderSection).join("")}</div></section>`;
+                }).join("")}</div></section>`;
+        }).join("") : '<p class="empty-state">No matching classes found.</p>';
         return;
     }
 
@@ -525,17 +531,44 @@ async function loadStudents() {
     const classForm = byId("classForm");
     if (classForm) classForm.addEventListener("submit", async event => {
         event.preventDefault();
+        const className = byId("className").value.trim();
+        const section = normalizeSection(byId("classSection").value);
+        const academicYear = byId("academicYear").value.trim();
+        const yearExists = classes.some(item => normalizeKey(item.academic_year) === normalizeKey(academicYear));
+        if (!yearExists && classes.length) {
+            const previousYears = Array.from(new Set(classes.filter(item => !item.is_archived).map(item => item.academic_year)));
+            if (previousYears.length) {
+                openRollover(previousYears[0], academicYear);
+                return;
+            }
+        }
+        const duplicate = classes.some(item =>
+            normalizeKey(item.class_name) === normalizeKey(className) &&
+            normalizeSection(item.section) === section &&
+            normalizeKey(item.academic_year) === normalizeKey(academicYear));
+        if (!className || !section || !academicYear) {
+            byId("classFieldError").textContent = "Complete all classroom fields.";
+            toast("Please complete all required fields.", "error");
+            return;
+        }
+        if (duplicate) {
+            byId("classFieldError").textContent = "This class section already exists in the selected academic year.";
+            toast("Duplicate section detected.", "error");
+            return;
+        }
+        byId("classFieldError").textContent = "";
         try {
             await api("/api/classes", {
                 method: "POST",
                 body: JSON.stringify({
-                    class_name: byId("className").value.trim(),
-                    section: byId("classSection").value.trim(),
-                    academic_year: byId("academicYear").value.trim()
+                    class_name: className,
+                    section: section,
+                    academic_year: academicYear
                 })
             });
             byId("classForm").reset();
-            showMessage("classMessage", "Class created.");
+            showMessage("classMessage", "Classroom created.");
+            toast("Classroom created.");
             await refreshClasses();
         } catch (error) {
             showMessage("classMessage", error.message, "error");
@@ -639,13 +672,27 @@ async function loadStudents() {
 
     const saveClassEdit = byId("saveClassEdit");
     if (saveClassEdit) saveClassEdit.addEventListener("click", async () => {
+        const className = byId("editClassName").value.trim();
+        const section = normalizeSection(byId("editClassSection").value);
+        const academicYear = byId("editAcademicYear").value.trim();
+        const duplicate = classes.some(item =>
+            Number(item.id) !== editingClassId &&
+            normalizeKey(item.class_name) === normalizeKey(className) &&
+            normalizeSection(item.section) === section &&
+            normalizeKey(item.academic_year) === normalizeKey(academicYear));
+        if (duplicate) {
+            byId("editClassError").textContent = "This class section already exists in the selected academic year.";
+            toast("Duplicate section detected.", "error");
+            return;
+        }
+        byId("editClassError").textContent = "";
         try {
             await api(`/api/classes/${editingClassId}`, {
                 method: "PATCH",
                 body: JSON.stringify({
-                    class_name: byId("editClassName").value.trim(),
-                    section: byId("editClassSection").value.trim(),
-                    academic_year: byId("editAcademicYear").value.trim()
+                    class_name: className,
+                    section: section,
+                    academic_year: academicYear
                 })
             });
             byId("classDialog").close();
@@ -725,6 +772,111 @@ async function loadStudents() {
     if (studentSearch) studentSearch.addEventListener("input", () => loadStudents());
     const showArchived = byId("showArchived");
     if (showArchived) showArchived.addEventListener("change", refreshClasses);
+    if (classList) classList.addEventListener("click", event => {
+        const yearHead = event.target.closest(".academic-year-head");
+        const classHead = event.target.closest(".class-head");
+        if (yearHead) {
+            const card = yearHead.closest(".academic-year-card");
+            card.classList.toggle("is-open");
+            yearHead.setAttribute("aria-expanded", String(card.classList.contains("is-open")));
+        }
+        if (classHead) {
+            const card = classHead.closest(".class-card");
+            card.classList.toggle("is-open");
+            classHead.setAttribute("aria-expanded", String(card.classList.contains("is-open")));
+        }
+    });
+
+    const toggleAll = byId("toggleAll");
+    if (toggleAll) toggleAll.addEventListener("click", () => {
+        const shouldExpand = toggleAll.textContent.trim() === "Expand All";
+        document.querySelectorAll(".academic-year-card").forEach(card => card.classList.toggle("is-open", shouldExpand));
+        document.querySelectorAll(".academic-year-head").forEach(head => head.setAttribute("aria-expanded", String(shouldExpand)));
+        document.querySelectorAll(".class-card").forEach(card => card.classList.toggle("is-open", shouldExpand));
+        document.querySelectorAll(".class-head").forEach(head => head.setAttribute("aria-expanded", String(shouldExpand)));
+        toggleAll.textContent = shouldExpand ? "Collapse All" : "Expand All";
+    });
+
+    function promoteClassName(name) {
+        const match = String(name).match(/(\d+)(?!.*\d)/);
+        if (!match) return String(name);
+        const number = Number(match[1]) + 1;
+        return String(name).replace(match[1], String(number).padStart(match[1].length, "0"));
+    }
+
+    let rolloverPrevious = "";
+    let rolloverNew = "";
+    function openRollover(previousYear, newYear) {
+        rolloverPrevious = previousYear;
+        rolloverNew = newYear;
+        const eligible = new Map();
+        classes.filter(item => !item.is_archived && normalizeKey(item.academic_year) === normalizeKey(previousYear)).forEach(item => {
+            const key = normalizeKey(item.class_name);
+            if (!eligible.has(key)) eligible.set(key, { name: item.class_name, sections: [], students: 0 });
+            const group = eligible.get(key);
+            group.sections.push(normalizeSection(item.section));
+            group.students += Number(item.student_count || 0);
+        });
+        byId("rolloverSummary").textContent = `Previous academic year: ${previousYear} · New academic year: ${newYear}`;
+        byId("rolloverClasses").innerHTML = Array.from(eligible.values()).map((group, index) => `
+            <label class="rollover-class-row">
+                <input type="checkbox" class="rollover-class-check" value="${escapeHtml(group.name)}" checked>
+                <span><strong data-preview-name="${escapeHtml(group.name)}">${escapeHtml(group.name)}</strong>
+                <small>${group.sections.join(", ")} · ${group.students} students</small>
+                <small class="promotion-preview">Promoted from ${escapeHtml(group.name)} (${escapeHtml(previousYear)})</small></span>
+            </label>`).join("");
+        updateRolloverCount();
+        byId("rolloverDialog").showModal();
+    }
+    function updateRolloverCount() {
+        const selected = document.querySelectorAll(".rollover-class-check:checked").length;
+        byId("confirmRollover").textContent = `Carry over selected (${selected})`;
+        byId("freshRollover").textContent = `No, start fresh (${selected ? 0 : 0} carried over)`;
+        const auto = byId("autoIncrement").checked;
+        document.querySelectorAll(".rollover-class-row").forEach(row => {
+            const checkbox = row.querySelector(".rollover-class-check");
+            const name = checkbox.value;
+            const preview = row.querySelector("[data-preview-name]");
+            const badge = row.querySelector(".promotion-preview");
+            preview.textContent = auto ? promoteClassName(name) : name;
+            badge.textContent = auto
+                ? `Promoted from ${name} (${rolloverPrevious})`
+                : `Carried over from ${rolloverPrevious}`;
+        });
+    }
+    if (byId("addRegulation")) byId("addRegulation").addEventListener("click", () => {
+        byId("academicYear").focus();
+        toast("Enter the new academic year in the classroom form.");
+    });
+    if (byId("autoIncrement")) byId("autoIncrement").addEventListener("change", updateRolloverCount);
+    if (byId("selectAllRollover")) byId("selectAllRollover").addEventListener("click", () => {
+        document.querySelectorAll(".rollover-class-check").forEach(input => input.checked = true);
+        updateRolloverCount();
+    });
+    if (byId("deselectAllRollover")) byId("deselectAllRollover").addEventListener("click", () => {
+        document.querySelectorAll(".rollover-class-check").forEach(input => input.checked = false);
+        updateRolloverCount();
+    });
+    document.addEventListener("change", event => {
+        if (event.target.classList?.contains("rollover-class-check")) updateRolloverCount();
+    });
+    if (byId("confirmRollover")) byId("confirmRollover").addEventListener("click", async () => {
+        const selected = Array.from(document.querySelectorAll(".rollover-class-check:checked")).map(input => input.value);
+        try {
+            await api("/api/classes/rollover", { method: "POST", body: JSON.stringify({
+                previous_year: rolloverPrevious,
+                new_year: rolloverNew,
+                class_names: selected,
+                auto_increment: byId("autoIncrement").checked
+            }) });
+            byId("rolloverDialog").close();
+            toast("Rollover completed.");
+            await refreshClasses();
+        } catch (error) {
+            toast(error.message, "error");
+        }
+    });
+    if (byId("freshRollover")) byId("freshRollover").addEventListener("click", () => byId("rolloverDialog").close());
     const classSearch = byId("classSearch");
 
     if (classSearch) {
