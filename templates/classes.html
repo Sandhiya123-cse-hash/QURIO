@@ -1,44 +1,149 @@
+
 {% extends "base.html" %}
-{% block title %}Classes & Students | PLICKERS-2.0{% endblock %}
-{% block page_label %}Classes & Students{% endblock %}
+
+{% block title %}Classroom Workspace | QURIO{% endblock %}
+{% block page_label %}Classroom Workspace{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='teacher_classes.css') }}">
+{% endblock %}
+
 {% block content %}
-<section class="page-heading">
-    <p class="eyebrow">CLASSROOM SETUP</p>
-    <h1>Classes &amp; students</h1>
-    <p>{% if current_user.role == 'admin' %}Manage school classes and teacher assignments.{% else %}View your assigned classes.{% endif %}</p>
-</section>
 
-<section class="content-grid class-layout">
-    <article class="panel">
-        <div class="panel-heading"><div><p class="eyebrow">YOUR CLASSES</p><h2>Class list</h2></div>
-            <label class="inline-toggle"><input type="checkbox" id="showArchived"> Show archived</label>
+<main class="q-workspace">
+
+    <header class="q-workspace-header">
+        <div>
+            <span class="q-overline">ACADEMIC MANAGEMENT / CLASSROOMS</span>
+            <h1>Your classroom workspace</h1>
+            <p>
+                {% if current_user.role == 'admin' %}
+                    Organise classes, manage sections and oversee student groups.
+                {% else %}
+                    Your assigned classrooms, organised in one place.
+                {% endif %}
+            </p>
         </div>
-        <div id="classList" class="class-list"><p class="text-muted">Loading classes…</p></div>
-    </article>
-    <article class="panel" {% if current_user.role != 'admin' %}hidden{% endif %}>
-        <div class="panel-heading"><div><p class="eyebrow">NEW SECTION</p><h2>Create a class</h2></div></div>
-        <form id="classForm" class="stack-form">
-            <label>Class name<input type="text" id="className" placeholder="e.g. Class 10" required></label>
-            <div class="two-fields">
-                <label>Section<input type="text" id="classSection" placeholder="e.g. A" required></label>
-                <label>Academic year<input type="text" id="academicYear" placeholder="e.g. 2026–27" required></label>
-            </div>
-            <button type="submit">Create class</button>
-        </form>
-        <div id="classMessage" class="message" role="status"></div>
-    </article>
-</section>
 
-<dialog id="classDialog" class="dialog">
+        <div class="q-header-mark">
+            <span>Q</span>
+        </div>
+    </header>
+
+    <section class="q-classroom-layout">
+
+        <div class="q-classroom-main">
+
+            <div class="q-directory-top">
+                <div>
+                    <span class="q-overline">CLASS DIRECTORY</span>
+                    <h2>All classrooms</h2>
+                    <p>Select a classroom to open its student directory.</p>
+                </div>
+
+                <label class="q-archive-filter">
+                    <input type="checkbox" id="showArchived">
+                    <span class="q-switch"></span>
+                    <span>Include archived</span>
+                </label>
+            </div>
+
+            <div id="classList" class="q-classroom-directory">
+                <div class="q-loading">
+                    Loading your classrooms...
+                </div>
+            </div>
+
+        </div>
+
+        {% if current_user.role == 'admin' %}
+        <aside class="q-create-sidebar">
+
+            <div class="q-create-intro">
+                <span class="q-create-icon">＋</span>
+                <span class="q-overline">NEW CLASSROOM</span>
+                <h2>Create a classroom</h2>
+                <p>Set up a class and its section for the academic year.</p>
+            </div>
+
+            <form id="classForm" class="q-create-form">
+
+                <label for="className">Class name</label>
+                <input type="text" id="className" placeholder="e.g. Class 10" required>
+
+                <div class="q-form-pair">
+                    <div>
+                        <label for="classSection">Section</label>
+                        <input type="text" id="classSection" placeholder="e.g. A" required>
+                    </div>
+
+                    <div>
+                        <label for="academicYear">Academic year</label>
+                        <input type="text" id="academicYear" placeholder="2026–27" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="q-create-submit">
+                    <span>＋</span>
+                    Create classroom
+                </button>
+
+            </form>
+
+            <div id="classMessage" class="message" role="status"></div>
+
+            <div class="q-create-note">
+                <span>i</span>
+                <p>
+                    Each classroom can contain multiple sections and its
+                    own student records.
+                </p>
+            </div>
+
+        </aside>
+        {% else %}
+        <aside class="q-teacher-note">
+            <span class="q-overline">YOUR WORKSPACE</span>
+            <h3>One place for every class.</h3>
+            <p>
+                Open a classroom to view its students and access your
+                classroom activities.
+            </p>
+        </aside>
+        {% endif %}
+
+    </section>
+
+</main>
+
+<dialog id="classDialog" class="dialog q-edit-dialog">
     <form method="dialog" id="editClassForm">
-        <h2>Edit class details</h2>
-        <label>Class name<input type="text" id="editClassName" required></label>
-        <label>Section<input type="text" id="editClassSection" required></label>
-        <label>Academic year<input type="text" id="editAcademicYear" required></label>
-        <div class="form-actions"><button type="button" id="saveClassEdit">Save changes</button><button type="button" class="btn-secondary" data-close-dialog>Cancel</button></div>
+
+        <span class="q-overline">CLASSROOM SETTINGS</span>
+        <h2>Edit classroom</h2>
+        <p>Update the classroom information below.</p>
+
+        <label for="editClassName">Class name</label>
+        <input type="text" id="editClassName" required>
+
+        <label for="editClassSection">Section</label>
+        <input type="text" id="editClassSection" required>
+
+        <label for="editAcademicYear">Academic year</label>
+        <input type="text" id="editAcademicYear" required>
+
+        <div class="form-actions">
+            <button type="button" id="saveClassEdit">Save changes</button>
+            <button type="button" class="btn-secondary" data-close-dialog>
+                Cancel
+            </button>
+        </div>
+
     </form>
 </dialog>
+
 {% endblock %}
+
 {% block scripts %}
 <script src="{{ url_for('static', filename='class_management.js') }}" defer></script>
 {% endblock %}

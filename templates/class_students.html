@@ -1,246 +1,284 @@
 
 {% extends "base.html" %}
-{% block title %}{{ classroom.class_name }} — Students | PLICKERS-2.0{% endblock %}
-{% block page_label %}{{ classroom.class_name }} Students{% endblock %}
+
+{% block title %}{{ classroom.class_name }} — Students | QURIO{% endblock %}
+{% block page_label %}{{ classroom.class_name }} — Students{% endblock %}
 
 {% block head %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='teacher_classes.css') }}">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 {% endblock %}
 
 {% block content %}
 
-<div class="class-roster-navigation">
-    <a class="button-link" href="{{ url_for('classes_page') }}">
-        ← Back to Classes
-    </a>
-</div>
+<main class="q-student-page">
 
-<div id="classMessage" class="message" role="status"></div>
+    <nav class="q-student-nav">
+        <a class="q-back-link" href="{{ url_for('classes_page') }}">
+            ← All classes
+        </a>
+    </nav>
 
-<section class="panel roster-panel"
-         id="studentRoster"
-         data-class-id="{{ classroom.id }}"
-         data-role="{{ current_user.role }}">
+    <div id="classMessage" class="message" role="status"></div>
 
-    <div class="panel-heading roster-heading">
-        <div>
-            <p class="eyebrow">ACTIVE CLASS</p>
+    <!-- CLASS SUMMARY -->
+    <section class="q-student-hero"
+             id="studentRoster"
+             data-class-id="{{ classroom.id }}"
+             data-role="{{ current_user.role }}">
 
-            <h2 id="selectedClassTitle">
+        <div class="q-hero-main">
+
+            <span class="q-class-label">CLASSROOM</span>
+
+            <h1 id="selectedClassTitle">
                 {{ classroom.class_name }} — {{ classroom.section }}
-            </h2>
+            </h1>
 
-            <p id="selectedClassMeta" class="text-muted">
+            <p id="selectedClassMeta">
                 {{ classroom.academic_year }}
                 {% if classroom.is_archived %}
                     · Archived (read-only)
                 {% endif %}
             </p>
+
         </div>
 
-        {% if current_user.role == 'admin' %}
-        <div class="card-export-controls">
-            <span class="text-muted">
-                Two cards per A4 landscape page · compact QR
-            </span>
+        <div class="q-hero-actions">
 
-            <a id="cardsDownload" class="button-link" href="#">
-                Download class cards PDF
-            </a>
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- Student search and count -->
-    <div class="roster-toolbar">
-        <div class="roster-count">
-            <strong id="studentCount">0</strong>
-            <span>students</span>
-        </div>
-
-        <label class="search-field">
-            ⌕
-            <input
-                type="search"
-                id="studentSearch"
-                placeholder="Search name or student code"
-            >
-        </label>
-    </div>
-
-    <!-- Add student and import roster: Admin only -->
-    {% if current_user.role == 'admin' %}
-    <div class="content-grid import-layout">
-
-        <form id="studentForm" class="inline-form">
-            <h3>Add a student</h3>
-
-            <label>
-                Student code
-                <input
-                    type="text"
-                    id="studentCode"
-                    placeholder="STU001"
-                    required
-                >
-            </label>
-
-            <label>
-                Student name
-                <input
-                    type="text"
-                    id="studentName"
-                    placeholder="Student name"
-                    required
-                >
-            </label>
-
-            <button type="submit">Add student</button>
-        </form>
-
-        <div class="import-card">
-            <h3>Import a roster</h3>
-
-            <p>
-                Use a CSV or XLSX file with
-                <strong>Student Code</strong> and
-                <strong>Student Name</strong> columns.
-            </p>
-
-            <div class="form-actions">
-                <button
-                    id="studentTemplate"
-                    type="button"
-                    class="btn-secondary"
-                >
-                    Download template
-                </button>
-
-                <input
-                    type="file"
-                    id="studentFile"
-                    accept=".csv,.xlsx"
-                >
+            <div class="q-hero-stat">
+                <strong id="studentCount">0</strong>
+                <span>Students enrolled</span>
             </div>
 
-            <button
-                id="previewStudents"
-                type="button"
-                class="btn-secondary"
-            >
-                Preview import
-            </button>
+            {% if current_user.role == 'admin' %}
+            <a id="cardsDownload"
+               class="q-hero-action"
+               href="#">
+                ↓ Download QR cards
+            </a>
+            {% endif %}
 
-            <div
-                id="studentImportMessage"
-                class="message"
-                role="status"
-            ></div>
         </div>
 
-    </div>
-    {% endif %}
+    </section>
 
-    <!-- Import preview: Admin only -->
+    <!-- STUDENT DIRECTORY -->
+    <section class="q-directory-section">
+
+        <div class="q-directory-heading">
+
+            <div>
+                <h2>Students</h2>
+                <p>Student records for this classroom.</p>
+            </div>
+
+            <label class="q-search-box">
+                <span aria-hidden="true">⌕</span>
+                <input type="search"
+                       id="studentSearch"
+                       placeholder="Search by name or code..."
+                       autocomplete="off">
+            </label>
+
+        </div>
+
+        <div class="q-table-shell">
+
+            <div class="table-wrapper q-student-table-wrap">
+                <table class="q-student-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Student code</th>
+                            <th>QR identity</th>
+                            {% if current_user.role == 'admin' %}
+                            <th>Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+
+                    <tbody id="studentTable">
+                        <tr>
+                            <td colspan="{{ 4 if current_user.role == 'admin' else 3 }}">
+                                Loading students...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ADMIN CONTROLS -->
     {% if current_user.role == 'admin' %}
-    <div id="studentPreviewWrap" class="preview-section" hidden>
+    <section class="q-admin-workspace">
 
-        <div class="panel-heading">
-            <h3>Import preview</h3>
-
-            <button
-                id="confirmStudentImport"
-                type="button"
-                class="btn-success"
-                disabled
-            >
-                Confirm import
-            </button>
+        <div class="q-admin-heading">
+            <h2>Manage students</h2>
+            <p>Add students individually or import a complete roster.</p>
         </div>
 
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Student code</th>
-                        <th>Student name</th>
-                    </tr>
-                </thead>
+        <div class="q-admin-grid">
 
-                <tbody id="studentPreview"></tbody>
-            </table>
+            <!-- ADD STUDENT -->
+            <form id="studentForm" class="q-admin-card">
+
+                <div class="q-admin-card-heading">
+                    <span class="q-admin-card-icon">＋</span>
+                    <div>
+                        <h3>Add student</h3>
+                        <p>Create an individual student record.</p>
+                    </div>
+                </div>
+
+                <label class="q-form-label">
+                    Student code
+                    <input type="text"
+                           id="studentCode"
+                           placeholder="e.g. STU001"
+                           required>
+                </label>
+
+                <label class="q-form-label">
+                    Student name
+                    <input type="text"
+                           id="studentName"
+                           placeholder="Enter student name"
+                           required>
+                </label>
+
+                <button type="submit" class="q-primary-button">
+                    Add student →
+                </button>
+
+            </form>
+
+            <!-- IMPORT STUDENTS -->
+            <div class="q-admin-card">
+
+                <div class="q-admin-card-heading">
+                    <span class="q-admin-card-icon q-import-icon">↥</span>
+                    <div>
+                        <h3>Import students</h3>
+                        <p>Upload a student roster.</p>
+                    </div>
+                </div>
+
+                <div class="q-import-instructions">
+                    <strong>CSV or XLSX</strong>
+                    <span>Maximum file size: 5 MB</span>
+                    <small>Required columns: Student Code and Student Name</small>
+                </div>
+
+                <label class="q-form-label">
+                    Choose roster file
+                    <input type="file"
+                           id="studentFile"
+                           accept=".csv,.xlsx">
+                </label>
+
+                <div class="q-import-actions">
+
+                    <button id="studentTemplate"
+                            type="button"
+                            class="q-secondary-button">
+                        ↓ Download template
+                    </button>
+
+                    <button id="previewStudents"
+                            type="button"
+                            class="q-primary-button">
+                        Preview →
+                    </button>
+
+                </div>
+
+                <div id="studentImportMessage"
+                     class="message"
+                     role="status"></div>
+
+            </div>
+
         </div>
 
-    </div>
+        <!-- IMPORT PREVIEW -->
+        <div id="studentPreviewWrap" class="q-preview-card" hidden>
+
+            <div class="q-preview-heading">
+                <div>
+                    <h3>Review imported students</h3>
+                </div>
+
+                <button id="confirmStudentImport"
+                        type="button"
+                        class="q-primary-button"
+                        disabled>
+                    Confirm import →
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student code</th>
+                            <th>Student name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentPreview"></tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </section>
     {% endif %}
 
     <div id="studentMessage" class="message" role="status"></div>
 
-    <!-- Student list -->
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>Student code</th>
-                    <th>Student name</th>
-                    <th>QR identifier</th>
+</main>
 
-                    {% if current_user.role == 'admin' %}
-                    <th>Card &amp; Actions</th>
-                    {% endif %}
-                </tr>
-            </thead>
-
-            <tbody id="studentTable">
-                <tr>
-                    <td colspan="{{ 4 if current_user.role == 'admin' else 3 }}">
-                        Loading this class's roster…
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-</section>
-
-<!-- Edit student dialog -->
+<!-- EDIT STUDENT -->
 {% if current_user.role == 'admin' %}
-<dialog id="studentDialog" class="dialog">
+<dialog id="studentDialog" class="dialog q-edit-dialog">
 
     <form method="dialog">
-        <h2>Edit student</h2>
 
-        <label>
+        <h2>Edit student</h2>
+        <p>Update the student information.</p>
+
+        <label class="q-form-label">
             Student code
-            <input
-                type="text"
-                id="editStudentCode"
-                required
-            >
+            <input type="text" id="editStudentCode" required>
         </label>
 
-        <label>
+        <label class="q-form-label">
             Student name
-            <input
-                type="text"
-                id="editStudentName"
-                required
-            >
+            <input type="text" id="editStudentName" required>
         </label>
 
         <div class="form-actions">
-            <button type="button" id="saveStudentEdit">
+
+            <button type="button"
+                    id="saveStudentEdit"
+                    class="q-primary-button">
                 Save changes
             </button>
 
-            <button
-                type="button"
-                class="btn-secondary"
-                data-close-dialog
-            >
+            <button type="button"
+                    class="q-secondary-button"
+                    data-close-dialog>
                 Cancel
             </button>
+
         </div>
+
     </form>
 
 </dialog>
@@ -249,8 +287,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script
-    src="{{ url_for('static', filename='class_management.js') }}"
-    defer
-></script>
+<script src="{{ url_for('static', filename='class_management.js') }}" defer></script>
 {% endblock %}

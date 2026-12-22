@@ -100,96 +100,175 @@
 
     
 
-    
 
 function renderClasses() {
     if (!classList) return;
+
     const showArchived = byId("showArchived").checked;
+
     const visibleClasses = classes.filter(item =>
         showArchived || !item.is_archived
     );
 
     const groups = new Map();
+
     visibleClasses.forEach(item => {
         const key = item.class_name.trim().toLocaleLowerCase();
+
         if (!groups.has(key)) {
-            groups.set(key, { name: item.class_name, sections: [] });
+            groups.set(key, {
+                name: item.class_name,
+                sections: []
+            });
         }
+
         groups.get(key).sections.push(item);
     });
 
-    const renderSection = item => `
-            <article class="section-card${item.is_archived ? " is-archived" : ""}">
-                <a class="section-card-link"
-                    href="/classes/${Number(item.id)}/students"
-                    aria-label="${escapeHtml(item.class_name)} Section ${escapeHtml(item.section)}, ${Number(item.student_count)} students, ${escapeHtml(item.academic_year)}. Open student management">
-                    <strong>Section ${escapeHtml(item.section.trim().toLocaleUpperCase())}</strong>
-                    <span>${Number(item.student_count)} students</span>
-                    <small>${escapeHtml(item.academic_year)}${item.is_archived ? " · Archived" : ""}</small>
-                    ${!isAdmin ? `<small>${Number(item.test_count)} tests</small>` : ""}
-                </a>
-                ${isAdmin ? `
-                    <div class="section-card-actions">
-                        <button class="icon-button edit-class"
-                            data-id="${Number(item.id)}" type="button">Edit</button>
-                        <button class="icon-button archive-class"
-                            data-id="${Number(item.id)}"
-                            data-archived="${Number(item.is_archived)}"
-                            type="button">${item.is_archived ? "Restore" : "Archive"}</button>
-                        <button class="icon-button delete-class"
-                            data-id="${Number(item.id)}" type="button"
-                            ${item.is_archived && Number(item.test_count) > 0
-                                ? "disabled title=\"Delete this class's tests first.\""
-                                : ""}>Delete</button>
-                    </div>
-                ` : ""}
-            </article>
-        `;
-
-    classList.innerHTML = groups.size ? Array.from(groups.values())
-        .sort((left, right) => left.name.localeCompare(
-            right.name,
+    const sortedGroups = Array.from(groups.values()).sort(
+        (a, b) => a.name.localeCompare(
+            b.name,
             undefined,
             { numeric: true, sensitivity: "base" }
-        ))
-        .map(group => {
-        const assignedSections = new Set(group.sections.map(item =>
-            item.section.trim().toLocaleUpperCase()
-        ));
-        const sectionNames = Array.from(assignedSections).sort((left, right) =>
-            left.localeCompare(right, undefined, {
-                numeric: true,
-                sensitivity: "base"
-            })
-        );
-        const cards = sectionNames.flatMap(section =>
-            group.sections.filter(item =>
-                item.section.trim().toLocaleUpperCase() === section
+        )
+    );
+
+    if (!sortedGroups.length) {
+        classList.innerHTML = `
+            <div class="q-empty-directory">
+                <span class="q-empty-symbol">⌂</span>
+                <h3>No classrooms found</h3>
+                <p>
+                    ${showArchived
+                        ? "There are no classrooms to display."
+                        : "Create a classroom or check the archived classrooms."}
+                </p>
+            </div>
+        `;
+        return;
+    }
+
+    classList.innerHTML = sortedGroups.map(group => {
+        const sections = group.sections.sort((a, b) =>
+            a.section.localeCompare(
+                b.section,
+                undefined,
+                { numeric: true, sensitivity: "base" }
             )
-        ).map(renderSection).join("");
+        );
+
+        const totalStudents = sections.reduce(
+            (total, item) => total + Number(item.student_count || 0),
+            0
+        );
 
         return `
-            <section class="class-row" aria-label="${escapeHtml(group.name)} sections">
-                <div class="class-row-heading">
-                    <h3>${escapeHtml(group.name)}</h3>
-                    <span>${group.sections.length} ${group.sections.length === 1 ? "section" : "sections"}</span>
+            <section class="q-class-group">
+
+                <div class="q-class-group-heading">
+                    <div class="q-class-group-title">
+                        <span class="q-class-symbol">▦</span>
+                        <div>
+                            <h3>${escapeHtml(group.name)}</h3>
+                            <p>${sections.length} ${
+                                sections.length === 1 ? "section" : "sections"
+                            }</p>
+                        </div>
+                    </div>
+
+                    <div class="q-group-total">
+                        <strong>${totalStudents}</strong>
+                        <span>Students</span>
+                    </div>
                 </div>
-                <div class="class-sections">${cards}</div>
+
+                <div class="q-section-directory">
+
+                    ${sections.map(item => `
+                        <article class="q-section-entry ${
+                            item.is_archived ? "q-section-archived" : ""
+                        }">
+
+                            <a
+                                class="q-section-open"
+                                href="/classes/${Number(item.id)}/students"
+                                aria-label="Open ${escapeHtml(group.name)} section ${escapeHtml(item.section)}"
+                            >
+                                <span class="q-section-code">
+                                    ${escapeHtml(item.section.trim().toUpperCase())}
+                                </span>
+
+                                <span class="q-section-details">
+                                    <strong>
+                                        Section ${escapeHtml(item.section.trim().toUpperCase())}
+                                    </strong>
+                                    <small>
+                                        ${escapeHtml(item.academic_year)}
+                                        ${item.is_archived ? " · Archived" : ""}
+                                    </small>
+                                </span>
+
+                                <span class="q-section-stats">
+                                    <strong>${Number(item.student_count)}</strong>
+                                    <small>Students</small>
+                                </span>
+
+                                ${!isAdmin ? `
+                                    <span class="q-section-stats q-test-stats">
+                                        <strong>${Number(item.test_count)}</strong>
+                                        <small>Tests</small>
+                                    </span>
+                                ` : ""}
+
+                                <span class="q-section-arrow">↗</span>
+                            </a>
+
+                            ${isAdmin ? `
+                                <div class="q-section-controls">
+
+                                    <button
+                                        type="button"
+                                        class="q-control-button edit-class"
+                                        data-id="${Number(item.id)}"
+                                        title="Edit classroom"
+                                    >Edit</button>
+
+                                    <button
+                                        type="button"
+                                        class="q-control-button archive-class"
+                                        data-id="${Number(item.id)}"
+                                        data-archived="${Number(item.is_archived)}"
+                                        title="${item.is_archived ? "Restore" : "Archive"} classroom"
+                                    >${item.is_archived ? "Restore" : "Archive"}</button>
+
+                                    <button
+                                        type="button"
+                                        class="q-control-button q-delete-button delete-class"
+                                        data-id="${Number(item.id)}"
+                                        title="Delete classroom"
+                                        ${item.is_archived && Number(item.test_count) > 0
+                                            ? "disabled title=\"Delete this class's tests first.\""
+                                            : ""}
+                                    >Delete</button>
+
+                                </div>
+                            ` : ""}
+
+                        </article>
+                    `).join("")}
+
+                </div>
+
             </section>
         `;
-    }).join("") : `
-        <p class="empty-state">
-            ${showArchived ? "No classes found." : "No active classes yet."}
-        </p>
-    `;
+    }).join("");
 }
-
 
     async function refreshClasses() {
         await loadClasses();
     }
 
-    
+
 async function loadStudents() {
     if (!selectedClassId) return;
 
@@ -204,65 +283,82 @@ async function loadStudents() {
 
         byId("studentCount").textContent = students.length;
 
-        byId("studentTable").innerHTML = students.length
-            ? students.map(student => {
+        const studentTable = byId("studentTable");
+
+        studentTable.innerHTML = students.length
+            ? students.map((student, index) => {
                 const name = String(student.student_name || "Unknown");
                 const initial = name.trim().charAt(0).toUpperCase() || "?";
 
-                return `
-                    <tr class="student-roster-row">
+                const colors = [
+                    "q-avatar-sage",
+                    "q-avatar-blue",
+                    "q-avatar-peach",
+                    "q-avatar-lilac",
+                    "q-avatar-teal"
+                ];
 
-                        <td>
-                            <span class="code-chip">
+                const avatarColor = colors[index % colors.length];
+
+                return `
+                    <tr class="q-student-entry">
+
+                        <td class="q-student-identity-cell">
+                            <div class="q-student-identity">
+
+                                <span class="q-student-avatar ${avatarColor}">
+                                    ${escapeHtml(initial)}
+                                </span>
+
+                                <span class="q-student-info">
+                                    <strong>${escapeHtml(name)}</strong>
+                                    <small>Student record</small>
+                                </span>
+
+                            </div>
+                        </td>
+
+                        <td class="q-student-code-cell">
+                            <span class="q-student-code">
                                 ${escapeHtml(student.student_code)}
                             </span>
                         </td>
 
-                        <td>
-                            <div class="student-name-cell">
-                                <span class="student-avatar">
-                                    ${escapeHtml(initial)}
-                                </span>
-
-                                <span class="student-display-name">
-                                    ${escapeHtml(name)}
-                                </span>
-                            </div>
-                        </td>
-
-                        <td class="token-cell">
-                            S${String(student.id).padStart(3, "0")}
+                        <td class="q-student-qr-cell">
+                            <span class="q-qr-indicator">▦</span>
+                            <span>
+                                <strong>QR-${String(student.id).padStart(3, "0")}</strong>
+                                <small>Unique identity</small>
+                            </span>
                         </td>
 
                         ${isAdmin ? `
-                            <td class="student-actions-cell">
+                            <td class="q-student-actions-cell">
 
-                                <a
-                                    class="button-link student-card-download"
-                                    href="${cardPdfUrl(student.id)}"
-                                    data-student-id="${Number(student.id)}"
-                                >
-                                    <span aria-hidden="true">▣</span>
-                                    Card PDF
-                                </a>
+                                <div class="q-student-actions">
 
-                                <button
-                                    class="icon-button edit-student"
-                                    data-id="${Number(student.id)}"
-                                    type="button"
-                                >
-                                    <span aria-hidden="true">✎</span>
-                                    Edit
-                                </button>
+                                    <a
+                                        class="q-student-action q-download-action student-card-download"
+                                        href="${cardPdfUrl(student.id)}"
+                                        data-student-id="${Number(student.id)}"
+                                        title="Download student QR card"
+                                    >
+                                        Download card
+                                    </a>
 
-                                <button
-                                    class="icon-button remove-student"
-                                    data-id="${Number(student.id)}"
-                                    type="button"
-                                >
-                                    <span aria-hidden="true">▣</span>
-                                    Remove
-                                </button>
+                                    <button
+                                        class="q-student-action edit-student"
+                                        data-id="${Number(student.id)}"
+                                        type="button"
+                                    >Edit</button>
+
+                                    <button
+                                        class="q-student-action q-remove-action remove-student"
+                                        data-id="${Number(student.id)}"
+                                        type="button"
+                                    >Remove</button>
+
+                                </div>
 
                             </td>
                         ` : ""}
@@ -273,7 +369,11 @@ async function loadStudents() {
             : `
                 <tr>
                     <td colspan="${isAdmin ? 4 : 3}">
-                        No students match this search.
+                        <div class="q-no-students">
+                            <span>◎</span>
+                            <strong>No students found</strong>
+                            <small>Try another search or add students to this class.</small>
+                        </div>
                     </td>
                 </tr>
             `;
@@ -282,6 +382,7 @@ async function loadStudents() {
         showMessage("studentMessage", error.message, "error");
     }
 }
+
 
 
     const classForm = byId("classForm");

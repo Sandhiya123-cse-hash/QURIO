@@ -1,0 +1,1897 @@
+
+/* =========================================================
+   QURIO — CLASSROOM & STUDENT WORKSPACE
+   Premium editorial dashboard design
+========================================================= */
+
+:root {
+    --q-ink: #202c35;
+    --q-muted: #78838c;
+    --q-line: #e8ecee;
+    --q-paper: #ffffff;
+    --q-canvas: #f5f7f6;
+    --q-green: #246b56;
+    --q-green-dark: #194c3d;
+    --q-green-soft: #eaf3ee;
+    --q-radius: 18px;
+    --q-shadow: 0 12px 35px rgba(31, 49, 42, .055);
+}
+
+/* ---------- Shared page foundation ---------- */
+
+.q-workspace,
+.q-student-page {
+    width: min(100%, 1450px);
+    margin: 0 auto;
+    padding: 34px 38px 55px;
+    color: var(--q-ink);
+}
+
+.q-workspace *,
+.q-student-page * {
+    box-sizing: border-box;
+}
+
+.q-overline {
+    display: inline-block;
+    color: #87938d;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    line-height: 1.5;
+}
+
+/* ---------- Classroom page header ---------- */
+
+.q-workspace-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    margin-bottom: 42px;
+    padding: 12px 0 30px;
+    border-bottom: 1px solid var(--q-line);
+}
+
+.q-workspace-header h1 {
+    margin: 10px 0 8px;
+    color: var(--q-ink);
+    font-size: clamp(27px, 3vw, 39px);
+    font-weight: 750;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+}
+
+.q-workspace-header p {
+    margin: 0;
+    color: var(--q-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.q-header-mark {
+    display: grid;
+    width: 76px;
+    height: 76px;
+    flex-shrink: 0;
+    place-items: center;
+    border: 1px solid #dce9e1;
+    border-radius: 23px;
+    background: linear-gradient(145deg, #f0f7f2, #dcebe1);
+    color: var(--q-green);
+    font-size: 38px;
+    font-weight: 800;
+    transform: rotate(3deg);
+}
+
+/* ---------- Main classroom layout ---------- */
+
+.q-classroom-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    align-items: start;
+    gap: 30px;
+}
+
+.q-classroom-main {
+    min-width: 0;
+}
+
+.q-directory-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.q-directory-top h2 {
+    margin: 7px 0 5px;
+    color: var(--q-ink);
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -.6px;
+}
+
+.q-directory-top p {
+    margin: 0;
+    color: var(--q-muted);
+    font-size: 13px;
+}
+
+/* ---------- Archive toggle ---------- */
+
+.q-archive-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    color: #65736c;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.q-archive-filter input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.q-switch {
+    position: relative;
+    width: 37px;
+    height: 21px;
+    border-radius: 30px;
+    background: #dce2de;
+    transition: background .2s ease;
+}
+
+.q-switch::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: white;
+    content: "";
+    box-shadow: 0 1px 4px #0002;
+    transition: transform .2s ease;
+}
+
+.q-archive-filter input:checked + .q-switch {
+    background: var(--q-green);
+}
+
+.q-archive-filter input:checked + .q-switch::after {
+    transform: translateX(16px);
+}
+
+/* ---------- Classroom directory ---------- */
+
+.q-classroom-directory {
+    display: flex;
+    flex-direction: column;
+    gap: 23px;
+}
+
+.q-class-group {
+    overflow: hidden;
+    border: 1px solid var(--q-line);
+    border-radius: var(--q-radius);
+    background: var(--q-paper);
+    box-shadow: var(--q-shadow);
+}
+
+.q-class-group-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 19px 23px;
+    border-bottom: 1px solid var(--q-line);
+    background: #fbfcfb;
+}
+
+.q-class-group-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    color: var(--q-ink);
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.q-class-symbol {
+    display: grid;
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--q-green-soft);
+    color: var(--q-green);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.q-group-total {
+    padding: 6px 11px;
+    border: 1px solid #e6ece8;
+    border-radius: 30px;
+    background: white;
+    color: #728078;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.q-section-directory {
+    display: flex;
+    flex-direction: column;
+}
+
+.q-section-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    min-width: 0;
+    padding: 17px 23px;
+    border-bottom: 1px solid #eff2f0;
+    transition: background .18s ease;
+}
+
+.q-section-entry:last-child {
+    border-bottom: 0;
+}
+
+.q-section-entry:hover {
+    background: #f8fbf9;
+}
+
+.q-section-open {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 15px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.q-section-code {
+    display: grid;
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    place-items: center;
+    border: 1px solid #e3ebe5;
+    border-radius: 13px;
+    background: #f4f8f5;
+    color: var(--q-green-dark);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.q-section-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.q-section-details strong {
+    overflow: hidden;
+    color: #28372f;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.q-section-details span {
+    color: #89948d;
+    font-size: 11px;
+}
+
+.q-section-stats {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+    color: #738078;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.q-section-arrow {
+    color: #9aa69f;
+    font-size: 21px;
+    transition: transform .18s ease;
+}
+
+.q-section-open:hover .q-section-arrow {
+    color: var(--q-green);
+    transform: translateX(4px);
+}
+
+.q-section-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.q-control-button {
+    display: inline-grid;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    place-items: center;
+    border: 1px solid #e8edeb;
+    border-radius: 9px;
+    background: white;
+    color: #63736a;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+
+.q-control-button:hover {
+    border-color: #cbded1;
+    background: #eff6f1;
+    color: var(--q-green-dark);
+}
+
+.q-delete-button:hover {
+    border-color: #f0d5d5;
+    background: #fff2f2;
+    color: #bd4646;
+}
+
+.q-section-archived {
+    opacity: .62;
+}
+
+.q-section-archived .q-section-code {
+    background: #f1f2f1;
+    color: #87918b;
+}
+
+.q-empty-directory,
+.q-loading {
+    padding: 55px 25px;
+    border: 1px dashed #dce5df;
+    border-radius: var(--q-radius);
+    background: #fbfcfb;
+    color: #829087;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* ---------- Create classroom sidebar ---------- */
+
+.q-create-sidebar,
+.q-teacher-note {
+    position: sticky;
+    top: 25px;
+    overflow: hidden;
+    padding: 26px;
+    border: 1px solid #e3ebe5;
+    border-radius: 20px;
+    background: #f9fbf9;
+}
+
+.q-create-intro {
+    padding-bottom: 23px;
+    border-bottom: 1px solid #e5ece7;
+}
+
+.q-create-icon {
+    display: grid;
+    width: 43px;
+    height: 43px;
+    margin-bottom: 20px;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--q-green);
+    color: white;
+    font-size: 24px;
+    font-weight: 400;
+}
+
+.q-create-intro h2 {
+    margin: 9px 0 7px;
+    color: var(--q-ink);
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.5px;
+}
+
+.q-create-intro p,
+.q-teacher-note p {
+    margin: 0;
+    color: #7d8982;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.q-create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 22px;
+}
+
+.q-create-form label,
+.q-edit-dialog label {
+    color: #56645c;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.q-create-form input,
+.q-edit-dialog input {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #dfe7e1;
+    border-radius: 9px;
+    outline: none;
+    background: white;
+    color: var(--q-ink);
+    font-size: 12px;
+    transition: border .18s ease, box-shadow .18s ease;
+}
+
+.q-create-form input:focus,
+.q-edit-dialog input:focus {
+    border-color: #75a58b;
+    box-shadow: 0 0 0 3px #246b5615;
+}
+
+.q-create-form input::placeholder,
+.q-edit-dialog input::placeholder {
+    color: #aab3ad;
+}
+
+.q-form-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+}
+
+.q-form-pair > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.q-create-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 45px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--q-green);
+    color: white;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .2s ease, transform .2s ease;
+}
+
+.q-create-submit:hover {
+    transform: translateY(-1px);
+    background: var(--q-green-dark);
+}
+
+.q-create-submit span {
+    font-size: 17px;
+}
+
+.q-create-note {
+    display: flex;
+    gap: 10px;
+    margin-top: 23px;
+    padding-top: 18px;
+    border-top: 1px solid #e5ece7;
+}
+
+.q-create-note > span {
+    display: grid;
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    background: #e6efe8;
+    color: var(--q-green);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.q-create-note p {
+    margin: 0;
+    color: #87928b;
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.q-teacher-note {
+    padding: 28px;
+    background: linear-gradient(150deg, #edf5ef, #f9fbf9);
+}
+
+.q-teacher-note h3 {
+    margin: 13px 0 9px;
+    color: #294b3a;
+    font-size: 21px;
+    line-height: 1.35;
+}
+
+/* ---------- Student page navigation ---------- */
+
+.q-student-nav {
+    margin-bottom: 23px;
+}
+
+.q-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #718078;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color .18s ease;
+}
+
+.q-back-link:hover {
+    color: var(--q-green);
+}
+
+/* ---------- Student hero ---------- */
+
+.q-student-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    overflow: hidden;
+    min-height: 205px;
+    margin-bottom: 34px;
+    padding: 34px 39px;
+    border-radius: 22px;
+    background: linear-gradient(115deg, #193f35 0%, #24624d 65%, #34745a 100%);
+    color: white;
+    box-shadow: 0 15px 35px rgba(28, 73, 53, .13);
+}
+
+.q-hero-main {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+}
+
+.q-class-label {
+    display: inline-block;
+    margin-bottom: 11px;
+    color: #c4ddcc;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+}
+
+.q-student-hero #selectedClassTitle {
+    margin: 0 0 8px;
+    color: white;
+    font-size: clamp(27px, 3vw, 37px);
+    font-weight: 750;
+    letter-spacing: -1.1px;
+}
+
+.q-student-hero #selectedClassMeta {
+    margin: 0;
+    color: #d0e1d5;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.q-hero-decoration {
+    position: absolute;
+    top: -100px;
+    right: 100px;
+    width: 310px;
+    height: 310px;
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.q-hero-decoration::before,
+.q-hero-decoration::after {
+    position: absolute;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 50%;
+    content: "";
+}
+
+.q-hero-decoration::before {
+    inset: 30px;
+}
+
+.q-hero-decoration::after {
+    inset: 65px;
+}
+
+.q-hero-stat {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 145px;
+    padding: 15px 18px;
+    border: 1px solid rgba(255,255,255,.17);
+    border-radius: 14px;
+    background: rgba(255,255,255,.09);
+    backdrop-filter: blur(8px);
+}
+
+.q-hero-stat strong {
+    color: white;
+    font-size: 28px;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.q-hero-stat span {
+    color: #d0e1d5;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.q-hero-action {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 10px;
+    background: white;
+    color: var(--q-green-dark);
+    font-size: 11px;
+    font-weight: 750;
+    text-decoration: none;
+    transition: transform .18s ease, background .18s ease;
+}
+
+.q-hero-action:hover {
+    transform: translateY(-2px);
+    background: #edf5ef;
+}
+
+/* ---------- Student directory heading ---------- */
+
+.q-directory-section {
+    margin-bottom: 32px;
+}
+
+.q-directory-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 19px;
+}
+
+.q-directory-heading h2 {
+    margin: 6px 0 5px;
+    color: var(--q-ink);
+    font-size: 22px;
+    font-weight: 750;
+    letter-spacing: -.6px;
+}
+
+.q-directory-heading p {
+    margin: 0;
+    color: var(--q-muted);
+    font-size: 12px;
+}
+
+/* ---------- Student search ---------- */
+
+.q-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 280px);
+    height: 42px;
+    padding: 0 13px;
+    border: 1px solid #e2e8e4;
+    border-radius: 10px;
+    background: white;
+    transition: border .18s ease, box-shadow .18s ease;
+}
+
+.q-search-box:focus-within {
+    border-color: #84ad94;
+    box-shadow: 0 0 0 3px #246b5612;
+}
+
+.q-search-box::before {
+    color: #89968e;
+    font-size: 16px;
+    content: "⌕";
+}
+
+.q-search-box input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--q-ink);
+    font-size: 12px;
+}
+
+.q-search-box input::placeholder {
+    color: #a3ada6;
+}
+
+/* ---------- Student table ---------- */
+
+.q-table-shell {
+    overflow: hidden;
+    border: 1px solid var(--q-line);
+    border-radius: 17px;
+    background: white;
+    box-shadow: var(--q-shadow);
+}
+
+.q-student-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.q-student-table thead {
+    background: #f7f9f7;
+}
+
+.q-student-table th {
+    padding: 15px 19px;
+    border-bottom: 1px solid var(--q-line);
+    color: #849088;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.q-student-table td {
+    padding: 15px 19px;
+    border-bottom: 1px solid #eff2f0;
+    color: #56645c;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.q-student-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.q-student-table tbody tr {
+    transition: background .18s ease;
+}
+
+.q-student-table tbody tr:hover {
+    background: #fbfdfb;
+}
+
+.q-student-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 175px;
+}
+
+.q-student-avatar {
+    display: grid;
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.q-avatar-sage {
+    background: #e8f1e9;
+    color: #467456;
+}
+
+.q-avatar-blue {
+    background: #e9eff8;
+    color: #4b6d9b;
+}
+
+.q-avatar-peach {
+    background: #faeee6;
+    color: #ae7450;
+}
+
+.q-avatar-lilac {
+    background: #f0ebf7;
+    color: #8065a2;
+}
+
+.q-avatar-teal {
+    background: #e5f2f1;
+    color: #3c827b;
+}
+
+.q-student-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.q-student-info strong {
+    overflow: hidden;
+    color: #29372f;
+    font-size: 12px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.q-student-info span {
+    color: #9aa39d;
+    font-size: 10px;
+}
+
+.q-student-code {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border: 1px solid #e7ece8;
+    border-radius: 7px;
+    background: #f8faf8;
+    color: #52675a;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .3px;
+}
+
+.q-student-qr-cell {
+    color: #849188;
+    font-size: 11px;
+}
+
+.q-qr-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.q-qr-indicator::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5c9a70;
+    content: "";
+}
+
+.q-student-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.q-student-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid #e5ebe7;
+    border-radius: 8px;
+    background: white;
+    color: #627168;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+
+.q-student-action:hover {
+    border-color: #cbded1;
+    background: #eff6f1;
+    color: var(--q-green-dark);
+}
+
+.q-student-action.danger:hover {
+    border-color: #f0d5d5;
+    background: #fff2f2;
+    color: #bd4646;
+}
+
+.q-no-students {
+    padding: 35px 15px;
+    color: #8b978f;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* ---------- Admin student workspace ---------- */
+
+.q-admin-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.q-admin-panel {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--q-line);
+    border-radius: 17px;
+    background: white;
+    box-shadow: var(--q-shadow);
+}
+
+.q-admin-panel h3 {
+    margin: 7px 0 6px;
+    color: var(--q-ink);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.q-admin-panel > p {
+    margin: 0 0 19px;
+    color: var(--q-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.q-admin-panel form {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.q-admin-panel label {
+    color: #59675e;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.q-admin-panel input[type="text"],
+.q-admin-panel input[type="file"],
+.q-admin-panel input:not([type]) {
+    width: 100%;
+    min-height: 41px;
+    padding: 10px 12px;
+    border: 1px solid #e0e7e2;
+    border-radius: 9px;
+    outline: none;
+    background: #fff;
+    color: var(--q-ink);
+    font-size: 12px;
+}
+
+.q-admin-panel input:focus {
+    border-color: #75a58b;
+    box-shadow: 0 0 0 3px #246b5612;
+}
+
+.q-admin-panel button,
+.q-admin-panel .btn,
+.q-admin-panel a.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 39px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--q-green);
+    color: white;
+    font-size: 11px;
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .18s ease;
+}
+
+.q-admin-panel button:hover,
+.q-admin-panel .btn:hover {
+    background: var(--q-green-dark);
+}
+
+.q-admin-panel .btn-secondary {
+    border: 1px solid #e1e8e3;
+    background: white;
+    color: #617067;
+}
+
+.q-admin-panel .btn-secondary:hover {
+    background: #f4f7f4;
+}
+
+.q-admin-panel a {
+    color: var(--q-green);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.q-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+#studentPreviewWrap {
+    margin-top: 15px;
+    padding: 14px;
+    border: 1px solid #e6ece8;
+    border-radius: 10px;
+    background: #f8faf8;
+}
+
+#studentPreview {
+    overflow-x: auto;
+    max-width: 100%;
+    font-size: 11px;
+}
+
+/* ---------- Messages ---------- */
+
+#classMessage,
+#studentMessage,
+#studentImportMessage {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.message {
+    color: var(--q-muted);
+}
+
+/* ---------- Dialogs ---------- */
+
+.q-edit-dialog {
+    width: min(92vw, 430px);
+    max-width: 430px;
+    padding: 28px;
+    border: 1px solid #e5ebe7;
+    border-radius: 18px;
+    background: white;
+    color: var(--q-ink);
+    box-shadow: 0 25px 80px rgba(20, 35, 27, .2);
+}
+
+.q-edit-dialog::backdrop {
+    background: rgba(19, 32, 25, .48);
+    backdrop-filter: blur(3px);
+}
+
+.q-edit-dialog form {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.q-edit-dialog h2 {
+    margin: 6px 0 0;
+    color: var(--q-ink);
+    font-size: 22px;
+    font-weight: 750;
+}
+
+.q-edit-dialog p {
+    margin: 0 0 8px;
+    color: var(--q-muted);
+    font-size: 12px;
+}
+
+.q-edit-dialog .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.q-edit-dialog .form-actions button {
+    min-height: 39px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--q-green);
+    color: white;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.q-edit-dialog .form-actions .btn-secondary {
+    border: 1px solid #e1e8e3;
+    background: white;
+    color: #637168;
+}
+
+/* ---------- Responsive layout ---------- */
+
+@media (max-width: 1050px) {
+    .q-classroom-layout {
+        grid-template-columns: minmax(0, 1fr) 275px;
+        gap: 20px;
+    }
+
+    .q-workspace,
+    .q-student-page {
+        padding-right: 24px;
+        padding-left: 24px;
+    }
+
+    .q-admin-workspace {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    .q-workspace,
+    .q-student-page {
+        padding: 22px 15px 40px;
+    }
+
+    .q-workspace-header {
+        margin-bottom: 27px;
+        padding-bottom: 22px;
+    }
+
+    .q-header-mark {
+        width: 55px;
+        height: 55px;
+        border-radius: 16px;
+        font-size: 28px;
+    }
+
+    .q-classroom-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .q-create-sidebar,
+    .q-teacher-note {
+        position: static;
+    }
+
+    .q-directory-top {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .q-section-entry {
+        padding: 15px;
+    }
+
+    .q-section-controls {
+        gap: 4px;
+    }
+
+    .q-control-button {
+        min-width: 30px;
+        height: 31px;
+        padding: 0 7px;
+    }
+
+    .q-student-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 27px 23px;
+    }
+
+    .q-hero-stat {
+        min-width: 135px;
+    }
+
+    .q-hero-decoration {
+        right: -150px;
+    }
+
+    .q-directory-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .q-search-box {
+        width: 100%;
+    }
+
+    .q-table-shell {
+        overflow-x: auto;
+    }
+
+    .q-student-table {
+        min-width: 650px;
+    }
+
+    .q-admin-workspace {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 460px) {
+    .q-workspace-header h1 {
+        font-size: 27px;
+    }
+
+    .q-workspace-header p {
+        font-size: 12px;
+    }
+
+    .q-form-pair {
+        grid-template-columns: 1fr;
+    }
+
+    .q-class-group-heading {
+        padding: 15px;
+    }
+
+    .q-section-entry {
+        flex-wrap: wrap;
+    }
+
+    .q-section-open {
+        gap: 10px;
+    }
+
+    .q-section-controls {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 8px;
+        border-top: 1px solid #eff2f0;
+    }
+
+    .q-student-hero {
+        padding: 24px 19px;
+    }
+
+    .q-admin-panel {
+        padding: 19px;
+    }
+}
+
+/* =====================================================
+   QURIO — CLEAN STUDENT DIRECTORY REDESIGN
+   ===================================================== */
+
+/* Student page spacing */
+
+.q-student-page {
+    max-width: 1320px;
+    padding: 28px 36px 55px;
+    margin: 0 auto;
+}
+
+/* Simple navigation */
+
+.q-student-nav {
+    margin-bottom: 22px;
+}
+
+.q-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #64736a;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.q-back-link:hover {
+    color: #246b56;
+}
+
+/* Class banner */
+
+.q-student-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    min-height: 165px;
+    margin-bottom: 34px;
+    padding: 30px 36px;
+    border: 1px solid #dce9e0;
+    border-radius: 17px;
+    background: linear-gradient(115deg, #194c3d, #286b51);
+    color: white;
+    box-shadow: 0 10px 28px rgba(25, 76, 61, .10);
+}
+
+.q-hero-main {
+    position: relative;
+    z-index: 1;
+}
+
+.q-student-hero .q-class-label {
+    margin-bottom: 12px;
+    color: #c5dfce;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+}
+
+.q-student-hero #selectedClassTitle {
+    margin: 0 0 9px;
+    color: #fff;
+    font-size: clamp(28px, 3vw, 36px);
+    font-weight: 750;
+    letter-spacing: -1px;
+}
+
+.q-student-hero #selectedClassMeta {
+    margin: 0;
+    color: #d2e4d8;
+    font-size: 13px;
+}
+
+.q-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.q-student-hero .q-hero-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
+    min-width: 135px;
+    padding: 14px 19px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px;
+    background: rgba(255,255,255,.10);
+}
+
+.q-student-hero .q-hero-stat strong {
+    color: #fff;
+    font-size: 30px;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.q-student-hero .q-hero-stat span {
+    color: #d5e5da;
+    font-size: 11px;
+}
+
+.q-student-hero .q-hero-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 43px;
+    padding: 0 17px;
+    border: 0;
+    border-radius: 9px;
+    background: #fff;
+    color: #205541;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+    transition: background .2s, transform .2s;
+}
+
+.q-student-hero .q-hero-action:hover {
+    transform: translateY(-2px);
+    background: #eaf4ed;
+}
+
+/* Student directory heading */
+
+.q-student-page .q-directory-section {
+    margin-bottom: 34px;
+}
+
+.q-student-page .q-directory-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 19px;
+}
+
+.q-student-page .q-directory-heading h2 {
+    margin: 0 0 6px;
+    color: #25352c;
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -.5px;
+}
+
+.q-student-page .q-directory-heading p {
+    margin: 0;
+    color: #89938d;
+    font-size: 12px;
+}
+
+/* Search */
+
+.q-student-page .q-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 310px);
+    height: 43px;
+    padding: 0 14px;
+    border: 1px solid #e1e8e3;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.q-student-page .q-search-box:focus-within {
+    border-color: #75a58b;
+    box-shadow: 0 0 0 3px rgba(36, 107, 86, .08);
+}
+
+.q-student-page .q-search-box > span {
+    color: #8c9990;
+    font-size: 17px;
+}
+
+.q-student-page .q-search-box input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #26372d;
+    font-size: 12px;
+}
+
+.q-student-page .q-search-box input::placeholder {
+    color: #a2aca5;
+}
+
+/* Student table */
+
+.q-student-page .q-table-shell {
+    overflow: hidden;
+    border: 1px solid #e7ece8;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 8px 25px rgba(30, 50, 38, .035);
+}
+
+.q-student-page .q-student-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.q-student-page .q-student-table thead {
+    background: #f7f9f7;
+}
+
+.q-student-page .q-student-table th {
+    padding: 15px 20px;
+    border-bottom: 1px solid #e9eeea;
+    color: #7d8981;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+
+.q-student-page .q-student-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid #eff2ef;
+    color: #56645b;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.q-student-page .q-student-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.q-student-page .q-student-table tbody tr:hover {
+    background: #fafcfb;
+}
+
+/* Student identity */
+
+.q-student-page .q-student-identity {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.q-student-page .q-student-avatar {
+    width: 37px;
+    height: 37px;
+    border-radius: 11px;
+    font-size: 12px;
+}
+
+.q-student-page .q-student-info strong {
+    color: #2d3b32;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.q-student-page .q-student-code {
+    padding: 6px 9px;
+    border: 1px solid #e8ede9;
+    border-radius: 7px;
+    background: #f8faf8;
+    color: #596c60;
+    font-size: 11px;
+}
+
+.q-student-page .q-qr-indicator {
+    color: #718078;
+    font-size: 11px;
+}
+
+/* Student actions */
+
+.q-student-page .q-student-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.q-student-page .q-student-action {
+    min-height: 31px;
+    padding: 0 10px;
+    border: 1px solid #e5ebe6;
+    border-radius: 7px;
+    background: #fff;
+    color: #617168;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.q-student-page .q-student-action:hover {
+    border-color: #cbded1;
+    background: #eff6f1;
+    color: #205541;
+}
+
+/* Admin section */
+
+.q-student-page .q-admin-workspace {
+    display: block;
+    margin-top: 38px;
+}
+
+.q-student-page .q-admin-heading {
+    margin-bottom: 19px;
+}
+
+.q-student-page .q-admin-heading h2 {
+    margin: 0 0 6px;
+    color: #26372e;
+    font-size: 22px;
+    font-weight: 750;
+}
+
+.q-student-page .q-admin-heading p {
+    margin: 0;
+    color: #89938d;
+    font-size: 12px;
+}
+
+.q-student-page .q-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.q-student-page .q-admin-card {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-width: 0;
+    padding: 23px;
+    border: 1px solid #e6ece7;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 7px 22px rgba(30, 50, 38, .035);
+}
+
+.q-student-page .q-admin-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 3px;
+}
+
+.q-student-page .q-admin-card-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 11px;
+    background: #eaf3ed;
+    color: #286b51;
+    font-size: 21px;
+}
+
+.q-student-page .q-import-icon {
+    background: #edf1f8;
+    color: #526d98;
+}
+
+.q-student-page .q-admin-card-heading h3 {
+    margin: 0 0 4px;
+    color: #2b3930;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.q-student-page .q-admin-card-heading p {
+    margin: 0;
+    color: #89938d;
+    font-size: 11px;
+}
+
+.q-student-page .q-form-label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #58675e;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.q-student-page .q-form-label input {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #e0e7e1;
+    border-radius: 9px;
+    outline: none;
+    background: #fff;
+    color: #26372e;
+    font-size: 12px;
+}
+
+.q-student-page .q-form-label input:focus {
+    border-color: #75a58b;
+    box-shadow: 0 0 0 3px rgba(36, 107, 86, .08);
+}
+
+.q-student-page .q-primary-button,
+.q-student-page .q-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 15px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+}
+
+.q-student-page .q-primary-button {
+    background: #246b56;
+    color: #fff;
+}
+
+.q-student-page .q-primary-button:hover {
+    background: #194c3d;
+}
+
+.q-student-page .q-secondary-button {
+    border-color: #e0e7e1;
+    background: #fff;
+    color: #5d6b62;
+}
+
+.q-student-page .q-secondary-button:hover {
+    background: #f4f7f4;
+}
+
+.q-student-page .q-import-instructions {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 13px;
+    border: 1px solid #e7eee8;
+    border-radius: 9px;
+    background: #f8faf8;
+}
+
+.q-student-page .q-import-instructions strong {
+    color: #44564a;
+    font-size: 12px;
+}
+
+.q-student-page .q-import-instructions span,
+.q-student-page .q-import-instructions small {
+    color: #87938b;
+    font-size: 10px;
+}
+
+.q-student-page .q-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.q-student-page .q-preview-card {
+    margin-top: 20px;
+    padding: 22px;
+    border: 1px solid #e5ece7;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.q-student-page .q-preview-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 16px;
+}
+
+.q-student-page .q-preview-heading h3 {
+    margin: 0;
+    color: #29382f;
+    font-size: 16px;
+}
+
+/* Edit student dialog */
+
+.q-edit-dialog {
+    width: min(92vw, 430px);
+    padding: 27px;
+    border: 1px solid #e3eae5;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 20px 70px rgba(20, 35, 27, .2);
+}
+
+.q-edit-dialog::backdrop {
+    background: rgba(20, 32, 25, .48);
+    backdrop-filter: blur(3px);
+}
+
+.q-edit-dialog form {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.q-edit-dialog h2 {
+    margin: 0;
+    color: #26372e;
+    font-size: 21px;
+}
+
+.q-edit-dialog p {
+    margin: 0;
+    color: #849087;
+    font-size: 12px;
+}
+
+.q-edit-dialog .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 10px;
+}
+
+.q-edit-dialog .q-form-label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #58675e;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.q-edit-dialog .q-form-label input {
+    min-height: 41px;
+    padding: 0 11px;
+    border: 1px solid #e0e7e1;
+    border-radius: 8px;
+}
+
+/* Messages */
+
+.q-student-page #classMessage,
+.q-student-page #studentMessage,
+.q-student-page #studentImportMessage {
+    font-size: 12px;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+    .q-student-page {
+        padding: 20px 15px 40px;
+    }
+
+    .q-student-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 25px 22px;
+    }
+
+    .q-hero-actions {
+        justify-content: flex-start;
+    }
+
+    .q-student-page .q-directory-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .q-student-page .q-search-box {
+        width: 100%;
+    }
+
+    .q-student-page .q-student-table {
+        min-width: 620px;
+    }
+
+    .q-student-page .q-admin-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 460px) {
+    .q-student-hero {
+        padding: 22px 18px;
+    }
+
+    .q-student-page .q-admin-card {
+        padding: 18px;
+    }
+
+    .q-student-page .q-preview-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
