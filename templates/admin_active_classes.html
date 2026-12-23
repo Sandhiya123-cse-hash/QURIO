@@ -11,15 +11,22 @@
     padding: 10px 0 35px;
 }
 
+/* ---------- PAGE HEADER ---------- */
+
 .classes-header {
-    background: linear-gradient(120deg, #172b49, #344b80, #6252b5);
+    background: linear-gradient(
+        120deg,
+        #35495E,
+        #52677F,
+        #6F9C98
+    );
     color: white;
     padding: 38px;
     border-radius: 20px;
     margin-bottom: 28px;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 12px 30px rgba(30, 45, 80, 0.15);
+    box-shadow: 0 12px 30px rgba(53, 73, 94, 0.15);
 }
 
 .classes-header::after {
@@ -35,7 +42,7 @@
 }
 
 .classes-header .eyebrow {
-    color: #d8dfff;
+    color: #E1E9EE;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -48,14 +55,16 @@
 }
 
 .classes-header p {
-    color: #e0e6f5;
+    color: #EAF0F3;
     margin-bottom: 22px;
 }
+
+/* ---------- BACK BUTTON ---------- */
 
 .classes-back {
     display: inline-block;
     background: white;
-    color: #243858 !important;
+    color: #35495E !important;
     text-decoration: none;
     padding: 12px 20px;
     border-radius: 9px;
@@ -64,20 +73,22 @@
 }
 
 .classes-back:hover {
-    background: #e9edff;
+    background: #E9EEF2;
     transform: translateY(-2px);
 }
 
+/* ---------- SUMMARY CARD ---------- */
+
 .classes-summary {
     background: white;
-    border: 1px solid #e9eaf1;
+    border: 1px solid #DCE3E8;
     border-radius: 16px;
     padding: 20px 24px;
     margin-bottom: 25px;
     display: flex;
     align-items: center;
     gap: 16px;
-    box-shadow: 0 5px 18px rgba(30, 45, 80, 0.04);
+    box-shadow: 0 5px 18px rgba(53, 73, 94, 0.04);
 }
 
 .classes-summary-icon {
@@ -87,29 +98,33 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #edf0ff;
-    color: #5148a5;
+    background: #EAF3F1;
+    color: #527D79;
     font-size: 25px;
 }
 
 .classes-summary small {
     display: block;
-    color: #7b8495;
+    color: #74818C;
     font-size: 13px;
 }
 
 .classes-summary strong {
     display: block;
-    color: #243653;
+    color: #35495E;
     font-size: 25px;
     margin-top: 3px;
 }
 
+/* ---------- SECTION TITLE ---------- */
+
 .classes-section-title {
-    color: #253653;
+    color: #35495E;
     font-size: 21px;
     margin-bottom: 17px;
 }
+
+/* ---------- CLASS GRID ---------- */
 
 .classes-grid {
     display: grid;
@@ -117,19 +132,21 @@
     gap: 17px;
 }
 
+/* ---------- CLASS CARD ---------- */
+
 .class-card {
     background: white;
-    border: 1px solid #e9eaf1;
+    border: 1px solid #DCE3E8;
     border-radius: 15px;
     padding: 20px;
-    box-shadow: 0 5px 16px rgba(30, 45, 80, 0.045);
+    box-shadow: 0 5px 16px rgba(53, 73, 94, 0.045);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .class-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 24px rgba(30, 45, 80, 0.10);
-    border-color: #c9c9ed;
+    box-shadow: 0 12px 24px rgba(53, 73, 94, 0.10);
+    border-color: #9BB9B5;
 }
 
 .class-card-top {
@@ -139,12 +156,18 @@
     margin-bottom: 17px;
 }
 
+/* Classroom icon */
+
 .class-icon {
     width: 48px;
     height: 48px;
     min-width: 48px;
     border-radius: 13px;
-    background: linear-gradient(135deg, #263d68, #7562bd);
+    background: linear-gradient(
+        135deg,
+        #52677F,
+        #6F9C98
+    );
     display: flex;
     align-items: center;
     justify-content: center;
@@ -153,19 +176,21 @@
 }
 
 .class-card h3 {
-    color: #263650;
+    color: #35495E;
     font-size: 17px;
     margin: 0;
 }
 
 .class-card .class-subtitle {
-    color: #8991a2;
+    color: #74818C;
     font-size: 12px;
     margin-top: 5px;
 }
 
+/* ---------- CARD FOOTER ---------- */
+
 .class-card-footer {
-    border-top: 1px solid #edf0f4;
+    border-top: 1px solid #DCE3E8;
     padding-top: 13px;
     display: flex;
     align-items: center;
@@ -174,27 +199,33 @@
 }
 
 .class-year {
-    color: #7b8495;
+    color: #74818C;
     font-size: 12px;
 }
 
+/* Active status remains green */
+
 .class-status {
-    background: #e8f7ef;
-    color: #238454;
+    background: #E8F7EF;
+    color: #5D927B;
     border-radius: 20px;
     padding: 5px 11px;
     font-size: 11px;
     font-weight: 700;
 }
 
+/* ---------- EMPTY STATE ---------- */
+
 .classes-empty {
     background: white;
-    border: 1px dashed #ccd2df;
+    border: 1px dashed #DCE3E8;
     border-radius: 15px;
     padding: 40px;
     text-align: center;
-    color: #7b8495;
+    color: #74818C;
 }
+
+/* ---------- RESPONSIVE ---------- */
 
 @media (max-width: 600px) {
     .classes-header {
@@ -210,6 +241,7 @@
     }
 }
 </style>
+
 
 <div class="classes-directory">
 

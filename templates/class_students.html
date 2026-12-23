@@ -93,7 +93,7 @@
                         <tr>
                             <th>Student</th>
                             <th>Student code</th>
-                            <th>QR identity</th>
+                            
                             {% if current_user.role == 'admin' %}
                             <th>Actions</th>
                             {% endif %}
@@ -102,8 +102,8 @@
 
                     <tbody id="studentTable">
                         <tr>
-                            <td colspan="{{ 4 if current_user.role == 'admin' else 3 }}">
-                                Loading students...
+                            <td colspan="{{ 3 if current_user.role == 'admin' else 2 }}">
+                                     Loading students...
                             </td>
                         </tr>
                     </tbody>

@@ -600,138 +600,130 @@
     // STUDENT MANAGEMENT
     // --------------------------------------------------
 
-    async function loadStudents() {
-        if (!selectedClassId) return;
+    
+async function loadStudents() {
+    if (!selectedClassId) return;
 
-        try {
-            const search = encodeURIComponent(
-                byId("studentSearch")?.value.trim() || ""
-            );
+    try {
+        const search = encodeURIComponent(
+            byId("studentSearch")?.value.trim() || ""
+        );
 
-            students = await api(
-                `/api/classes/${selectedClassId}/students?search=${search}`
-            );
+        students = await api(
+            `/api/classes/${selectedClassId}/students?search=${search}`
+        );
 
-            if (!Array.isArray(students)) {
-                students = [];
-            }
+        if (!Array.isArray(students)) {
+            students = [];
+        }
 
-            const count = byId("studentCount");
+        const count = byId("studentCount");
 
-            if (count) {
-                count.textContent = students.length;
-            }
+        if (count) {
+            count.textContent = students.length;
+        }
 
-            const studentTable = byId("studentTable");
+        const studentTable = byId("studentTable");
 
-            if (!studentTable) return;
+        if (!studentTable) return;
 
-            studentTable.innerHTML = students.length
-                ? students.map((student, index) => {
-                    const name = String(
-                        student.student_name || "Unknown"
-                    );
+        studentTable.innerHTML = students.length
+            ? students.map((student, index) => {
+                const name = String(
+                    student.student_name || "Unknown"
+                );
 
-                    const initial =
-                        name.trim().charAt(0).toUpperCase() || "?";
+                const initial =
+                    name.trim().charAt(0).toUpperCase() || "?";
 
-                    const colors = [
-                        "q-avatar-sage",
-                        "q-avatar-blue",
-                        "q-avatar-peach",
-                        "q-avatar-lilac",
-                        "q-avatar-teal"
-                    ];
+                const colors = [
+                    "q-avatar-sage",
+                    "q-avatar-blue",
+                    "q-avatar-peach",
+                    "q-avatar-lilac",
+                    "q-avatar-teal"
+                ];
 
-                    const avatarColor = colors[index % colors.length];
+                const avatarColor = colors[index % colors.length];
 
-                    return `
-                        <tr class="q-student-entry">
+                return `
+                    <tr class="q-student-entry">
 
-                            <td class="q-student-identity-cell">
-                                <div class="q-student-identity">
-                                    <span class="q-student-avatar ${avatarColor}">
-                                        ${escapeHtml(initial)}
-                                    </span>
+                        <td class="q-student-identity-cell">
+                            <div class="q-student-identity">
 
-                                    <span class="q-student-info">
-                                        <strong>${escapeHtml(name)}</strong>
-                                        <small>Student record</small>
-                                    </span>
-                                </div>
-                            </td>
-
-                            <td class="q-student-code-cell">
-                                <span class="q-student-code">
-                                    ${escapeHtml(student.student_code)}
+                                <span class="q-student-avatar ${avatarColor}">
+                                    ${escapeHtml(initial)}
                                 </span>
-                            </td>
 
-                            <td class="q-student-qr-cell">
-                                <span class="q-qr-indicator">▦</span>
-
-                                <span>
-                                    <strong>
-                                        QR-${String(student.id).padStart(3, "0")}
-                                    </strong>
-                                    <small>Unique identity</small>
+                                <span class="q-student-info">
+                                    <strong>${escapeHtml(name)}</strong>
                                 </span>
-                            </td>
 
-                            ${
-                                isAdmin
-                                    ? `
-                                        <td class="q-student-actions-cell">
-                                            <div class="q-student-actions">
-
-                                                <a
-                                                    class="q-student-action q-download-action student-card-download"
-                                                    href="${cardPdfUrl(student.id)}"
-                                                    data-student-id="${Number(student.id)}">
-                                                    Download card
-                                                </a>
-
-                                                <button
-                                                    class="q-student-action edit-student"
-                                                    data-id="${Number(student.id)}"
-                                                    type="button">
-                                                    Edit
-                                                </button>
-
-                                                <button
-                                                    class="q-student-action q-remove-action remove-student"
-                                                    data-id="${Number(student.id)}"
-                                                    type="button">
-                                                    Remove
-                                                </button>
-
-                                            </div>
-                                        </td>
-                                    `
-                                    : ""
-                            }
-
-                        </tr>
-                    `;
-                }).join("")
-                : `
-                    <tr>
-                        <td colspan="${isAdmin ? 4 : 3}">
-                            <div class="q-no-students">
-                                <span>◎</span>
-                                <strong>No students found</strong>
-                                <small>
-                                    Try another search or add students to this class.
-                                </small>
                             </div>
                         </td>
+
+                        <td class="q-student-code-cell">
+                            <span class="q-student-code">
+                                ${escapeHtml(student.student_code)}
+                            </span>
+                        </td>
+
+                        ${
+                            isAdmin
+                                ? `
+                                    <td class="q-student-actions-cell">
+                                        <div class="q-student-actions">
+
+                                            <a
+                                                class="q-student-action q-download-action student-card-download"
+                                                href="${cardPdfUrl(student.id)}"
+                                                data-student-id="${Number(student.id)}">
+                                                Download card
+                                            </a>
+
+                                            <button
+                                                class="q-student-action edit-student"
+                                                data-id="${Number(student.id)}"
+                                                type="button">
+                                                Edit
+                                            </button>
+
+                                            <button
+                                                class="q-student-action q-remove-action remove-student"
+                                                data-id="${Number(student.id)}"
+                                                type="button">
+                                                Remove
+                                            </button>
+
+                                        </div>
+                                    </td>
+                                `
+                                : ""
+                        }
+
                     </tr>
                 `;
+            }).join("")
+            : `
+                <tr>
+                    <td colspan="${isAdmin ? 3 : 2}">
+                        <div class="q-no-students">
+                            <span>◎</span>
+                            <strong>No students found</strong>
+                            <small>
+                                Try another search or add students to this class.
+                            </small>
+                        </div>
+                    </td>
+                </tr>
+            `;
 
-        } catch (error) {
-            showMessage("studentMessage", error.message, "error");
-        }
+    } catch (error) {
+        showMessage("studentMessage", error.message, "error");
     }
+}
+
 
     // --------------------------------------------------
     // CREATE CLASSROOM

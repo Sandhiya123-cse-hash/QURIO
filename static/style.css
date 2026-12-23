@@ -1,29 +1,36 @@
+/* ========================================
+   QURIO SPARK - SLATE BLUE & MUTED TEAL
+======================================== */
+
 :root {
-    --primary: #16865b;
-    --primary-dark: #0f6544;
-    --primary-light: #e8f5ee;
+    --primary: #52677F;
+    --primary-dark: #35495E;
 
-    --success: #198754;
-    --success-light: #e8f6ee;
+    --secondary: #6F9C98;
+    --secondary-dark: #527D79;
 
-    --danger: #dc3545;
-    --danger-light: #fff0f1;
+    --background: #F5F7F8;
+    --surface: #FFFFFF;
+    --sidebar-bg: #E9EEF2;
 
-    --warning: #f0ad35;
-    --warning-light: #fff7e6;
+    --text-primary: #283541;
+    --text-secondary: #74818C;
+    --text: #283541;
+    --text-light: #74818C;
 
-    --background: #f3f7f4;
-    --surface: #ffffff;
+    --border: #DCE3E8;
 
-    --text: #202a25;
-    --text-light: #68756d;
-
-    --border: #dfe8e1;
-
-    --shadow: 0 3px 14px rgba(25, 35, 65, 0.07);
-
+    --success: #5D927B;
+    --success-light: #E8F2ED;
+    --warning: #D5A45C;
+    --warning-light: #FBF2E3;
+    --danger: #C87575;
+    --danger-light: #FAEEEE;
+    --primary-light: #E9EEF2;
     --radius: 12px;
+    --shadow: 0 5px 18px rgba(53, 73, 94, 0.06);
 }
+
 
 /* 2. GLOBAL STYLES */
 
@@ -2398,84 +2405,81 @@ footer {
 }
 
 
-/* =====================================================
-   PLICKERS 2.0 — CALM GREEN + CHARCOAL THEME
-   ===================================================== */
+/* Shared application theme tokens. */
 :root {
-  --primary: #16865b;
-  --primary-dark: #0f6544;
-  --primary-light: #e8f5ee;
-  --success: #16865b;
-  --success-light: #e8f5ee;
-  --background: #f3f7f4;
-  --surface: #ffffff;
-  --text: #202a25;
-  --text-light: #68756d;
-  --border: #dfe8e1;
-  --shadow: 0 5px 20px rgba(22, 54, 38, .07);
+  --primary: #52677F;
+  --primary-dark: #35495E;
+  --primary-light: #E9EEF2;
+  --success: #5D927B;
+  --success-light: #E8F2ED;
+  --background: #F5F7F8;
+  --surface: #FFFFFF;
+  --text: #283541;
+  --text-light: #74818C;
+  --border: #DCE3E8;
+  --shadow: 0 5px 20px rgba(53, 73, 94, .07);
 }
-body { background: #f3f7f4; color: #202a25; }
-.sidebar { background: #18231d !important; color: #edf5ef; }
-.sidebar .brand, .sidebar .side-link { color: #dbe8df; }
-.sidebar .side-link:hover, .sidebar .side-link.active { background: rgba(37, 165, 108, .18); color: #83e0b0; }
-.brand-mark { background: #16865b !important; color: #fff !important; }
-.topbar { background: #202b24 !important; color: #f1f7f2 !important; border-bottom-color: #34463a !important; }
-.topbar a { color: #8fe0b5 !important; }
-.app-footer { color: #718078; }
-.panel, .metric-card, .auth-card { border-color: #dfe8e1; }
-button, .button-link, .btn-primary, .btn-success { background: #16865b; border-color: #16865b; color: #fff; }
-button:hover, .button-link:hover, .btn-primary:hover, .btn-success:hover { background: #0f6544; border-color: #0f6544; }
-.btn-secondary { background: #edf4ef; color: #263b2e; border-color: #d6e3da; }
-.text-link, a.text-link { color: #147a51; }
-input:focus, select:focus, textarea:focus, .form-group input:focus, .form-group select:focus { border-color: #16865b !important; box-shadow: 0 0 0 3px rgba(22,134,91,.13) !important; }
-.metric-icon.blue, .metric-icon.green, .metric-icon.violet, .metric-icon.amber { background: #e8f5ee; color: #16865b; }
-.status-dot { background: #4bd18c !important; }
+body { background: #F5F7F8; color: #283541; }
+.sidebar { background: #E9EEF2 !important; color: #35495E; }
+.sidebar .brand, .sidebar .side-link { color: #35495E; }
+.sidebar .side-link:hover, .sidebar .side-link.active { background: #52677F; color: #FFFFFF; }
+.brand-mark { background: #52677F !important; color: #FFFFFF !important; }
+.topbar { background: #FFFFFF !important; color: #35495E !important; border-bottom-color: #DCE3E8 !important; }
+.topbar a { color: #527D79 !important; }
+.app-footer { color: #74818C; }
+.panel, .metric-card, .auth-card { border-color: #DCE3E8; }
+button, .button-link, .btn-primary, .btn-success { background: #52677F; border-color: #52677F; color: #FFFFFF; }
+button:hover, .button-link:hover, .btn-primary:hover, .btn-success:hover { background: #35495E; border-color: #35495E; }
+.btn-secondary { background: #E9EEF2; color: #35495E; border-color: #DCE3E8; }
+.text-link, a.text-link { color: #527D79; }
+input:focus, select:focus, textarea:focus, .form-group input:focus, .form-group select:focus { border-color: #6F9C98 !important; box-shadow: 0 0 0 3px rgba(111,156,152,.18) !important; }
+.metric-icon.blue, .metric-icon.green, .metric-icon.violet, .metric-icon.amber { background: #E7F0EF; color: #527D79; }
+.status-dot { background: #5D927B !important; }
 .badge, .status-pill { border-radius: 999px; }
-.table-wrapper thead th { background: #edf4ef; color: #31483a; }
-.dialog { border: 1px solid #dfe8e1; box-shadow: 0 18px 50px rgba(20,45,30,.18); }
+.table-wrapper thead th { background: #E9EEF2; color: #35495E; }
+.dialog { border: 1px solid #DCE3E8; box-shadow: 0 18px 50px rgba(53,73,94,.18); }
 @media (max-width: 800px) { .sidebar { box-shadow: 12px 0 30px rgba(0,0,0,.18); } }
 
 
 :root {
-  --primary: #c64f91; --primary-dark: #a83b78; --primary-light: #fdeaf3;
-  --background: #fff7fb; --surface: #ffffff; --text: #352633;
-  --text-light: #806c7b; --border: #f0dce8;
+  --primary: #52677F; --primary-dark: #35495E; --primary-light: #E9EEF2;
+  --background: #F5F7F8; --surface: #FFFFFF; --text: #283541;
+  --text-light: #74818C; --border: #DCE3E8;
 }
 
 /* =====================================================
-   ROTQR CLASSROOM — ROLE-SPECIFIC LIGHT THEMES
-   Administrator: soft pink | Teacher: soft lavender
+   QURIO SPARK — SHARED ROLE THEME
    ===================================================== */
 body[data-role="admin"] {
-  --primary: #c64f91; --primary-dark: #a83b78; --primary-light: #fdeaf3;
-  --background: #fff7fb; --surface: #ffffff; --text: #352633;
-  --text-light: #806c7b; --border: #f0dce8;
+  --primary: #52677F; --primary-dark: #35495E; --primary-light: #E9EEF2;
+  --background: #F5F7F8; --surface: #FFFFFF; --text: #283541;
+  --text-light: #74818C; --border: #DCE3E8;
   background: var(--background); color: var(--text);
 }
 body[data-role="teacher"] {
-  --primary: #7956b8; --primary-dark: #604197; --primary-light: #f0eafd;
-  --background: #faf8ff; --surface: #ffffff; --text: #30283d;
-  --text-light: #746985; --border: #e7def5;
+  --primary: #52677F; --primary-dark: #35495E; --primary-light: #E9EEF2;
+  --background: #F5F7F8; --surface: #FFFFFF; --text: #283541;
+  --text-light: #74818C; --border: #DCE3E8;
   background: var(--background); color: var(--text);
 }
-body[data-role="admin"] .brand-mark { background: #c64f91; }
-body[data-role="teacher"] .brand-mark { background: #7956b8; }
-body[data-role="admin"] .side-link.active { background: #fdeaf3; color: #a83b78; }
-body[data-role="teacher"] .side-link.active { background: #f0eafd; color: #604197; }
+body[data-role="admin"] .brand-mark,
+body[data-role="teacher"] .brand-mark { background: #52677F; }
+body[data-role="admin"] .side-link.active,
+body[data-role="teacher"] .side-link.active { background: #52677F; color: #FFFFFF; }
 body[data-role="admin"] button:not(.btn-secondary):not(.btn-danger),
-body[data-role="admin"] .button-link { background-color: #c64f91; border-color: #c64f91; }
+body[data-role="admin"] .button-link { background-color: #52677F; border-color: #52677F; }
 body[data-role="teacher"] button:not(.btn-secondary):not(.btn-danger),
-body[data-role="teacher"] .button-link { background-color: #7956b8; border-color: #7956b8; }
-body[data-role="admin"] .camera-card { background: #fff0f7; color: #352633; }
-body[data-role="teacher"] .camera-card { background: #f1ecfb; color: #30283d; }
+body[data-role="teacher"] .button-link { background-color: #52677F; border-color: #52677F; }
+body[data-role="admin"] .camera-card,
+body[data-role="teacher"] .camera-card { background: #E9EEF2; color: #283541; }
 body[data-role="admin"] .camera-card-heading h2,
 body[data-role="teacher"] .camera-card-heading h2 { color: inherit; }
 body[data-role="admin"] .camera-card .eyebrow,
-body[data-role="teacher"] .camera-card .eyebrow { color: #75677b; }
+body[data-role="teacher"] .camera-card .eyebrow { color: #74818C; }
 body[data-role="admin"] .camera-details,
-body[data-role="teacher"] .camera-details { color: #75677b; }
+body[data-role="teacher"] .camera-details { color: #74818C; }
 body[data-role="admin"] .camera-details strong,
-body[data-role="teacher"] .camera-details strong { color: #352633; }
+body[data-role="teacher"] .camera-details strong { color: #283541; }
 .scanner-layout { grid-template-columns: minmax(0, 1fr); }
 .camera-card { width: 100%; }
 .video-container { aspect-ratio: 16 / 9; min-height: 62vh; }
@@ -2489,44 +2493,44 @@ body[data-role="teacher"] .camera-details strong { color: #352633; }
 }
 
 
-/* ===== RotQR reference interface skin (ported from first ZIP) ===== */
-body{min-height:100vh;background:#f3f5fb;color:#1d2940}
+/* ===== QURIO application shell ===== */
+body{min-height:100vh;background:#F5F7F8;color:#283541}
 .app-layout{min-height:100vh;display:grid;grid-template-columns:258px minmax(0,1fr)}
-.sidebar{background:#17243e;color:#eaf0ff;padding:22px 15px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;z-index:20}
+.sidebar{background:#E9EEF2;color:#35495E;padding:22px 15px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;z-index:20}
 .brand-lockup{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;padding:7px 10px 25px;border-bottom:1px solid #ffffff1c}
 .brand-lockup b{display:block;font-size:20px;letter-spacing:.2px}
-.brand-lockup small{display:block;font-size:10px;letter-spacing:2.1px;color:#9eafd0;font-weight:800;margin-top:1px}
-.brand-mark{width:38px;height:38px;border-radius:11px;background:#526de5;display:grid;place-items:center;flex:0 0 38px}
+.brand-lockup small{display:block;font-size:10px;letter-spacing:2.1px;color:#74818C;font-weight:800;margin-top:1px}
+.brand-mark{width:38px;height:38px;border-radius:11px;background:#52677F;display:grid;place-items:center;flex:0 0 38px}
 .brand-mark svg{width:22px;height:22px;fill:#fff}
-.sidebar-caption{font-size:10px;letter-spacing:1.5px;color:#91a1c1;font-weight:850;padding:23px 12px 9px}
+.sidebar-caption{font-size:10px;letter-spacing:1.5px;color:#74818C;font-weight:850;padding:23px 12px 9px}
 .side-nav{display:flex;flex-direction:column;gap:5px}
-.side-link{min-height:47px;display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:10px;text-decoration:none;color:#cbd5eb;font-size:14px;font-weight:650;transition:background .15s,color .15s}
-.side-link:hover{background:#ffffff12;color:#fff}
-.side-link.active{background:#405bd5;color:#fff;box-shadow:0 5px 16px #0b153855}
+.side-link{min-height:47px;display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:10px;text-decoration:none;color:#35495E;font-size:14px;font-weight:650;transition:background .15s,color .15s}
+.side-link:hover{background:#DCE3E8;color:#35495E}
+.side-link.active{background:#52677F;color:#fff;box-shadow:0 5px 16px rgba(53,73,94,.14)}
 .nav-icon{width:20px;flex:0 0 20px;text-align:center;font-size:19px;line-height:1}
 .nav-spacer{padding-top:27px}
-.sidebar-user{margin-top:auto;border-top:1px solid #ffffff1c;padding:17px 5px 2px;display:flex;align-items:center;gap:9px}
-.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#344a78;color:#fff;font-weight:850;flex:0 0 34px}
+.sidebar-user{margin-top:auto;border-top:1px solid #DCE3E8;padding:17px 5px 2px;display:flex;align-items:center;gap:9px}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#6F9C98;color:#fff;font-weight:850;flex:0 0 34px}
 .user-meta{min-width:0;display:flex;flex-direction:column;flex:1}
-.user-meta b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
-.user-meta small{font-size:10px;color:#9eafd0;margin-top:2px}
-.logout-icon{color:#cbd5eb;padding:7px;border-radius:8px;text-decoration:none;font-size:20px}
-.logout-icon:hover{background:#ffffff12;color:#fff}
+.user-meta b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#35495E}
+.user-meta small{font-size:10px;color:#74818C;margin-top:2px}
+.logout-icon{color:#52677F;padding:7px;border-radius:8px;text-decoration:none;font-size:20px}
+.logout-icon:hover{background:#DCE3E8;color:#35495E}
 .main-area{min-width:0;display:flex;flex-direction:column}
-.workspace-topbar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 34px;background:#fff;border-bottom:1px solid #e5e9f1;color:#526078;font-size:13px}
-.topbar-divider{color:#aab3c2;padding:0 8px}
-.topbar-user{color:#778399;font-size:12px}
+.workspace-topbar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 34px;background:#fff;border-bottom:1px solid #DCE3E8;color:#35495E;font-size:13px}
+.topbar-divider{color:#74818C;padding:0 8px}
+.topbar-user{color:#74818C;font-size:12px}
 .main-area>main.main-content{width:100%;max-width:1348px;margin:0 auto;padding:30px 34px;flex:1}
-.workspace-footer{max-width:none;margin:0;padding:16px 34px 20px;color:#8a94a6;font-size:12px}
+.workspace-footer{max-width:none;margin:0;padding:16px 34px 20px;color:#74818C;font-size:12px}
 .mobile-topbar{display:none}
-.mobile-menu-toggle{border:0;background:transparent;color:white;font-size:21px;padding:4px 8px;cursor:pointer}
+.mobile-menu-toggle{border:0;background:transparent;color:#35495E;font-size:21px;padding:4px 8px;cursor:pointer}
 .auth-shell{min-height:100vh}
 .auth-main{max-width:1100px;margin:30px auto;padding:0 18px}
 .panel{overflow:hidden}
 .table-wrapper,.table-wrap{width:100%;overflow-x:auto}
-.flash{margin:12px 0;padding:12px 15px;border-radius:10px;background:#e7f7ed}
-.flash.error{background:#ffe8e8;color:#922}
-.flash.success{background:#e7f7ed;color:#17633b}
+.flash{margin:12px 0;padding:12px 15px;border-radius:10px;background:#E8F2ED}
+.flash.error{background:#FAEEEE;color:#9B4F4F}
+.flash.success{background:#E8F2ED;color:#527D79}
 @media(max-width:900px){
  .app-layout{grid-template-columns:218px minmax(0,1fr)}
  .sidebar{padding-left:11px;padding-right:11px}
@@ -2535,10 +2539,10 @@ body{min-height:100vh;background:#f3f5fb;color:#1d2940}
 }
 @media(max-width:680px){
  .app-layout{display:block}
- .sidebar{display:none;position:fixed;left:0;top:0;width:258px;height:100dvh;min-height:100dvh;box-shadow:12px 0 30px #101a3033}
+ .sidebar{display:none;position:fixed;left:0;top:0;width:258px;height:100dvh;min-height:100dvh;box-shadow:12px 0 30px rgba(53,73,94,.18)}
  .sidebar.sidebar-open{display:flex}
- .mobile-topbar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#17243e;color:white;padding:10px 14px}
- .mobile-topbar a{color:white;text-decoration:none;font-weight:800;font-size:13px}
+ .mobile-topbar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#E9EEF2;color:#35495E;padding:10px 14px}
+ .mobile-topbar a{color:#35495E;text-decoration:none;font-weight:800;font-size:13px}
  .workspace-topbar{height:46px;padding:0 14px}
  .topbar-user{display:none}
  .main-area>main.main-content{padding:20px 14px}
@@ -2552,8 +2556,8 @@ body{min-height:100vh;background:#f3f5fb;color:#1d2940}
 .class-item-actions .icon-button,
 .table-actions .icon-button {
     color: #ffffff !important;
-    background: #315fce !important;
-    border: 1px solid #315fce !important;
+    background: #52677F !important;
+    border: 1px solid #52677F !important;
     font-weight: 750;
     text-shadow: none;
 }
@@ -2562,8 +2566,8 @@ body{min-height:100vh;background:#f3f5fb;color:#1d2940}
 .class-item-actions .icon-button:hover,
 .table-actions .icon-button:hover {
     color: #ffffff !important;
-    background: #244aa8 !important;
-    border-color: #244aa8 !important;
+    background: #35495E !important;
+    border-color: #35495E !important;
 }
 .btn-small-danger,
 button.btn-small-danger,
@@ -2572,8 +2576,8 @@ button.delete-class,
 button.remove-student,
 button.delete-question {
     color: #ffffff !important;
-    background: #d52f43 !important;
-    border: 1px solid #d52f43 !important;
+    background: #C87575 !important;
+    border: 1px solid #C87575 !important;
     font-weight: 750;
     text-shadow: none;
 }
@@ -2584,14 +2588,14 @@ button.delete-class:hover,
 button.remove-student:hover,
 button.delete-question:hover {
     color: #ffffff !important;
-    background: #a91f32 !important;
-    border-color: #a91f32 !important;
+    background: #9B4F4F !important;
+    border-color: #9B4F4F !important;
 }
 .icon-button:disabled,
 .btn-small:disabled {
     color: #ffffff !important;
-    background: #8b95a8 !important;
-    border-color: #8b95a8 !important;
+    background: #74818C !important;
+    border-color: #74818C !important;
     opacity: .72;
     cursor: not-allowed;
 }
@@ -2628,29 +2632,27 @@ button.btn-small-danger::before {
 
 
 /* =========================================================
-   WHITE · PLUM · LAVENDER THEME
-   Applied to the existing first-UI + second-functionality merge.
-   Scanner status colours remain semantic and distinct.
+   QURIO SPARK — SLATE BLUE & MUTED TEAL THEME
    ========================================================= */
 :root {
-    --primary: #704264;
-    --primary-dark: #56304f;
-    --primary-light: #f0e7f2;
-    --success: #25865a;
-    --success-light: #e8f5ed;
-    --danger: #8d3656;
-    --danger-light: #f8eaf0;
-    --warning: #a66a18;
-    --warning-light: #fff4df;
-    --background: #fbf9fc;
-    --surface: #ffffff;
-    --text: #342b38;
-    --text-light: #756b7a;
-    --border: #e8deeb;
-    --shadow: 0 5px 20px rgba(77, 48, 79, .08);
+    --primary: #52677F;
+    --primary-dark: #35495E;
+    --primary-light: #E9EEF2;
+    --success: #5D927B;
+    --success-light: #E8F2ED;
+    --danger: #C87575;
+    --danger-light: #FAEEEE;
+    --warning: #D5A45C;
+    --warning-light: #FBF2E3;
+    --background: #F5F7F8;
+    --surface: #FFFFFF;
+    --text: #283541;
+    --text-light: #74818C;
+    --border: #DCE3E8;
+    --shadow: 0 5px 20px rgba(53, 73, 94, .08);
 }
 
-/* White page surfaces with a soft lavender canvas. */
+/* White page surfaces with a neutral slate canvas. */
 body { background: var(--background); color: var(--text); }
 .main-content, .auth-main { background: var(--background); }
 .panel, .card, .table-card, .form-card, .content-card,
@@ -2661,18 +2663,18 @@ body { background: var(--background); color: var(--text); }
 }
 
 
-/* SIDEBAR - IMPROVED VISIBILITY */
+/* Sidebar contrast */
 
 .sidebar {
     background: linear-gradient(
         180deg,
-        #56304f 0%,
-        #704264 100%
+        #35495E 0%,
+        #52677F 100%
     ) !important;
 
     color: #ffffff !important;
 
-    border-right: 2px solid #b99abf !important;
+    border-right: 1px solid #DCE3E8 !important;
 
     box-shadow: 5px 0 18px rgba(55, 30, 60, 0.16);
 
@@ -2704,14 +2706,14 @@ body { background: var(--background); color: var(--text); }
 }
 
 .side-link.active {
-    background: #ead9ef !important;
-    color: #56304f !important;
+    background: #52677F !important;
+    color: #FFFFFF !important;
     border-left: 4px solid #ffffff !important;
     font-weight: 800;
 }
 
 .side-link.active .nav-icon {
-    color: #56304f !important;
+    color: #FFFFFF !important;
 }
 
 .nav-icon {
@@ -2719,23 +2721,23 @@ body { background: var(--background); color: var(--text); }
 }
 
 .sidebar .avatar {
-    background: #ead9ef;
-    color: #56304f;
+    background: #6F9C98;
+    color: #FFFFFF;
 }
 .workspace-topbar, .mobile-topbar {
     background: #fff;
-    color: #56304f;
+    color: #35495E;
     border-color: var(--border);
 }
-.mobile-menu-toggle { background: #704264; color: #fff; }
+.mobile-menu-toggle { background: #52677F; color: #fff; }
 
 /* Headings, links and accent details. */
 h1, h2, h3, .page-heading h1, .panel-heading h2 {
-    color: #56304f;
+    color: #35495E;
 }
-a { color: #704264; }
-a:hover { color: #56304f; }
-.eyebrow, .text-muted, .muted { color: #85728b; }
+a { color: #52677F; }
+a:hover { color: #35495E; }
+.eyebrow, .text-muted, .muted { color: #74818C; }
 .badge, .pill, .tag, .status-chip {
     border-color: #e3d4e9;
 }
@@ -2746,13 +2748,13 @@ button[type="submit"], input[type="submit"] {
     color: #fff;
 }
 .btn-primary, .primary-button, button[type="submit"], input[type="submit"] {
-    background: #704264;
-    border-color: #704264;
+    background: #52677F;
+    border-color: #52677F;
 }
 .btn-primary:hover, .primary-button:hover,
 button[type="submit"]:hover, input[type="submit"]:hover {
-    background: #56304f;
-    border-color: #56304f;
+    background: #35495E;
+    border-color: #35495E;
 }
 .btn-danger, .delete-button, button.delete, .delete-class,
 .delete-student, .delete-question {
@@ -2768,14 +2770,14 @@ button[type="submit"]:hover, input[type="submit"]:hover {
 button.edit-class, button.edit-student, button.edit-question,
 button.icon-button.edit-class, .edit-button {
     color: #fff !important;
-    background: #80618e !important;
-    border-color: #80618e !important;
+    background: #6F9C98 !important;
+    border-color: #6F9C98 !important;
 }
 button.edit-class:hover, button.edit-student:hover,
 button.edit-question:hover, button.icon-button.edit-class:hover,
 .edit-button:hover {
-    background: #684a78 !important;
-    border-color: #684a78 !important;
+    background: #527D79 !important;
+    border-color: #527D79 !important;
 }
 button svg, .btn svg, .icon-button svg,
 button .icon, .btn .icon, .icon-button .icon {
@@ -2790,39 +2792,39 @@ button:disabled, .btn:disabled {
 
 /* Inputs and tables. */
 input, select, textarea {
-    border-color: #dfd2e4;
+    border-color: #DCE3E8;
     background: #fff;
-    color: #342b38;
+    color: #283541;
 }
 input:focus, select:focus, textarea:focus {
-    outline: 2px solid rgba(128, 97, 142, .22);
-    border-color: #80618e;
+    outline: 2px solid rgba(111, 156, 152, .18);
+    border-color: #6F9C98;
 }
-th { background: #f1eaf4; color: #56304f; }
-td { border-color: #eee6f0; }
-tr:hover td { background: #fcf9fd; }
+th { background: #E9EEF2; color: #35495E; }
+td { border-color: #DCE3E8; }
+tr:hover td { background: #F5F7F8; }
 
-/* Lavender highlights and progress elements. */
-.progress-track { background: #eee5f1; }
+/* Neutral highlights and progress elements. */
+.progress-track { background: #E9EEF2; }
 .progress-track span, .progress-bar {
-    background: linear-gradient(90deg, #80618e, #b99ac8);
+    background: linear-gradient(90deg, #52677F, #6F9C98);
 }
 .active-tab, .tab.active, .nav-tab.active {
-    color: #56304f;
-    border-color: #80618e;
-    background: #f1eaf4;
+    color: #35495E;
+    border-color: #6F9C98;
+    background: #E9EEF2;
 }
-.flash, .alert { border-color: #e4d7e9; }
+.flash, .alert { border-color: #DCE3E8; }
 
 /* Scanner camera stays dark for visibility; its live per-card boxes
    retain green/blue/amber/red status colours and white labels. */
-.camera-card { background: #56304f; border-color: #68405f; }
+.camera-card { background: #35495E; border-color: #52677F; }
 .camera-card h1, .camera-card h2, .camera-card p,
 .camera-card .eyebrow, .camera-card label,
 .camera-card .camera-details, .camera-card .orientation-hint {
     color: #fff;
 }
-.video-container { background: #17121a; border: 1px solid #80618e; }
+.video-container { background: #283541; border: 1px solid #6F9C98; }
 #qrOverlay { pointer-events: none; }
 .scan-overlay { border-color: rgba(226, 210, 235, .45); }
 .scan-overlay span { background: #d9b9e6; }
@@ -2857,35 +2859,35 @@ tr:hover td { background: #fcf9fd; }
 }
 
 
-/* QURIO SPARK administrator workspace refresh */
-:root{--qs-ink:#17233f;--qs-violet:#6657c8;--qs-teal:#0c9b91;--qs-muted:#718096;--qs-line:#e5eaf2}
+/* QURIO SPARK administrator workspace */
+:root{--qs-ink:#283541;--qs-violet:#52677F;--qs-teal:#6F9C98;--qs-muted:#74818C;--qs-line:#DCE3E8}
 @media(min-width:681px){.app-layout{display:grid!important;grid-template-columns:258px minmax(0,1fr)!important;min-height:100vh}.app-layout>.sidebar{display:flex!important;visibility:visible!important}}
-.admin-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:34px 36px;margin:0 0 24px;background:linear-gradient(115deg,#17233f 0%,#2d4169 62%,#6657c8 100%);color:#fff;box-shadow:0 16px 38px rgba(23,35,63,.15)}
+.admin-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:34px 36px;margin:0 0 24px;background:linear-gradient(115deg,#35495E 0%,#52677F 62%,#6F9C98 100%);color:#fff;box-shadow:0 16px 38px rgba(53,73,94,.15)}
 .admin-hero:after{content:"";position:absolute;z-index:-1;width:280px;height:280px;border:1px solid #ffffff35;border-radius:50%;right:-70px;top:-125px;box-shadow:0 0 0 30px #ffffff0d,0 0 0 62px #ffffff08}
-.admin-hero .eyebrow{color:#cbd7f3;font-weight:800;letter-spacing:1.7px;font-size:11px}
+.admin-hero .eyebrow{color:#EAF0F3;font-weight:800;letter-spacing:1.7px;font-size:11px}
 .admin-hero h1{color:#fff!important;font-size:clamp(28px,3.5vw,42px);line-height:1.15;margin:10px 0 12px;letter-spacing:-1px}
-.admin-hero>p:not(.eyebrow){color:#e1e8f7;max-width:740px;line-height:1.7;margin:0}
+.admin-hero>p:not(.eyebrow){color:#EDF3F3;max-width:740px;line-height:1.7;margin:0}
 .hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:23px;position:relative;z-index:1}
-.hero-actions a{display:inline-flex;align-items:center;gap:8px;padding:12px 17px;border-radius:10px;text-decoration:none;font-weight:750;background:#fff;color:#243354!important;transition:.18s}
+.hero-actions a{display:inline-flex;align-items:center;gap:8px;padding:12px 17px;border-radius:10px;text-decoration:none;font-weight:750;background:#fff;color:#35495E!important;transition:.18s}
 .hero-actions a:hover{transform:translateY(-2px);box-shadow:0 8px 18px #101a3033}
 .hero-actions a.secondary{background:#ffffff18;color:#fff!important;border:1px solid #ffffff55}
 .admin-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin:0 0 24px}
-.admin-metric{display:flex;align-items:center;gap:16px;padding:22px;border:1px solid var(--qs-line);border-radius:17px;background:#fff;box-shadow:0 7px 22px #17233f0a;transition:.2s}
-.admin-metric:hover{transform:translateY(-3px);box-shadow:0 14px 28px #17233f14}
-.admin-metric .symbol{width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border-radius:15px;background:#e8f6f5;color:var(--qs-teal);font-size:24px}
-.admin-metric:nth-child(2) .symbol{background:#efedff;color:var(--qs-violet)}.admin-metric:nth-child(3) .symbol{background:#eaf0fa;color:#385a91}
+.admin-metric{display:flex;align-items:center;gap:16px;padding:22px;border:1px solid var(--qs-line);border-radius:17px;background:#fff;box-shadow:0 7px 22px rgba(53,73,94,.06);transition:.2s}
+.admin-metric:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(53,73,94,.12)}
+.admin-metric .symbol{width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border-radius:15px;background:#E7F0EF;color:#527D79;font-size:24px}
+.admin-metric:nth-child(2) .symbol{background:#E9EEF2;color:#52677F}.admin-metric:nth-child(3) .symbol{background:#E9EEF2;color:#52677F}
 .admin-metric small{display:block;color:var(--qs-muted);font-size:12px;font-weight:650;margin-bottom:5px}.admin-metric strong{display:block;color:var(--qs-ink);font-size:31px;line-height:1.1}
 .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
-.admin-action{display:block;min-height:190px;padding:24px;border:1px solid var(--qs-line);border-radius:17px;background:#fff;text-decoration:none!important;color:inherit!important;box-shadow:0 6px 20px #17233f08;transition:.2s}
-.admin-action:hover{transform:translateY(-3px);border-color:#aaa3ed;box-shadow:0 14px 28px #17233f14}
-.admin-action .action-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#efedff;color:var(--qs-violet);font-size:23px}
-.admin-action h2{font-size:19px;color:var(--qs-ink)!important;margin:14px 0 7px}.admin-action p{color:var(--qs-muted);font-size:13px;line-height:1.65;margin:0 0 17px}.admin-action b{color:var(--qs-teal);font-size:13px}
+.admin-action{display:block;min-height:190px;padding:24px;border:1px solid var(--qs-line);border-radius:17px;background:#fff;text-decoration:none!important;color:inherit!important;box-shadow:0 6px 20px rgba(53,73,94,.05);transition:.2s}
+.admin-action:hover{transform:translateY(-3px);border-color:#6F9C98;box-shadow:0 14px 28px rgba(53,73,94,.12)}
+.admin-action .action-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#E7F0EF;color:#527D79;font-size:23px}
+.admin-action h2{font-size:19px;color:var(--qs-ink)!important;margin:14px 0 7px}.admin-action p{color:var(--qs-muted);font-size:13px;line-height:1.65;margin:0 0 17px}.admin-action b{color:#527D79;font-size:13px}
 /* Teacher account management */
-.teacher-row{border:1px solid #e5eaf2!important;border-radius:15px!important;padding:20px!important;margin:14px 0!important;background:#fff;box-shadow:0 5px 18px #17233f08}
-.teacher-row h3{color:#243653!important}.assign-save-btn{background:#0c9b91!important;color:#fff!important}.assign-save-btn:hover{background:#087d76!important}.account-toggle-btn,.account-reset-btn{border:0;border-radius:9px;padding:10px 14px;font-weight:750;cursor:pointer}.account-toggle-btn{background:#fff0f0;color:#a33e4a}.account-reset-btn{background:#e8f6f5;color:#087d76}
+.teacher-row{border:1px solid #DCE3E8!important;border-radius:15px!important;padding:20px!important;margin:14px 0!important;background:#fff;box-shadow:0 5px 18px rgba(53,73,94,.05)}
+.teacher-row h3{color:#35495E!important}.assign-save-btn{background:#52677F!important;color:#fff!important}.assign-save-btn:hover{background:#35495E!important}.account-toggle-btn,.account-reset-btn{border:0;border-radius:9px;padding:10px 14px;font-weight:750;cursor:pointer}.account-toggle-btn{background:#FAEEEE;color:#9B4F4F}.account-reset-btn{background:#E7F0EF;color:#527D79}
 /* Grouped class / section directory */
-.class-list{display:grid;gap:13px}.class-group{border:1px solid #e3e9f2;border-radius:15px;overflow:hidden;background:#fff}.class-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#f3f6fb;cursor:pointer}.class-group-head h3{margin:0;color:#243653}.class-group-head small{color:#718096}.class-sections{padding:8px 14px 14px;display:grid;gap:8px}.class-section-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #edf0f5;border-radius:11px;padding:12px 14px;text-decoration:none;color:#263b62;transition:.18s}.class-section-row:hover{border-color:#8d9bd1;background:#f8f9ff;transform:translateX(2px)}.section-main{display:flex;align-items:center;gap:10px}.section-dot{width:9px;height:9px;border-radius:50%;background:#0c9b91}.section-badge{background:#e8f6f5;color:#087d76;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.class-section-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.class-group-head .chevron{transition:.2s}.class-group.collapsed .class-sections{display:none}.class-group.collapsed .chevron{transform:rotate(-90deg)}
-.forgot-password-link{display:flex;justify-content:flex-end;margin:10px 0 0;font-size:13px;font-weight:700;color:#6657c8}
+.class-list{display:grid;gap:13px}.class-group{border:1px solid #DCE3E8;border-radius:15px;overflow:hidden;background:#fff}.class-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#E9EEF2;cursor:pointer}.class-group-head h3{margin:0;color:#35495E}.class-group-head small{color:#74818C}.class-sections{padding:8px 14px 14px;display:grid;gap:8px}.class-section-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #DCE3E8;border-radius:11px;padding:12px 14px;text-decoration:none;color:#35495E;transition:.18s}.class-section-row:hover{border-color:#6F9C98;background:#F5F7F8;transform:translateX(2px)}.section-main{display:flex;align-items:center;gap:10px}.section-dot{width:9px;height:9px;border-radius:50%;background:#6F9C98}.section-badge{background:#E7F0EF;color:#527D79;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.class-section-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.class-group-head .chevron{transition:.2s}.class-group.collapsed .class-sections{display:none}.class-group.collapsed .chevron{transform:rotate(-90deg)}
+.forgot-password-link{display:flex;justify-content:flex-end;margin:10px 0 0;font-size:13px;font-weight:700;color:#52677F}
 @media(max-width:760px){.admin-metrics{grid-template-columns:1fr}.admin-grid{grid-template-columns:1fr}.admin-hero{padding:24px}.admin-metric{padding:17px}}
 
 /* Compact class and section rows */
@@ -2897,10 +2899,10 @@ tr:hover td { background: #fcf9fd; }
 .class-row-heading span{display:block;margin-top:3px;color:#8994a6;font-size:10px}
 .class-sections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0}
 .section-card{display:flex;min-width:0;min-height:92px;flex-direction:column;justify-content:space-between;gap:7px;padding:8px;border:1px solid #e7eaf1;border-radius:8px;background:#fff;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
-.section-card:hover,.section-card:focus-within{border-color:#bdc9ff;background:#fcfcff;box-shadow:0 3px 10px rgba(49,95,206,.08)}
+.section-card:hover,.section-card:focus-within{border-color:#6F9C98;background:#F5F7F8;box-shadow:0 3px 10px rgba(53,73,94,.08)}
 .section-card.is-archived{background:#f7f8fa}
 .section-card-link{display:grid;min-width:0;gap:3px;color:#334159;text-decoration:none}
-.section-card-link:focus-visible{outline:2px solid #526de5;outline-offset:2px;border-radius:3px}
+.section-card-link:focus-visible{outline:2px solid #6F9C98;outline-offset:2px;border-radius:3px}
 .section-card-link strong{overflow:hidden;color:#304058;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 .section-card-link span,.section-card-link small{overflow:hidden;color:#778398;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .section-card-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -4050,15 +4052,15 @@ body {
 }
 
 /* ==========================================
-   QURIO – PROFESSIONAL UNIFIED PLUM THEME
+   QURIO SPARK — UNIFIED SLATE BLUE & MUTED TEAL THEME
    ========================================== */
 
 :root {
-    --primary: #623858 !important;
-    --primary-dark: #4f2c49 !important;
-    --primary-light: #f2eaf1 !important;
-    --secondary: #79536f !important;
-    --accent: #623858 !important;
+    --primary: #52677F !important;
+    --primary-dark: #35495E !important;
+    --primary-light: #E9EEF2 !important;
+    --secondary: #6F9C98 !important;
+    --accent: #6F9C98 !important;
 }
 
 /* Main page background */
@@ -4066,13 +4068,13 @@ body {
 body,
 .main-content,
 .dashboard-container {
-    background: #faf8fa !important;
+    background: #F5F7F8 !important;
 }
 
 /* Sidebar */
 
 .sidebar {
-    background: #623858 !important;
+    background: #E9EEF2 !important;
 }
 
 /* Dashboard hero sections */
@@ -4081,7 +4083,7 @@ body,
 .teacher-hero,
 .dashboard-hero,
 .unified-tests-hero {
-    background: #623858 !important;
+    background: linear-gradient(115deg, #35495E, #52677F 65%, #6F9C98) !important;
     color: #ffffff !important;
 }
 
@@ -4091,8 +4093,8 @@ body,
 .btn-small:not(.btn-small-danger),
 button.primary,
 input[type="submit"] {
-    background: #623858 !important;
-    border-color: #623858 !important;
+    background: #52677F !important;
+    border-color: #52677F !important;
     color: #ffffff !important;
 }
 
@@ -4101,8 +4103,8 @@ input[type="submit"] {
 .btn-primary:hover,
 .btn-small:not(.btn-small-danger):hover,
 button.primary:hover {
-    background: #4f2c49 !important;
-    border-color: #4f2c49 !important;
+    background: #35495E !important;
+    border-color: #35495E !important;
 }
 
 /* Active navigation and tabs */
@@ -4111,14 +4113,14 @@ button.primary:hover {
 .nav-link.active,
 .tab.active,
 .active-tab {
-    background: #79536f !important;
+    background: #52677F !important;
     color: #ffffff !important;
 }
 
 /* Links */
 
 a:not(.btn):not(.btn-primary) {
-    color: #623858;
+    color: #52677F;
 }
 
 /* Icons and icon containers */
@@ -4126,8 +4128,8 @@ a:not(.btn):not(.btn-primary) {
 .stat-icon,
 .card-icon,
 .feature-icon {
-    color: #623858 !important;
-    background: #f2eaf1 !important;
+    color: #527D79 !important;
+    background: #E7F0EF !important;
 }
 
 /* Cards */
@@ -4137,7 +4139,7 @@ a:not(.btn):not(.btn-primary) {
 .dashboard-card,
 .card {
     background: #ffffff;
-    border-color: #e9e1e8;
+    border-color: #DCE3E8;
 }
 
 /* Highlighted sections */
@@ -4145,8 +4147,8 @@ a:not(.btn):not(.btn-primary) {
 .active-question-box,
 .assessment-status,
 .import-info {
-    background: #f2eaf1 !important;
-    border-color: #d9c5d5 !important;
+    background: #E9EEF2 !important;
+    border-color: #DCE3E8 !important;
 }
 
 /* Input focus */
@@ -4154,16 +4156,16 @@ a:not(.btn):not(.btn-primary) {
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: #623858 !important;
-    box-shadow: 0 0 0 3px rgba(98, 56, 88, .12) !important;
+    border-color: #6F9C98 !important;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .18) !important;
 }
 
 /* Preserve danger and success colours */
 
 .btn-danger,
 .btn-small-danger {
-    background: #dc3545 !important;
-    border-color: #dc3545 !important;
+    background: #C87575 !important;
+    border-color: #C87575 !important;
 }
 
 /* Student roster display */
@@ -4189,7 +4191,7 @@ textarea:focus {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #6366f1, #14b8a6);
+    background: linear-gradient(135deg, #52677F, #6F9C98);
     color: #ffffff;
     font-size: 17px;
     font-weight: 700;
@@ -4202,7 +4204,7 @@ textarea:focus {
 }
 
 .student-roster-row:hover {
-    background: rgba(20, 184, 166, .045);
+    background: rgba(111, 156, 152, .08);
 }
 
 .token-cell {
@@ -4215,7 +4217,7 @@ textarea:focus {
 .tm-create-illustration {
     min-height: 190px;
     border-radius: 17px;
-    background: linear-gradient(145deg, #f4edff, #e8ddff);
+    background: linear-gradient(145deg, #E9EEF2, #E7F0EF);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -5304,606 +5306,1326 @@ textarea:focus {
         grid-template-columns: 1fr;
     }
 }
-
-/* ==========================================================
-   QURIO SPARK — FINAL UNIFIED BLUE / PURPLE THEME
-   Apply consistently across ALL application pages.
-   ========================================================== */
+/* ==========================================
+   QURIO SPARK - SLATE BLUE & MUTED TEAL THEME
+   Shared Layout and Navigation
+========================================== */
 
 :root {
-    --primary: #354A9A !important;
-    --primary-dark: #203253 !important;
-    --primary-light: #F0ECFC !important;
-    --secondary: #7546D8 !important;
-    --accent: #25C4E8 !important;
+    --primary: #52677F;
+    --primary-dark: #35495E;
+    --secondary: #6F9C98;
+    --secondary-dark: #527D79;
 
-    --sidebar-bg: #203253;
-    --sidebar-active: #294C70;
-    --page-bg: #F4F3FC;
-    --card-bg: #FFFFFF;
-    --heading-color: #263D5A;
-    --text-color: #354A68;
-    --muted-color: #64748B;
-    --border-color: #E1E3F1;
-    --table-header: #F0ECFC;
+    --background: #F5F7F8;
+    --surface: #FFFFFF;
+    --sidebar-bg: #E9EEF2;
 
-    --primary-gradient: linear-gradient(110deg, #354A9A, #7546D8);
-    --icon-gradient: linear-gradient(135deg, #7660E9, #20C3E9);
+    --text: #283541;
+    --text-primary: #283541;
+    --text-light: #74818C;
+    --text-secondary: #74818C;
+
+    --border: #DCE3E8;
 }
 
-/* GLOBAL BACKGROUND AND TEXT */
+/* Main workspace */
 
-html,
 body {
-    background: #F4F3FC !important;
-    color: #354A68 !important;
-}
-
-body,
-button,
-input,
-select,
-textarea {
-    font-family: inherit;
+    background: var(--background) !important;
+    color: var(--text-primary);
 }
 
 .main-area,
-.main-content,
-.dashboard-container,
-.content-area,
-.page-content,
-main {
-    background: #F4F3FC !important;
+.main-content {
+    background: var(--background) !important;
 }
 
-/* SIDEBAR */
+/* Sidebar */
 
 .sidebar {
-    background: #203253 !important;
+    background: var(--sidebar-bg) !important;
+    color: var(--primary-dark) !important;
+    border-right: 1px solid var(--border);
+}
+
+/* Brand */
+
+.brand-lockup {
+    color: var(--primary-dark) !important;
+}
+
+.brand-lockup b {
+    color: var(--primary-dark) !important;
+}
+
+.brand-lockup small {
+    color: var(--text-secondary) !important;
+}
+
+.brand-mark {
+    background: var(--primary) !important;
+}
+
+/* Sidebar headings */
+
+.sidebar-caption {
+    color: var(--text-secondary) !important;
+}
+
+/* Navigation links */
+
+.side-link {
+    color: var(--primary-dark) !important;
+    transition: all 0.2s ease;
+}
+
+.side-link .nav-icon {
+    color: var(--secondary-dark) !important;
+}
+
+.side-link:hover {
+    background: #DCE5EA !important;
+    color: var(--primary-dark) !important;
+}
+
+/* Active navigation */
+
+.side-link.active {
+    background: var(--primary) !important;
     color: #FFFFFF !important;
-    border-color: #203253 !important;
+    border-left: 4px solid var(--secondary) !important;
+    box-shadow: none !important;
 }
 
-.sidebar *,
-.sidebar a,
-.sidebar span,
-.sidebar p {
-    color: #FFFFFF;
+.side-link.active .nav-icon {
+    color: #FFFFFF !important;
 }
 
-.sidebar a {
+/* User information */
+
+.sidebar-user {
+    border-top: 1px solid var(--border) !important;
+}
+
+.user-meta b {
+    color: var(--primary-dark) !important;
+}
+
+.user-meta small {
+    color: var(--text-secondary) !important;
+}
+
+.logout-icon {
+    color: var(--primary) !important;
+}
+
+.logout-icon:hover {
+    background: #DCE5EA !important;
+}
+
+/* Top navigation */
+
+.workspace-topbar,
+.mobile-topbar {
+    background: #FFFFFF !important;
+    color: var(--primary-dark) !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.topbar-divider {
+    color: var(--secondary) !important;
+}
+
+.topbar-user {
+    color: var(--text-secondary) !important;
+}
+
+.mobile-menu-toggle {
+    color: var(--primary-dark) !important;
     background: transparent !important;
 }
 
-.sidebar a:hover,
-.sidebar a.active,
-.sidebar .active,
-.sidebar .nav-link.active {
-    background: #294C70 !important;
-    color: #FFFFFF !important;
-    border-left-color: #25C4E8 !important;
+/* Footer */
+
+.workspace-footer {
+    color: var(--text-secondary) !important;
 }
 
-.sidebar a:hover *,
-.sidebar a.active *,
-.sidebar .nav-link.active * {
+/* Responsive sidebar shadow */
+
+@media (max-width: 680px) {
+    .mobile-topbar {
+        background: var(--sidebar-bg) !important;
+    }
+
+    .mobile-topbar a {
+        color: var(--primary-dark) !important;
+    }
+}
+
+/* QURIO SPARK - Slate Blue & Muted Teal Corrections */
+
+body,
+.main-area,
+.main-content,
+.dashboard-container {
+    background: #F5F7F8 !important;
+    color: #283541 !important;
+}
+
+/* Active sidebar menu */
+.sidebar .side-link.active,
+.sidebar .side-link[aria-current="page"] {
+    background: #52677F !important;
     color: #FFFFFF !important;
 }
 
-/* TOP NAVIGATION */
+/* Sidebar hover */
+.sidebar .side-link:hover {
+    background: #DCE5EA !important;
+    color: #35495E !important;
+}
 
-.topbar,
-.top-bar,
-header:not(.teacher-welcome):not(.admin-hero),
-.breadcrumb-bar {
+/* Brand accent */
+.brand-mark {
+    background: #6F9C98 !important;
+    color: #FFFFFF !important;
+}
+
+/* Sidebar border */
+.sidebar {
+    border-right: 1px solid #DCE3E8 !important;
+}
+
+/* Main headings */
+.main-content h1,
+.main-content h2,
+.main-content h3 {
+    color: #35495E !important;
+}
+/* Sidebar inactive menu readability */
+.sidebar .side-link:not(.active) {
+    color: #35495E !important;
+}
+
+.sidebar .side-link:not(.active) .nav-icon {
+    color: #6F9C98 !important;
+}
+
+/* Brand text */
+.brand-lockup,
+.brand-lockup b {
+    color: #35495E !important;
+}
+
+/* Breadcrumb */
+.workspace-topbar,
+.workspace-topbar a {
+    color: #52677F !important;
+}
+/* ==========================================
+   QURIO SPARK - ADMIN DASHBOARD THEME
+   Slate Blue & Muted Teal
+========================================== */
+
+/* Dashboard Hero */
+.admin-hero {
+    background: linear-gradient(
+        115deg,
+        #35495E 0%,
+        #52677F 65%,
+        #6F9C98 100%
+    ) !important;
+    color: #FFFFFF !important;
+    border: 1px solid #DCE3E8;
+    box-shadow: 0 12px 30px rgba(53, 73, 94, 0.12) !important;
+}
+
+.admin-hero .eyebrow {
+    color: #DCE9E8 !important;
+}
+
+.admin-hero h1 {
+    color: #FFFFFF !important;
+}
+
+.admin-hero > p:not(.eyebrow) {
+    color: #EDF3F3 !important;
+}
+
+/* Dashboard Metric Cards */
+.admin-metric {
     background: #FFFFFF !important;
-    color: #263D5A !important;
-    border-color: #E1E3F1 !important;
+    border: 1px solid #DCE3E8 !important;
+    border-radius: 17px !important;
+    box-shadow: 0 5px 18px rgba(53, 73, 94, 0.06) !important;
 }
 
-/* HEADINGS */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.page-title,
-.panel-heading,
-.section-heading {
-    color: #263D5A !important;
+.admin-metric:hover {
+    border-color: #6F9C98 !important;
+    box-shadow: 0 12px 25px rgba(53, 73, 94, 0.12) !important;
 }
 
-p,
-label,
-small,
+.admin-metric .symbol {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.admin-metric:nth-child(2) .symbol,
+.admin-metric:nth-child(3) .symbol {
+    background: #E9EEF2 !important;
+    color: #52677F !important;
+}
+
+.admin-metric small {
+    color: #74818C !important;
+}
+
+/* Final theme layer: keep late legacy page rules on the shared palette. */
+:root {
+    --primary: #52677F !important;
+    --primary-dark: #35495E !important;
+    --primary-light: #E9EEF2 !important;
+    --secondary: #6F9C98 !important;
+    --secondary-dark: #527D79 !important;
+    --accent: #6F9C98 !important;
+    --background: #F5F7F8 !important;
+    --surface: #FFFFFF !important;
+    --sidebar-bg: #E9EEF2 !important;
+    --text: #283541 !important;
+    --text-primary: #283541 !important;
+    --text-light: #74818C !important;
+    --text-secondary: #74818C !important;
+    --border: #DCE3E8 !important;
+    --success: #5D927B !important;
+    --success-light: #E8F2ED !important;
+    --warning: #D5A45C !important;
+    --warning-light: #FBF2E3 !important;
+    --danger: #C87575 !important;
+    --danger-light: #FAEEEE !important;
+    --qs-ink: #283541 !important;
+    --qs-violet: #52677F !important;
+    --qs-teal: #6F9C98 !important;
+    --qs-muted: #74818C !important;
+    --qs-line: #DCE3E8 !important;
+}
+
+body,
+.main-area,
+.main-content,
+.dashboard-container {
+    background: var(--background) !important;
+    color: var(--text-primary) !important;
+}
+
+.sidebar {
+    background: var(--sidebar-bg) !important;
+    color: var(--primary-dark) !important;
+    border-right: 1px solid var(--border) !important;
+}
+
+.sidebar .brand-lockup,
+.sidebar .brand-lockup b,
+.sidebar .side-link:not(.active),
+.sidebar .user-meta b {
+    color: var(--primary-dark) !important;
+}
+
+.sidebar .brand-lockup small,
+.sidebar .sidebar-caption,
+.sidebar .user-meta small {
+    color: var(--text-secondary) !important;
+}
+
+.sidebar .side-link .nav-icon {
+    color: var(--secondary-dark) !important;
+}
+
+.sidebar .side-link:hover {
+    background: var(--border) !important;
+    color: var(--primary-dark) !important;
+}
+
+.sidebar .side-link.active,
+.sidebar .side-link[aria-current="page"] {
+    background: var(--primary) !important;
+    color: #FFFFFF !important;
+    border-left-color: var(--secondary) !important;
+}
+
+.sidebar .side-link.active .nav-icon,
+.brand-mark {
+    color: #FFFFFF !important;
+}
+
+.brand-mark {
+    background: var(--primary) !important;
+}
+
+.workspace-topbar,
+.mobile-topbar {
+    background: #FFFFFF !important;
+    color: var(--primary-dark) !important;
+    border-color: var(--border) !important;
+}
+
+.workspace-topbar a,
+.logout-icon {
+    color: var(--primary) !important;
+}
+
+.workspace-footer,
+.topbar-user,
 .text-muted,
-.helper-text {
-    color: #64748B;
+.muted {
+    color: var(--text-secondary) !important;
 }
 
-/* HERO / WELCOME SECTIONS */
-
-.admin-hero,
-.teacher-hero,
-.dashboard-hero,
-.unified-tests-hero,
-.teacher-dashboard .teacher-welcome,
-.page-hero,
-.tm-page-hero {
-    background: linear-gradient(110deg, #354A9A, #7546D8) !important;
-    color: #FFFFFF !important;
+.main-content h1,
+.main-content h2,
+.main-content h3,
+.page-heading h1,
+.panel-heading h2 {
+    color: var(--primary-dark);
 }
-
-.admin-hero *,
-.teacher-hero *,
-.dashboard-hero *,
-.unified-tests-hero *,
-.teacher-dashboard .teacher-welcome *,
-.page-hero *,
-.tm-page-hero * {
-    color: #FFFFFF !important;
-}
-
-.admin-hero h1,
-.teacher-hero h1,
-.dashboard-hero h1,
-.teacher-dashboard .teacher-welcome h1 {
-    color: #FFFFFF !important;
-    font-weight: 800 !important;
-}
-
-.admin-hero p,
-.teacher-hero p,
-.dashboard-hero p,
-.teacher-dashboard .teacher-welcome p {
-    color: #FFFFFF !important;
-    opacity: 1 !important;
-}
-
-.admin-hero .eyebrow,
-.teacher-hero .eyebrow,
-.dashboard-hero .eyebrow {
-    color: #FFFFFF !important;
-}
-
-/* PRIMARY BUTTONS */
 
 button,
-.btn,
+.button-link,
 .btn-primary,
-.btn-small:not(.btn-small-danger),
-button.primary,
+.primary-button,
+button[type="submit"],
 input[type="submit"],
 .create-classroom-button,
-.create-teacher-btn,
-.tm-create-submit,
-.select-class-btn,
-.assign-save-btn,
-.toolbar-button.regulation-button {
-    background: #354A9A !important;
-    border-color: #354A9A !important;
-    color: #FFFFFF !important;
+.regulation-button {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
 }
 
 button:hover,
-.btn:hover,
+.button-link:hover,
 .btn-primary:hover,
-.btn-small:not(.btn-small-danger):hover,
-button.primary:hover,
+.primary-button:hover,
+button[type="submit"]:hover,
 input[type="submit"]:hover,
 .create-classroom-button:hover,
-.create-teacher-btn:hover,
-.tm-create-submit:hover,
-.select-class-btn:hover,
-.assign-save-btn:hover {
-    background: #294C70 !important;
-    border-color: #294C70 !important;
-    color: #FFFFFF !important;
+.regulation-button:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
 }
 
-/* SECONDARY BUTTONS */
-
 .btn-secondary,
-.secondary-button,
-.toolbar-button {
-    background: #F0ECFC !important;
-    border: 1px solid #D9D5F0 !important;
-    color: #354A9A !important;
+.toolbar-button,
+.icon-button {
+    background: #FFFFFF;
+    border-color: var(--border);
+    color: var(--primary);
 }
 
 .btn-secondary:hover,
-.secondary-button:hover,
-.toolbar-button:hover {
-    background: #E5E0F8 !important;
-    color: #203253 !important;
+.toolbar-button:hover,
+.icon-button:hover {
+    background: var(--sidebar-bg);
+    color: var(--primary-dark);
 }
-
-/* REMOVE PINK AND GREEN BUTTON STYLING */
-
-.create-classroom-button,
-.archive-section,
-.restore-section,
-.edit-section,
-.delete-section,
-.preview-button,
-.download-button,
-.import-button,
-.student-form button {
-    background: #354A9A !important;
-    border-color: #354A9A !important;
-    color: #FFFFFF !important;
-}
-
-.archive-section:hover,
-.restore-section:hover,
-.edit-section:hover,
-.delete-section:hover {
-    background: #294C70 !important;
-    color: #FFFFFF !important;
-}
-
-/* CARDS AND PANELS */
-
-.card,
-.stat-card,
-.feature-card,
-.dashboard-card,
-.classroom-directory,
-.create-classroom-panel,
-.workflow-step,
-.assessments-panel,
-.teacher-stat-card,
-.teacher-action-card,
-.teacher-live-card,
-.teacher-table-card,
-.teacher-classroom-panel,
-.teacher-classroom-card,
-.student-card,
-.panel,
-.section-card,
-.teacher-row {
-    background: #FFFFFF !important;
-    border: 1px solid #E1E3F1 !important;
-    color: #354A68 !important;
-    box-shadow: 0 5px 20px rgba(32, 50, 83, 0.06) !important;
-}
-
-.card h1,
-.card h2,
-.card h3,
-.stat-card h3,
-.feature-card h3,
-.dashboard-card h3,
-.teacher-classroom-card h3 {
-    color: #263D5A !important;
-}
-
-/* STATISTICS */
-
-.stat-icon,
-.card-icon,
-.feature-icon,
-.teacher-stat-icon,
-.action-card-icon,
-.live-heading-icon,
-.workflow-step-number,
-.year-icon-badge,
-.class-icon-badge {
-    background: linear-gradient(135deg, #7660E9, #20C3E9) !important;
-    color: #FFFFFF !important;
-}
-
-.stat-icon *,
-.card-icon *,
-.feature-icon *,
-.teacher-stat-icon *,
-.action-card-icon *,
-.live-heading-icon * {
-    color: #FFFFFF !important;
-}
-
-/* STATISTIC NUMBERS */
-
-.stat-card strong,
-.teacher-stat-info strong,
-.teacher-live-stat strong,
-.dashboard-stat strong {
-    color: #263D5A !important;
-}
-
-/* TABLES */
-
-table {
-    background: #FFFFFF !important;
-    color: #354A68 !important;
-    border-color: #E1E3F1 !important;
-}
-
-thead,
-thead tr,
-table th {
-    background: #F0ECFC !important;
-    color: #263D5A !important;
-}
-
-table th {
-    font-weight: 800 !important;
-}
-
-table td {
-    background: #FFFFFF !important;
-    color: #354A68 !important;
-    border-color: #E1E3F1 !important;
-}
-
-table tbody tr:hover td {
-    background: #F4F3FC !important;
-}
-
-/* INPUTS AND DROPDOWNS */
 
 input,
 select,
 textarea {
-    background: #FFFFFF !important;
-    color: #263D5A !important;
-    border: 1px solid #D9DDEC !important;
+    border-color: var(--border);
+    background: #FFFFFF;
+    color: var(--text-primary);
 }
 
 input::placeholder,
 textarea::placeholder {
-    color: #8290A7 !important;
-    opacity: 1 !important;
+    color: var(--text-secondary);
+    opacity: 1;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: #25C4E8 !important;
-    box-shadow: 0 0 0 3px rgba(37, 196, 232, 0.16) !important;
-    outline: none !important;
+    border-color: var(--secondary) !important;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .18) !important;
 }
 
-/* CLASSROOM ACCORDIONS */
+.admin-metric,
+.admin-action,
+.admin-details,
+.classroom-directory,
+.create-classroom-panel,
+.panel,
+.metric-card,
+.card,
+.feature-card,
+.dashboard-card {
+    background: #FFFFFF;
+    border-color: var(--border);
+}
 
-.academic-directory .academic-year-card,
-.academic-directory .class-card {
+.admin-metric small,
+.admin-action p,
+.admin-details small,
+.admin-empty {
+    color: var(--text-secondary);
+}
+
+.admin-metric strong,
+.admin-action h2,
+.admin-detail-list strong,
+.classroom-directory h2,
+.create-classroom-panel h2 {
+    color: var(--primary-dark);
+}
+
+.admin-metric .symbol,
+.admin-action .action-icon,
+.stat-icon,
+.card-icon,
+.feature-icon {
+    background: #E7F0EF;
+    color: var(--secondary-dark);
+}
+
+.admin-metric:nth-child(2) .symbol,
+.admin-metric:nth-child(3) .symbol {
+    background: var(--sidebar-bg);
+    color: var(--primary);
+}
+
+.admin-action b,
+.text-link,
+a.text-link {
+    color: var(--secondary-dark);
+}
+
+.admin-action:hover,
+.teacher-classroom-card:hover,
+.teacher-shortcut-card:hover {
+    border-color: var(--secondary);
+}
+
+.teacher-classroom-heading h1,
+.teacher-classroom-toolbar h2,
+.teacher-shortcut-heading h2,
+.teacher-classroom-card h3,
+.teacher-shortcut-card {
+    color: var(--primary-dark);
+}
+
+.teacher-classroom-heading p,
+.teacher-classroom-toolbar p,
+.teacher-shortcut-heading p,
+.teacher-classroom-card p,
+.teacher-shortcut-card small {
+    color: var(--text-secondary);
+}
+
+.teacher-class-search,
+.teacher-classroom-panel {
+    background: #FFFFFF;
+    border-color: var(--border);
+}
+
+.teacher-class-search:focus {
+    border-color: var(--secondary);
+}
+
+.academic-directory .academic-year-student-badge,
+.academic-directory .class-student-badge {
+    background: #E7F0EF;
+    color: var(--secondary-dark);
+}
+
+.student-display-name,
+.student-roster-row td,
+.token-cell {
+    color: var(--text-primary) !important;
+}
+
+.student-avatar {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #FFFFFF;
+}
+
+.student-roster-row:hover {
+    background: rgba(111, 156, 152, .08);
+}
+
+.table-wrapper thead th,
+.q-student-table thead th {
+    background: var(--sidebar-bg);
+    color: var(--primary-dark);
+}
+
+.table-wrapper tbody td,
+.q-student-table tbody td {
+    color: var(--text-primary);
+}
+
+.status-completed,
+.message.success,
+.form-success {
+    background: var(--success-light);
+    color: var(--success);
+}
+
+.status-in_progress {
+    background: var(--warning-light);
+    color: #805800;
+}
+
+.message.error,
+.field-error,
+.form-error {
+    color: #9B4F4F;
+}
+
+.btn-danger,
+.btn-small-danger,
+.delete-confirm-button {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #FFFFFF;
+}
+
+button:disabled,
+.btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.admin-metric strong {
+    color: #35495E !important;
+}
+
+/* Dashboard Action Cards */
+.admin-action {
     background: #FFFFFF !important;
-    border-color: #E1E3F1 !important;
+    border: 1px solid #DCE3E8 !important;
+    border-radius: 17px !important;
+    box-shadow: 0 5px 18px rgba(53, 73, 94, 0.06) !important;
 }
 
-.academic-directory .academic-year-head,
-.academic-directory .class-head {
+.admin-action:hover {
+    border-color: #6F9C98 !important;
+    box-shadow: 0 12px 25px rgba(53, 73, 94, 0.12) !important;
+}
+
+.admin-action .action-icon {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.admin-action h2 {
+    color: #35495E !important;
+}
+
+.admin-action p {
+    color: #74818C !important;
+}
+
+.admin-action b {
+    color: #527D79 !important;
+}
+
+/* Dashboard Detail Sections */
+.admin-details {
     background: #FFFFFF !important;
-    color: #263D5A !important;
+    border: 1px solid #DCE3E8 !important;
+    border-radius: 17px !important;
+    box-shadow: 0 5px 18px rgba(53, 73, 94, 0.05) !important;
 }
 
-.academic-directory .academic-year-head:hover,
-.academic-directory .class-head:hover {
-    background: #F0ECFC !important;
+.admin-detail-list {
+    color: #35495E !important;
 }
 
-.academic-directory .academic-year-copy h2,
-.academic-directory .class-header-copy h3,
-.academic-directory .section-main strong {
-    color: #263D5A !important;
+.admin-empty {
+    color: #74818C !important;
+}
+/* ============================================
+   QURIO SPARK
+   UNIFIED SLATE BLUE & MUTED TEAL THEME
+   Teacher Accounts + Classes & Students
+============================================ */
+
+/* ---------- TEACHER ACCOUNTS ---------- */
+
+.teacher-management .tm-heading-icon,
+.teacher-management .tm-title-icon,
+.teacher-management .tm-list-icon {
+    background: #E9EEF2 !important;
+    color: #52677F !important;
 }
 
-.academic-directory .academic-year-body,
-.academic-directory .class-body {
-    background: #F4F3FC !important;
-}
-
-.academic-directory .section-row {
+.teacher-management .tm-panel {
     background: #FFFFFF !important;
-    border-color: #E1E3F1 !important;
+    border-color: #DCE3E8 !important;
+    box-shadow: 0 6px 22px rgba(53, 73, 94, .06) !important;
 }
 
-.academic-directory .chevron {
-    background: #F0ECFC !important;
-    color: #354A9A !important;
+.teacher-management .tm-create-illustration {
+    background: #E9EEF2 !important;
 }
 
-/* TEACHER ACCOUNTS */
-
-.tm-create-illustration {
-    background: #F0ECFC !important;
+.teacher-management .tm-illustration-text {
+    color: #35495E !important;
 }
 
-.tm-create-illustration strong,
-.tm-create-illustration .tm-illustration-text strong {
-    color: #354A9A !important;
+.teacher-management .tm-section-title,
+.teacher-management .tm-list-heading {
+    color: #35495E !important;
 }
 
-.tm-create-illustration span,
-.tm-create-illustration .tm-illustration-text span {
-    color: #64748B !important;
+.teacher-management .tm-create-submit,
+.teacher-management .select-class-btn,
+.teacher-management .assign-save-btn {
+    background: #52677F !important;
+    color: #FFFFFF !important;
+    border-color: #52677F !important;
 }
 
-.select-class-btn,
-.assign-save-btn {
-    background: #354A9A !important;
+.teacher-management .tm-create-submit:hover,
+.teacher-management .select-class-btn:hover,
+.teacher-management .assign-save-btn:hover {
+    background: #35495E !important;
+    border-color: #35495E !important;
+}
+
+.teacher-management .teacher-row {
+    background: #FFFFFF !important;
+    border: 1px solid #DCE3E8 !important;
+    box-shadow: 0 5px 18px rgba(53, 73, 94, .05) !important;
+}
+
+.teacher-management .teacher-row:hover {
+    border-color: #6F9C98 !important;
+}
+
+.teacher-management .tm-avatar {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.teacher-management .selected-class-tag {
+    background: #E9EEF2 !important;
+    color: #35495E !important;
+    border-color: #DCE3E8 !important;
+}
+
+.teacher-management .edit-staff-btn {
+    background: #FFFFFF !important;
+    color: #52677F !important;
+    border-color: #52677F !important;
+}
+
+.teacher-management .edit-staff-btn:hover {
+    background: #E9EEF2 !important;
+}
+
+.teacher-management .tm-breadcrumb {
+    color: #52677F !important;
+}
+
+/* ---------- CLASSES & STUDENTS ---------- */
+
+.classroom-page-heading .eyebrow,
+.create-classroom-panel > .eyebrow {
+    color: #527D79 !important;
+}
+
+.classroom-page-heading h1,
+.create-classroom-panel h2 {
+    color: #35495E !important;
+}
+
+.classroom-page-heading > p:not(.eyebrow) {
+    color: #74818C !important;
+}
+
+.classroom-directory,
+.create-classroom-panel {
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
+    box-shadow: 0 6px 22px rgba(53, 73, 94, .06) !important;
+}
+
+.create-icon {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.regulation-button,
+.create-classroom-button {
+    background: #52677F !important;
+    color: #FFFFFF !important;
+    border-color: #52677F !important;
+}
+
+.regulation-button:hover,
+.create-classroom-button:hover {
+    background: #35495E !important;
+    border-color: #35495E !important;
+}
+
+.toolbar-button {
+    color: #52677F !important;
+    border-color: #DCE3E8 !important;
+}
+
+.toolbar-button:hover {
+    background: #E9EEF2 !important;
+}
+
+.create-classroom-panel .stack-form label {
+    color: #35495E !important;
+}
+
+.create-classroom-panel input {
+    border-color: #DCE3E8 !important;
+}
+
+.create-classroom-panel input:focus {
+    border-color: #6F9C98 !important;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .15) !important;
+}
+
+/* ---------- CLASS DIRECTORY ---------- */
+
+.class-group {
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
+}
+
+.class-group-head {
+    background: #E9EEF2 !important;
+}
+
+.class-group-head h3 {
+    color: #35495E !important;
+}
+
+.class-group-head small {
+    color: #74818C !important;
+}
+
+.class-section-row {
+    color: #35495E !important;
+    border-color: #DCE3E8 !important;
+}
+
+.class-section-row:hover {
+    background: #F5F7F8 !important;
+    border-color: #6F9C98 !important;
+}
+
+.section-dot {
+    background: #6F9C98 !important;
+}
+
+.section-badge {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.section-card:hover,
+.section-card:focus-within {
+    border-color: #6F9C98 !important;
+    background: #F5F7F8 !important;
+}
+
+/* ---------- COMMON FORM AND DIALOG BUTTONS ---------- */
+
+.btn-secondary {
+    background: #FFFFFF !important;
+    color: #52677F !important;
+    border-color: #DCE3E8 !important;
+}
+
+.btn-secondary:hover {
+    background: #E9EEF2 !important;
+}
+
+.delete-confirm-button {
+    background: #C87575 !important;
     color: #FFFFFF !important;
 }
 
-.selected-class-tag {
-    background: #F0ECFC !important;
-    color: #354A9A !important;
-    border-color: #D9D5F0 !important;
+/* ---------- COMMON TEXT ---------- */
+
+.classroom-directory,
+.create-classroom-panel,
+.teacher-management {
+    color: #283541;
 }
 
-.teacher-row:hover {
-    border-color: #25C4E8 !important;
+/* Last-resort cascade guard for legacy component rules and inline page skins. */
+:root {
+    --primary: #52677F !important;
+    --primary-dark: #35495E !important;
+    --primary-light: #E9EEF2 !important;
+    --secondary: #6F9C98 !important;
+    --secondary-dark: #527D79 !important;
+    --accent: #6F9C98 !important;
+    --background: #F5F7F8 !important;
+    --surface: #FFFFFF !important;
+    --sidebar-bg: #E9EEF2 !important;
+    --text: #283541 !important;
+    --text-primary: #283541 !important;
+    --text-light: #74818C !important;
+    --text-secondary: #74818C !important;
+    --border: #DCE3E8 !important;
+    --success: #5D927B !important;
+    --warning: #D5A45C !important;
+    --danger: #C87575 !important;
+    --qs-ink: #283541 !important;
+    --qs-violet: #52677F !important;
+    --qs-teal: #6F9C98 !important;
+    --qs-muted: #74818C !important;
+    --qs-line: #DCE3E8 !important;
 }
 
-/* TEACHER DASHBOARD */
+body,
+body[data-role="admin"],
+body[data-role="teacher"],
+.main-content,
+.main-area,
+.dashboard-container {
+    background: #F5F7F8 !important;
+    color: #283541 !important;
+}
+
+.sidebar,
+.sidebar[style] {
+    background: #E9EEF2 !important;
+    color: #35495E !important;
+    border-right: 1px solid #DCE3E8 !important;
+}
+
+.sidebar .brand-lockup,
+.sidebar .brand-lockup b,
+.sidebar .user-meta b,
+.sidebar .side-link:not(.active),
+.sidebar a:not(.logout-icon) {
+    color: #35495E !important;
+}
+
+.sidebar .brand-lockup small,
+.sidebar .sidebar-caption,
+.sidebar .user-meta small {
+    color: #74818C !important;
+}
+
+.sidebar .side-link .nav-icon {
+    color: #527D79 !important;
+}
+
+.sidebar .side-link:hover {
+    background: #DCE3E8 !important;
+    color: #35495E !important;
+}
+
+.sidebar .side-link.active,
+.sidebar .side-link[aria-current="page"] {
+    background: #52677F !important;
+    color: #FFFFFF !important;
+    border-left-color: #6F9C98 !important;
+}
+
+.sidebar .side-link.active .nav-icon,
+.brand-mark,
+.mobile-menu-toggle {
+    color: #FFFFFF !important;
+}
+
+.brand-mark {
+    background: #52677F !important;
+}
+
+.workspace-topbar,
+.mobile-topbar {
+    background: #FFFFFF !important;
+    color: #35495E !important;
+    border-color: #DCE3E8 !important;
+}
+
+.workspace-topbar a,
+.logout-icon {
+    color: #52677F !important;
+}
+
+.workspace-footer,
+.topbar-user,
+.text-muted,
+.muted {
+    color: #74818C !important;
+}
+
+.main-content h1,
+.main-content h2,
+.main-content h3,
+.page-heading h1,
+.panel-heading h2 {
+    color: #35495E !important;
+}
+
+.admin-hero,
+.teacher-hero,
+.dashboard-hero,
+.unified-tests-hero,
+.q-student-page .q-student-hero {
+    background: linear-gradient(115deg, #35495E, #52677F 65%, #6F9C98) !important;
+    color: #FFFFFF !important;
+}
+
+.admin-hero h1,
+.admin-hero h2,
+.admin-hero h3,
+.admin-hero > p,
+.admin-hero .eyebrow,
+.teacher-hero h1,
+.teacher-hero h2,
+.teacher-hero > p,
+.dashboard-hero h1,
+.dashboard-hero h2,
+.dashboard-hero > p,
+.unified-tests-hero h1,
+.unified-tests-hero h2,
+.unified-tests-hero > p,
+.q-student-page .q-student-hero h1,
+.q-student-page .q-student-hero p,
+.q-student-page .q-student-hero span {
+    color: #FFFFFF !important;
+}
+
+button,
+.button-link,
+.btn-primary,
+.primary-button,
+.action-button,
+button[type="submit"],
+input[type="submit"],
+.create-classroom-button,
+.regulation-button,
+.q-primary-button {
+    background: #52677F !important;
+    border-color: #52677F !important;
+    color: #FFFFFF !important;
+}
+
+button:hover,
+.button-link:hover,
+.btn-primary:hover,
+.primary-button:hover,
+.action-button:hover,
+button[type="submit"]:hover,
+input[type="submit"]:hover,
+.create-classroom-button:hover,
+.regulation-button:hover,
+.q-primary-button:hover {
+    background: #35495E !important;
+    border-color: #35495E !important;
+}
+
+.btn-secondary,
+.toolbar-button,
+.icon-button,
+.edit-staff-btn,
+.q-secondary-button {
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
+    color: #52677F !important;
+}
+
+.btn-secondary:hover,
+.toolbar-button:hover,
+.icon-button:hover,
+.edit-staff-btn:hover,
+.q-secondary-button:hover {
+    background: #E9EEF2 !important;
+    color: #35495E !important;
+}
+
+input,
+select,
+textarea {
+    border-color: #DCE3E8 !important;
+    background: #FFFFFF !important;
+    color: #283541 !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #74818C !important;
+    opacity: 1;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #6F9C98 !important;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .18) !important;
+}
+
+.panel,
+.card,
+.metric-card,
+.stat-card,
+.feature-card,
+.dashboard-card,
+.classroom-directory,
+.create-classroom-panel,
+.admin-metric,
+.admin-action,
+.admin-details,
+.teacher-row,
+.teacher-card,
+.class-card,
+.class-group,
+.class-group-head,
+.section-card,
+.dialog,
+.modal-content,
+.dropdown-menu {
+    background-color: #FFFFFF;
+    border-color: #DCE3E8;
+}
+
+.admin-metric small,
+.admin-action p,
+.admin-details small,
+.admin-empty,
+.teacher-info small,
+.teacher-summary small {
+    color: #74818C !important;
+}
+
+.admin-metric strong,
+.admin-action h2,
+.admin-detail-list strong,
+.teacher-info strong,
+.teacher-section-title,
+.class-group-head h3,
+.class-row-heading h3,
+.section-card-link strong {
+    color: #35495E !important;
+}
+
+.admin-metric .symbol,
+.admin-action .action-icon,
+.stat-icon,
+.card-icon,
+.feature-icon,
+.teacher-summary-icon {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.admin-action b,
+.text-link,
+a.text-link {
+    color: #527D79 !important;
+}
+
+.teacher-row h3,
+.tm-teacher-info h3,
+.tm-teacher-info h3 small,
+.tm-field label,
+.selected-heading,
+.class-option,
+.q-student-info strong,
+.student-display-name,
+.student-roster-row td,
+.token-cell {
+    color: #283541 !important;
+}
+
+.tm-status.active,
+.status-completed,
+.message.success,
+.flash.success,
+.form-success {
+    background: #E8F2ED;
+    color: #527D79;
+}
+
+.tm-status.inactive,
+.status-error,
+.message.error,
+.flash.error,
+.form-error,
+.field-error {
+    background: #FAEEEE;
+    color: #9B4F4F;
+}
+
+.status-in_progress {
+    background: #FBF2E3;
+    color: #35495E;
+}
+
+.btn-danger,
+.btn-small-danger,
+.delete-confirm-button,
+.delete-button,
+button.delete,
+.delete-class,
+.delete-student,
+.delete-question {
+    background: #C87575 !important;
+    border-color: #C87575 !important;
+    color: #FFFFFF !important;
+}
+
+.student-avatar {
+    background: linear-gradient(135deg, #52677F, #6F9C98) !important;
+    color: #FFFFFF !important;
+}
+
+.student-roster-row:hover {
+    background: rgba(111, 156, 152, .08) !important;
+}
+
+.academic-directory .academic-year-student-badge,
+.academic-directory .class-student-badge,
+.section-badge,
+.count-pill,
+.progress-pill {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.teacher-classroom-heading h1,
+.teacher-classroom-toolbar h2,
+.teacher-shortcut-heading h2,
+.teacher-classroom-card h3,
+.teacher-shortcut-card {
+    color: #35495E !important;
+}
+
+.teacher-classroom-heading p,
+.teacher-classroom-toolbar p,
+.teacher-shortcut-heading p,
+.teacher-classroom-card p,
+.teacher-shortcut-card small {
+    color: #74818C !important;
+}
+
+.table-wrapper thead th,
+.q-student-table thead th {
+    background: #E9EEF2 !important;
+    color: #35495E !important;
+}
+
+.table-wrapper tbody td,
+.q-student-table tbody td {
+    color: #283541 !important;
+}
 
 .teacher-dashboard {
-    color: #354A68 !important;
+    --td-purple: #52677F;
+    --td-blue: #6F9C98;
+    --td-pink: #6F9C98;
+    --td-yellow: #6F9C98;
+    --td-green: #5D927B;
+    --td-bg: #F5F7F8;
+    --td-text: #283541;
+    --td-muted: #74818C;
+    color: #283541 !important;
 }
 
 .teacher-dashboard .teacher-welcome {
-    background: linear-gradient(110deg, #354A9A, #7546D8) !important;
+    background: linear-gradient(115deg, #35495E, #52677F 65%, #6F9C98) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 12px 30px rgba(53, 73, 94, .15) !important;
 }
 
+.teacher-dashboard .welcome-label,
+.teacher-dashboard .welcome-content h1,
+.teacher-dashboard .welcome-content p,
+.teacher-dashboard .welcome-sparkle {
+    color: #FFFFFF !important;
+}
+
+.teacher-dashboard .teacher-welcome-button {
+    background: #FFFFFF !important;
+    color: #35495E !important;
+}
+
+.teacher-dashboard .teacher-stat-card,
+.teacher-dashboard .teacher-table-card,
+.teacher-dashboard .teacher-live-card {
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
+    box-shadow: 0 5px 18px rgba(53, 73, 94, .06) !important;
+}
+
+.teacher-dashboard .teacher-stat-icon,
+.teacher-dashboard .stat-purple .teacher-stat-icon,
+.teacher-dashboard .stat-blue .teacher-stat-icon,
+.teacher-dashboard .live-heading-icon,
+.teacher-dashboard .live-stat-icon,
+.teacher-dashboard .action-card-icon {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.teacher-dashboard .teacher-stat-info > span,
+.teacher-dashboard .teacher-stat-info small,
+.teacher-dashboard .teacher-section-heading p,
+.teacher-dashboard .teacher-action-card p,
+.teacher-dashboard .teacher-recent-table .table-subtext,
+.teacher-dashboard .teacher-live-header p,
+.teacher-dashboard .teacher-live-stat small,
+.teacher-dashboard .teacher-live-footer {
+    color: #74818C !important;
+}
+
+.teacher-dashboard .teacher-stat-info strong,
+.teacher-dashboard .teacher-section-heading h2,
+.teacher-dashboard .teacher-action-card h3,
+.teacher-dashboard .teacher-live-header h3,
+.teacher-dashboard .teacher-live-stat strong,
+.teacher-dashboard .teacher-recent-table td,
+.teacher-dashboard .teacher-recent-table td strong {
+    color: #283541 !important;
+}
+
+.teacher-dashboard .teacher-section-label,
+.teacher-dashboard .section-decoration,
+.teacher-dashboard .action-card-arrow,
+.teacher-dashboard .teacher-view-link {
+    color: #527D79 !important;
+}
+
+.teacher-dashboard .teacher-action-card,
 .teacher-dashboard .action-yellow,
 .teacher-dashboard .action-green,
 .teacher-dashboard .action-pink,
 .teacher-dashboard .action-indigo {
-    background: #F0ECFC !important;
-    border-color: #E1E3F1 !important;
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
 }
 
-.teacher-dashboard .teacher-action-card h3,
-.teacher-dashboard .teacher-action-card p {
-    color: #263D5A !important;
-}
-
-.teacher-dashboard .teacher-section-label {
-    color: #354A9A !important;
+.teacher-dashboard .teacher-action-card:hover,
+.teacher-dashboard .teacher-stat-card:hover {
+    border-color: #6F9C98 !important;
+    box-shadow: 0 12px 25px rgba(53, 73, 94, .12) !important;
 }
 
 .teacher-dashboard .teacher-recent-table th {
-    background: #F0ECFC !important;
-    color: #263D5A !important;
+    background: #E9EEF2 !important;
+    color: #35495E !important;
 }
 
-.teacher-dashboard .teacher-recent-table td {
-    background: #FFFFFF !important;
-    color: #354A68 !important;
+.teacher-dashboard .teacher-recent-table tbody tr:hover {
+    background: #F5F7F8 !important;
 }
 
-/* ASSESSMENTS AND WORKFLOW */
-
-.unified-tests-page {
-    background: #F4F3FC !important;
-}
-
-.workflow-step,
-.assessments-panel,
-.workflow-option-card {
-    background: #FFFFFF !important;
-    border-color: #E1E3F1 !important;
-}
-
-.workflow-step-number,
-.assessment-status {
-    background: #F0ECFC !important;
-    color: #354A9A !important;
-}
-
-.workflow-step-heading h2,
-.workflow-option-card h3 {
-    color: #263D5A !important;
-}
-
-.workflow-test-summary > div {
-    background: #F4F3FC !important;
-    border-color: #E1E3F1 !important;
-}
-
-.workflow-test-summary strong {
-    color: #263D5A !important;
-}
-
-/* RESULTS AND REPORTS */
-
-.results-card,
-.report-card,
-.assessment-card {
-    background: #FFFFFF !important;
-    border-color: #E1E3F1 !important;
-}
-
-.results-card h2,
-.report-card h2,
-.assessment-card h2 {
-    color: #263D5A !important;
-}
-
-.results-card .eyebrow,
-.report-card .eyebrow {
-    color: #354A9A !important;
-}
-
-/* BADGES AND LABELS */
-
-.badge,
-.status-badge,
-.promotion-badge,
-.class-student-badge,
-.academic-year-student-badge {
-    background: #F0ECFC !important;
-    color: #354A9A !important;
-    border-color: #D9D5F0 !important;
-}
-
-/* LINKS */
-
-a:not(.sidebar a) {
-    color: #354A9A;
-}
-
-a:hover:not(.sidebar a) {
-    color: #294C70;
-}
-
-/* STUDENT AVATARS */
-
-.student-avatar,
-.teacher-avatar,
-.avatar {
-    background: linear-gradient(135deg, #7660E9, #20C3E9) !important;
-    color: #FFFFFF !important;
-}
-
-/* DIALOGS */
-
-.dialog,
-dialog,
-.modal-content {
-    background: #FFFFFF !important;
-    color: #354A68 !important;
-    border-color: #E1E3F1 !important;
-}
-
-.dialog h2,
-.dialog h3,
-.modal-content h2 {
-    color: #263D5A !important;
-}
-
-/* FOOTER */
-
-footer,
-.page-footer {
-    background: #F4F3FC !important;
-    color: #64748B !important;
-    border-color: #E1E3F1 !important;
-}
-
-/* SCROLLBAR */
-
-* {
-    scrollbar-color: #354A9A #F0ECFC;
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 768px) {
-    .admin-hero,
-    .teacher-hero,
-    .dashboard-hero,
-    .teacher-dashboard .teacher-welcome {
-        padding: 25px !important;
-    }
-
-    .card,
-    .panel,
-    .workflow-step,
-    .assessments-panel {
-        min-width: 0;
-    }
+.teacher-dashboard .teacher-live-question {
+    background: #E9EEF2 !important;
+    color: #283541 !important;
 }
