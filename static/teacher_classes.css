@@ -1999,3 +1999,104 @@
         height: auto;
     }
 }
+/* =========================================
+   QURIO — STUDENT TABLE TYPOGRAPHY
+========================================= */
+
+.q-student-table thead th {
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: 0.4px;
+}
+
+.q-student-table tbody td {
+    font-size: 15px;
+    font-weight: 500;
+    padding-top: 19px;
+    padding-bottom: 19px;
+}
+
+.q-student-table tbody td:first-child {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.q-student-table .code-chip {
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.q-student-table .btn-small {
+    font-size: 13px;
+}
+/* Student table readability */
+.q-student-table thead th {
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.q-student-table tbody td {
+    font-size: 16px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+}
+
+.q-student-info strong {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.q-student-code {
+    font-size: 15px;
+    font-weight: 650;
+}
+/* NEAT STUDENT ACTIONS ALIGNMENT */
+
+.q-student-page .q-student-table th:last-child {
+    text-align: left;
+}
+
+.q-student-page .q-student-table td.q-student-actions-cell {
+    width: 1%;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.q-student-page .q-student-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+.q-student-page .q-student-action {
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.q-student-page .q-download-action {
+    min-width: 105px;
+}
+
+.q-student-page .edit-student {
+    min-width: 65px;
+}
+
+.q-student-page .q-remove-action {
+    min-width: 80px;
+}
+
+@media (max-width: 768px) {
+    .q-student-page .q-table-shell {
+        overflow-x: auto;
+    }
+
+    .q-student-page .q-student-table {
+        min-width: 650px;
+    }
+}
