@@ -1927,6 +1927,11 @@ def get_active_test():
         if row is None:
             return None
         test = dict(row)
+        test["question_count"] = connection.execute("""
+            SELECT COUNT(*)
+            FROM test_questions
+            WHERE test_id = ?
+        """, (test["id"],)).fetchone()[0]
         question = connection.execute("""
             SELECT q.*
             FROM test_questions tq JOIN questions q ON q.id = tq.question_id

@@ -1812,7 +1812,7 @@ footer {
 
 .scanner-session-bar {
     display: grid;
-    grid-template-columns: 0.8fr 0.8fr 1.4fr;
+    grid-template-columns: 0.8fr 0.8fr 1.4fr auto;
     gap: 10px;
     margin-bottom: 18px;
     padding: 14px 17px;
@@ -1834,9 +1834,15 @@ footer {
     margin-top: 4px;
     color: #2e3d56;
     font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+.scanner-question-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+    margin-top: 7px;
+    color: #5d6b80;
+    font-size: 12px;
 }
 
 .scanner-layout {

@@ -295,12 +295,19 @@
                 test: result.test
             };
             if (nextQuestionButton) {
-                 nextQuestionButton.disabled = !result.test;
+                const isFinalQuestion =
+                    result.test &&
+                    Number(result.test.current_position || 0) >=
+                    Number(result.test.question_count || 0);
+                nextQuestionButton.disabled = !result.test;
+                nextQuestionButton.textContent =
+                    isFinalQuestion ? "Finish Test" : "Next Question →";
             }
 
             const classLabel = document.getElementById("activeClass");
             const testLabel = document.getElementById("activeTest");
             const questionLabel = document.getElementById("activeQuestion");
+            const optionsContainer = document.getElementById("activeQuestionOptions");
 
             if (result.test) {
                 if (classLabel) {
@@ -314,8 +321,21 @@
 
                 if (questionLabel) {
                     questionLabel.textContent = result.question
-                        ? `Q${result.test.current_position}: ${result.question.question_text}`
+                        ? `Q${result.test.current_position} of ${result.test.question_count || 0}: ${result.question.question_text}`
                         : "No active question";
+                }
+
+                if (optionsContainer) {
+                    optionsContainer.innerHTML = "";
+                    if (result.question) {
+                        ["a", "b", "c", "d"].forEach(letter => {
+                            const option = result.question[`option_${letter}`];
+                            if (!option) return;
+                            const item = document.createElement("span");
+                            item.textContent = `${letter.toUpperCase()}. ${option}`;
+                            optionsContainer.appendChild(item);
+                        });
+                    }
                 }
 
             } else if (result.question) {
@@ -326,11 +346,22 @@
                     questionLabel.textContent =
                         `Q${result.question.id}: ${result.question.question_text}`;
                 }
+                if (optionsContainer) {
+                    optionsContainer.innerHTML = "";
+                    ["a", "b", "c", "d"].forEach(letter => {
+                        const option = result.question[`option_${letter}`];
+                        if (!option) return;
+                        const item = document.createElement("span");
+                        item.textContent = `${letter.toUpperCase()}. ${option}`;
+                        optionsContainer.appendChild(item);
+                    });
+                }
 
             } else {
                 if (classLabel) classLabel.textContent = "No active test";
                 if (testLabel) testLabel.textContent = "Start a test from the Tests page";
                 if (questionLabel) questionLabel.textContent = "No question active";
+                if (optionsContainer) optionsContainer.innerHTML = "";
             }
 
             await updateProgress();
@@ -659,47 +690,60 @@
     }
 
     async function nextQuestion() {
-    if (!context || !context.test || !context.test.id) {
-        setCameraStatus("No active test. Start a test first.", scanning);
-        return;
-    }
+        if (!context || !context.test || !context.test.id) {
+            setCameraStatus("No active test. Start a test first.", scanning);
+            return;
+        }
 
-    if (nextQuestionButton) {
-        nextQuestionButton.disabled = true;
-        nextQuestionButton.textContent = "Loading...";
-    }
+        const isFinalQuestion =
+            Number(context.test.current_position || 0) >=
+            Number(context.test.question_count || 0);
 
-    try {
-        await api(`/api/tests/${context.test.id}/next`, {
-            method: "POST"
-        });
+        if (isFinalQuestion &&
+            !window.confirm("Finish this test? No further responses will be accepted.")
+        ) return;
 
-        await updateSession();
-
-        addLog("Moved to the next question.", "scan-success");
-
-        setCameraStatus(
-            scanning
-                ? "Next question is active. Camera scanning continues..."
-                : "Next question is active. Start the scanner to continue.",
-            scanning
-        );
-
-    } catch (error) {
-        setCameraStatus(
-            `Unable to move to next question: ${error.message}`,
-            scanning
-        );
-
-        addLog(error.message, "scan-error");
-
-    } finally {
         if (nextQuestionButton) {
-            nextQuestionButton.textContent = "Next Question →";
-            nextQuestionButton.disabled = !context || !context.test;
+            nextQuestionButton.disabled = true;
+            nextQuestionButton.textContent = "Loading...";
+        }
+
+        try {
+            if (isFinalQuestion) {
+                await api(`/api/tests/${context.test.id}/finish`, {
+                    method: "POST"
+                });
+                stopCamera();
+                await updateSession();
+                addLog("Test finished. Responses saved.", "scan-success");
+                setCameraStatus("Test completed.", false);
+            } else {
+                await api(`/api/tests/${context.test.id}/next`, {
+                    method: "POST"
+                });
+                await updateSession();
+                addLog("Moved to the next question.", "scan-success");
+                setCameraStatus(
+                    scanning
+                        ? "Next question is active. Camera scanning continues..."
+                        : "Next question is active. Start the scanner to continue.",
+                    scanning
+                );
+            }
+        } catch (error) {
+            setCameraStatus(
+                `Unable to ${isFinalQuestion ? "finish test" : "move to next question"}: ${error.message}`,
+                scanning
+            );
+            addLog(error.message, "scan-error");
+        } finally {
+            if (nextQuestionButton && context && context.test) {
+                nextQuestionButton.disabled = false;
+                nextQuestionButton.textContent =
+                    isFinalQuestion ? "Finish Test" : "Next Question →";
+            }
         }
     }
-}
 
 startButton.addEventListener("click", startCamera);
 stopButton.addEventListener("click", stopCamera);

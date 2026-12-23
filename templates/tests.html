@@ -149,6 +149,9 @@
                 <div><p class="eyebrow">TEACHER-CONTROLLED SESSION</p><h3 id="activeTestTitle">Test in progress</h3><p id="activeTestClass" class="text-muted"></p></div>
                 <span id="questionProgress" class="progress-pill">Question 0 of 0</span>
             </div>
+            <div class="form-actions workflow-actions">
+                <button id="nextQuestion" type="button" class="btn-success">Next Question</button>
+            </div>
             <div class="current-question-card">
                 <span class="eyebrow">CURRENT QUESTION</span>
                 <h3 id="currentQuestion">Loading current question…</h3>
@@ -166,8 +169,6 @@
             </table></div>
             <div class="form-actions workflow-actions">
                 <a class="button-link secondary-link" href="/scanner">Open scanner</a>
-                <button id="nextQuestion" type="button" class="btn-secondary">Review complete — Next question</button>
-                <button id="finishTest" type="button" class="btn-success">Finish test</button>
             </div>
             <div id="workflowMessage" class="message" role="status"></div>
         </section>

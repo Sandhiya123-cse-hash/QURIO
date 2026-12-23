@@ -417,13 +417,12 @@
             `).join("")
             : "";
 
-        byId("nextQuestion").disabled =
-            position >= report.questions.length;
-
+        const isFinalQuestion = position >= report.questions.length;
+        byId("nextQuestion").disabled = false;
         byId("nextQuestion").textContent =
-            position >= report.questions.length
-                ? "Final question"
-                : "Review complete — Next question";
+            isFinalQuestion ? "Finish Test" : "Next Question";
+        byId("nextQuestion").className =
+            isFinalQuestion ? "btn-success" : "btn-secondary";
 
         const questionIndex = position - 1;
 
@@ -761,9 +760,9 @@
             if (button.classList.contains("open-assessment")) {
                 await loadSelectedTest(testId, kind);
 
-                byId("workflowStep1").scrollIntoView({
+                byId("workflowStep5").scrollIntoView({
                     behavior: "smooth",
-                    block: "start"
+                    block: "center"
                 });
 
                 showMessage(
@@ -838,8 +837,39 @@
     // NEXT QUESTION
 
     byId("nextQuestion").addEventListener("click", async () => {
+        if (!activeTestId) return;
+
+        const completeTest = await api(`/api/tests/${activeTestId}/results`);
+        const position = Number(selectedTest.current_position || 0);
+        const isFinalQuestion =
+            position >= completeTest.report.questions.length;
+
+        if (isFinalQuestion) {
+            if (!window.confirm(
+                "Finish this test? No further responses will be accepted."
+            )) return;
+
+            try {
+                const result = await api(
+                    `/api/tests/${activeTestId}/finish`,
+                    { method: "POST" }
+                );
+
+                activeTestId = null;
+                setSelectedTest(result.test, true);
+                byId("activeTestPanel").hidden = true;
+                await loadAssessments();
+                showMessage(
+                    "testMessage",
+                    "Test completed. Results and report exports are now available."
+                );
+            } catch (error) {
+                showMessage("workflowMessage", error.message, "error");
+            }
+            return;
+        }
+
         if (
-            !activeTestId ||
             !window.confirm(
                 "Move to the next question? The current question's responses are saved."
             )
@@ -856,41 +886,6 @@
             showMessage(
                 "workflowMessage",
                 "Next question is active. The previous question's results remain saved."
-            );
-        } catch (error) {
-            showMessage("workflowMessage", error.message, "error");
-        }
-    });
-
-    // FINISH TEST
-
-    byId("finishTest").addEventListener("click", async () => {
-        if (
-            !activeTestId ||
-            !window.confirm(
-                "Finish this test? No further responses will be accepted."
-            )
-        ) return;
-
-        const finishedId = activeTestId;
-
-        try {
-            const result = await api(
-                `/api/tests/${finishedId}/finish`,
-                { method: "POST" }
-            );
-
-            activeTestId = null;
-
-            setSelectedTest(result.test, true);
-
-            byId("activeTestPanel").hidden = true;
-
-            await loadAssessments();
-
-            showMessage(
-                "testMessage",
-                "Test completed. Results and report exports are now available."
             );
         } catch (error) {
             showMessage("workflowMessage", error.message, "error");
