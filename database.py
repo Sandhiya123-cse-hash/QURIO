@@ -116,6 +116,20 @@ def init_db():
                 UNIQUE (class_name, section, academic_year)
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS academic_years (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                academic_year TEXT NOT NULL UNIQUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        for row in connection.execute(
+            "SELECT DISTINCT academic_year FROM classes"
+        ).fetchall():
+            connection.execute(
+                "INSERT OR IGNORE INTO academic_years (academic_year) VALUES (?)",
+                (row["academic_year"],)
+            )
 
         student_columns = {
             row["name"]
@@ -155,6 +169,18 @@ def init_db():
             CREATE UNIQUE INDEX unique_student_code_per_class
             ON students(class_id, student_code COLLATE NOCASE)
             WHERE class_id IS NOT NULL AND student_code IS NOT NULL
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS student_class_memberships (
+                student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+                class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+                PRIMARY KEY (student_id, class_id)
+            )
+        """)
+        connection.execute("""
+            INSERT OR IGNORE INTO student_class_memberships (student_id, class_id)
+            SELECT id, class_id FROM students WHERE class_id IS NOT NULL
         """)
 
         connection.execute("""
@@ -388,6 +414,11 @@ def add_student(
             student_code.strip() if student_code else None
         ))
 
+        if class_id is not None:
+            connection.execute("""
+                INSERT OR IGNORE INTO student_class_memberships (student_id, class_id)
+                VALUES (?, ?)
+            """, (cursor.lastrowid, class_id))
         return cursor.lastrowid
 
 
@@ -407,9 +438,11 @@ def get_students(class_id=None):
                 SELECT id, student_name, student_token, qr_token, student_code,
                        class_id, created_at
                 FROM students
-                WHERE class_id = ?
+                WHERE class_id = ? OR id IN (
+                    SELECT student_id FROM student_class_memberships WHERE class_id = ?
+                )
                 ORDER BY student_name
-            """, (class_id,)).fetchall()
+            """, (class_id, class_id)).fetchall()
 
         return [dict(row) for row in rows]
 
@@ -777,7 +810,9 @@ def get_active_question_results():
 # --------------------------------------------------
 
 def normalize_key(value):
-    return "".join(str(value or "").lower().split())
+    return "".join(
+        str(value or "").lower().replace("—", "").replace("–", "").replace("-", "").split()
+    )
 
 
 def normalize_section(value):
@@ -788,7 +823,204 @@ def normalize_section(value):
 
 
 def normalize_class_name(value):
-    return normalize_key(value)
+    import re
+    match = re.search(r"(\d+)", str(value or ""))
+    if match:
+        number = str(int(match.group(1)))
+        return f"Class {number}"
+    return str(value or "").strip()
+
+
+def class_number(value):
+    import re
+    match = re.search(r"(\d+)", str(value or ""))
+    return int(match.group(1)) if match else None
+
+
+def previous_academic_year(value):
+    parts = _year_parts(value)
+    if not parts:
+        return None
+    first, second = parts
+    return f"{first - 1}-{second - 1}"
+
+
+def get_academic_years():
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT academic_year FROM academic_years "
+            "UNION "
+            "SELECT academic_year FROM classes"
+        ).fetchall()
+        return [row["academic_year"] for row in rows]
+
+
+def _year_parts(value):
+    import re
+    match = re.match(
+        r"\s*(\d{4})\s*[—–-]\s*(\d{2}|\d{4})\s*$",
+        str(value or "")
+    )
+    if not match:
+        return None
+    first = int(match.group(1))
+    second_text = match.group(2)
+    second = int(second_text) if len(second_text) == 4 else int(
+        f"{first // 100}{second_text}"
+    )
+    if second < first:
+        second += 100
+    return first, second
+
+
+def next_academic_year():
+    import re
+    years = get_academic_years()
+    parsed = [(parts[0], year) for year in years if (parts := _year_parts(year))]
+    if not parsed:
+        raise ValueError("No existing academic year regulation was found.")
+    latest = max(parsed, key=lambda item: item[0])[1]
+    match = re.match(
+        r"\s*(\d{4})\s*[—–-]\s*(\d{2}|\d{4})\s*$",
+        latest
+    )
+    first = int(match.group(1))
+    second_text = match.group(2)
+    next_year = (
+        f"{first + 1}-{int(second_text) + 1}"
+        if len(second_text) == 4
+        else f"{first + 1}-{str((int(second_text) + 1) % 100).zfill(2)}"
+    )
+    return latest, next_year
+
+
+def create_next_academic_year():
+    _, next_year = next_academic_year()
+    with get_connection() as connection:
+        for row in connection.execute(
+            "SELECT academic_year FROM academic_years"
+        ).fetchall():
+            if normalize_key(row["academic_year"]) == normalize_key(next_year):
+                raise ValueError("The next academic year already exists.")
+        try:
+            connection.execute(
+                "INSERT INTO academic_years (academic_year) VALUES (?)",
+                (next_year,)
+            )
+        except sqlite3.IntegrityError as error:
+            raise ValueError("The next academic year already exists.") from error
+    return next_year
+
+
+def create_academic_regulation(year):
+    import re
+    text = str(year or "").strip()
+    match = re.fullmatch(r"(\d{4})-(\d{4})", text)
+    if not match:
+        raise ValueError("Academic year must use YYYY-YYYY format.")
+    start, end = (int(match.group(1)), int(match.group(2)))
+    if end != start + 1:
+        raise ValueError("The ending year must be one year after the starting year.")
+
+    years = get_academic_years()
+    if years:
+        parsed = [(parts[0], year) for year in years if (parts := _year_parts(year))]
+        if parsed:
+            previous = max(parsed, key=lambda item: item[0])[1]
+            previous_parts = _year_parts(previous)
+            if previous_parts and start != previous_parts[1]:
+                raise ValueError(
+                    "The new regulation must progress chronologically from "
+                    "the immediately preceding academic year."
+                )
+    with get_connection() as connection:
+        for row in connection.execute("SELECT academic_year FROM academic_years").fetchall():
+            if normalize_key(row["academic_year"]) == normalize_key(text):
+                raise ValueError("That academic regulation already exists.")
+        connection.execute(
+            "INSERT INTO academic_years (academic_year) VALUES (?)",
+            (text,)
+        )
+    return text
+
+
+def get_carry_forward_options(year):
+    previous = previous_academic_year(year)
+    if not previous:
+        return {"previous_academic_year": None, "classes": []}
+    with get_connection() as connection:
+        rows = connection.execute("""
+            SELECT c.id, c.class_name, c.section, c.academic_year,
+                   COUNT(DISTINCT s.id) AS student_count
+            FROM classes c
+            LEFT JOIN students s ON s.class_id = c.id
+            WHERE c.is_archived = 0
+            GROUP BY c.id
+            ORDER BY c.class_name, c.section
+        """).fetchall()
+    entries = []
+    for row in rows:
+        if normalize_key(row["academic_year"]) != normalize_key(previous):
+            continue
+        number = class_number(row["class_name"])
+        entries.append({
+            "class_id": row["id"],
+            "class_name": normalize_class_name(row["class_name"]),
+            "section": normalize_section(row["section"]),
+            "destination_class_name": f"Class {number + 1}" if number is not None else row["class_name"],
+            "student_count": row["student_count"]
+        })
+    return {"previous_academic_year": previous, "classes": entries}
+
+
+def carry_forward_classes(year, class_ids):
+    import re
+    previous = previous_academic_year(year)
+    if not previous:
+        raise ValueError("There is no previous academic regulation.")
+    selected = {int(class_id) for class_id in (class_ids or [])}
+    if not selected:
+        return []
+    with get_connection() as connection:
+        created = []
+        for class_id in selected:
+            source = connection.execute(
+                "SELECT * FROM classes WHERE id = ?", (class_id,)
+            ).fetchone()
+            if (not source
+                    or normalize_key(source["academic_year"]) != normalize_key(previous)):
+                raise ValueError("A selected source class is not in the previous regulation.")
+            number = class_number(source["class_name"])
+            if number is None:
+                raise ValueError("A selected source class has no numeric class level.")
+            destination_name = f"Class {number + 1}"
+            destination_section = normalize_section(source["section"])
+            collision = None
+            for candidate in connection.execute(
+                "SELECT id, class_name, section, academic_year FROM classes"
+            ).fetchall():
+                if (normalize_class_name(candidate["class_name"]) == destination_name
+                        and normalize_section(candidate["section"]) == destination_section
+                        and normalize_key(candidate["academic_year"]) == normalize_key(year)):
+                    collision = candidate
+                    break
+            if collision:
+                destination_id = collision["id"]
+            else:
+                cursor = connection.execute("""
+                    INSERT INTO classes (class_name, section, academic_year)
+                    VALUES (?, ?, ?)
+                """, (destination_name, destination_section, year))
+                destination_id = cursor.lastrowid
+            for student in connection.execute(
+                "SELECT id FROM students WHERE class_id = ?", (class_id,)
+            ).fetchall():
+                connection.execute("""
+                    INSERT OR IGNORE INTO student_class_memberships
+                    (student_id, class_id) VALUES (?, ?)
+                """, (student["id"], destination_id))
+            created.append(destination_id)
+        return created
 
 
 def create_class(class_name, section, academic_year):
@@ -809,8 +1041,116 @@ def create_class(class_name, section, academic_year):
         cursor = connection.execute("""
             INSERT INTO classes (class_name, section, academic_year)
             VALUES (?, ?, ?)
-        """, tuple(value.strip() for value in values))
+        """, (normalized_class, normalized_section, values[-1].strip()))
+        connection.execute(
+            "INSERT OR IGNORE INTO academic_years (academic_year) VALUES (?)",
+            (values[-1].strip(),)
+        )
         return cursor.lastrowid
+
+
+def class_exists(class_name, section, academic_year):
+    canonical_name = normalize_class_name(class_name)
+    canonical_section = normalize_section(section)
+    with get_connection() as connection:
+        for row in connection.execute(
+            "SELECT class_name, section, academic_year FROM classes"
+        ).fetchall():
+            if (normalize_class_name(row["class_name"]) == canonical_name
+                    and normalize_section(row["section"]) == canonical_section
+                    and normalize_key(row["academic_year"]) == normalize_key(academic_year)):
+                return True
+    return False
+
+
+def get_promotion_eligibility(class_name, section, academic_year):
+    target_number = class_number(class_name)
+    if target_number is None or target_number < 2:
+        return None
+    previous_year = previous_academic_year(academic_year)
+    if not previous_year:
+        return None
+    source_name = f"Class {target_number - 1}"
+    target_section = normalize_section(section)
+    with get_connection() as connection:
+        source_classes = [
+            dict(row) for row in connection.execute("""
+                SELECT id, class_name, section, academic_year
+                FROM classes
+                WHERE is_archived = 0
+            """).fetchall()
+            if normalize_key(row["academic_year"]) == normalize_key(previous_year)
+            and normalize_class_name(row["class_name"]) == source_name
+            and normalize_section(row["section"]) == target_section
+        ]
+        if not source_classes:
+            return {
+                "previous_academic_year": previous_year,
+                "source_class": source_name,
+                "student_ids": [],
+                "count": 0
+            }
+        placeholders = ",".join("?" for _ in source_classes)
+        rows = connection.execute(
+            f"SELECT id FROM students WHERE class_id IN ({placeholders})",
+            [row["id"] for row in source_classes]
+        ).fetchall()
+        ids = [row["id"] for row in rows]
+        return {
+            "previous_academic_year": previous_year,
+            "source_class": source_name,
+            "student_ids": ids,
+            "count": len(ids),
+            "sections": [{
+                "source_section": target_section,
+                "destination_section": target_section,
+                "count": len(ids)
+            }] if ids else []
+        }
+
+
+def create_class_with_promotion(class_name, section, academic_year, promotion):
+    if promotion not in (None, "continue", "create_new"):
+        raise ValueError("Invalid student promotion choice.")
+    values = (class_name, section, academic_year)
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError("Class name, section, and academic year are required.")
+    canonical_name = normalize_class_name(class_name)
+    canonical_section = normalize_section(section)
+    with get_connection() as connection:
+        existing = None
+        for row in connection.execute(
+            "SELECT id, class_name, section, academic_year FROM classes"
+        ).fetchall():
+            if (normalize_class_name(row["class_name"]) == canonical_name
+                    and normalize_section(row["section"]) == canonical_section
+                    and normalize_key(row["academic_year"]) == normalize_key(academic_year)):
+                existing = dict(row)
+                break
+        if existing:
+            class_id = existing["id"]
+        else:
+            cursor = connection.execute("""
+                INSERT INTO classes (class_name, section, academic_year)
+                VALUES (?, ?, ?)
+            """, (canonical_name, canonical_section, academic_year.strip()))
+            class_id = cursor.lastrowid
+            connection.execute(
+                "INSERT OR IGNORE INTO academic_years (academic_year) VALUES (?)",
+                (academic_year.strip(),)
+            )
+
+        if promotion == "continue":
+            eligibility = get_promotion_eligibility(
+                canonical_name, canonical_section, academic_year
+            )
+            for student_id in (eligibility or {}).get("student_ids", []):
+                connection.execute(
+                    "INSERT OR IGNORE INTO student_class_memberships "
+                    "(student_id, class_id) VALUES (?, ?)",
+                    (student_id, class_id)
+                )
+        return class_id
 
 
 def get_classes(include_archived=False):
@@ -857,7 +1197,7 @@ def update_class(class_id, class_name, section, academic_year):
             UPDATE classes
             SET class_name = ?, section = ?, academic_year = ?
             WHERE id = ?
-        """, tuple(value.strip() for value in values) + (class_id,))
+        """, (normalize_class_name(class_name), normalize_section(section), values[-1].strip(), class_id))
         return cursor.rowcount == 1
 
 

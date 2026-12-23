@@ -3294,6 +3294,92 @@ body {
     width: min(430px, calc(100vw - 28px));
 }
 
+#promotionDialog {
+    width: min(410px, calc(100vw - 28px));
+    border: 0;
+    border-radius: 20px;
+    background: #fff;
+}
+
+#promotionDialog::backdrop {
+    background: rgba(32, 50, 83, .58);
+    backdrop-filter: blur(5px);
+}
+
+.promotion-modal {
+    padding: 8px 4px 2px;
+    text-align: left;
+}
+
+.promotion-modal-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    color: #fff;
+    font-weight: 800;
+    background: linear-gradient(135deg, #7660E9 0%, #20C3E9 100%);
+}
+
+.promotion-eyebrow {
+    margin: 0 0 5px;
+    color: #354A9A;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.promotion-modal h2 {
+    margin: 0 0 8px;
+    color: #263D5A;
+    font-size: 20px;
+}
+
+.promotion-source-panel {
+    max-height: 220px;
+    overflow-y: auto;
+    margin: 14px 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: #F0ECFC;
+}
+
+.promotion-source-panel h3 {
+    margin: 0 0 8px;
+    color: #263D5A;
+    font-size: 11px;
+    letter-spacing: .06em;
+}
+
+.promotion-section-row {
+    display: grid;
+    gap: 3px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(53,74,154,.12);
+    color: #263D5A;
+}
+
+.promotion-section-row:last-child {
+    border-bottom: 0;
+}
+
+.promotion-section-row strong {
+    color: #354A9A;
+}
+
+#promotionDialog .form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 560px) {
+    #promotionDialog .form-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
 .delete-confirm-button {
     background: #dc2626 !important;
     color: #fff !important;
