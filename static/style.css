@@ -6543,3 +6543,514 @@ button.delete,
     background: #E9EEF2 !important;
     color: #283541 !important;
 }
+
+
+
+/* =====================================================
+   QURIO SPARK — HELIUM ROYAL PLASMA
+   PREMIUM TEACHER CLASSROOM DASHBOARD
+===================================================== */
+
+.teacher-classroom-workspace {
+    width: 100%;
+    color: #17213D;
+}
+
+/* ================= PAGE HERO ================= */
+
+.teacher-classroom-heading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 155px;
+    padding: 30px 36px;
+    margin-bottom: 25px;
+    overflow: hidden;
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 85% 15%, rgba(151, 128, 255, .35), transparent 30%),
+        linear-gradient(120deg, #101832 0%, #243E91 55%, #5632A8 100%);
+    box-shadow: 0 15px 35px rgba(39, 52, 120, .18);
+}
+
+.teacher-classroom-heading::after {
+    content: "";
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    right: 110px;
+    bottom: -175px;
+    border: 1px solid rgba(255,255,255,.17);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 25px rgba(255,255,255,.035),
+        0 0 0 50px rgba(255,255,255,.025);
+}
+
+.teacher-classroom-heading > div:first-child {
+    position: relative;
+    z-index: 1;
+}
+
+.teacher-classroom-heading .teacher-classroom-eyebrow {
+    color: #B9C9FF;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.teacher-classroom-heading h1 {
+    margin: 10px 0 7px;
+    color: #FFFFFF !important;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.teacher-classroom-heading p {
+    margin: 0;
+    color: #D8E1FF !important;
+    font-size: 14px;
+}
+
+.classroom-heading-decoration {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-right: 20px;
+    color: #FFFFFF;
+    font-size: 34px;
+}
+
+/* ================= MAIN PANEL ================= */
+
+.teacher-classroom-panel {
+    padding: 30px;
+    border: 1px solid #E4E7F6;
+    border-radius: 22px;
+    background: #FFFFFF;
+    box-shadow: 0 10px 35px rgba(35, 47, 100, .055);
+}
+
+.teacher-classroom-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.teacher-classroom-toolbar .teacher-classroom-eyebrow {
+    color: #7057D9;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+}
+
+.teacher-classroom-toolbar h2 {
+    margin: 8px 0 5px;
+    color: #172449 !important;
+    font-size: 27px;
+    font-weight: 800;
+}
+
+.teacher-classroom-toolbar p {
+    margin: 0;
+    color: #7D879E;
+    font-size: 14px;
+}
+
+.teacher-archive-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border: 1px solid #E5E7F5;
+    border-radius: 10px;
+    background: #F8F9FF;
+    color: #4B5675;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.teacher-archive-toggle input {
+    width: 16px;
+    height: 16px;
+    accent-color: #315EFF;
+}
+
+/* ================= SEARCH ================= */
+
+.teacher-class-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 460px);
+    height: 48px;
+    padding: 0 15px;
+    margin-bottom: 27px;
+    border: 1px solid #E0E5F5;
+    border-radius: 12px;
+    background: #F8F9FF;
+    color: #5269D9;
+    transition: .2s ease;
+}
+
+.teacher-class-search:focus-within {
+    border-color: #536FFF;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(83, 111, 255, .10);
+}
+
+.teacher-class-search input {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #202C50;
+    font-size: 14px;
+}
+
+.teacher-class-search input::placeholder {
+    color: #A0A8BC;
+}
+
+/* ================= CLASS CARD GRID ================= */
+
+.teacher-class-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 21px;
+    align-items: stretch;
+}
+
+/* ================= INDIVIDUAL CLASS CARD ================= */
+
+.teacher-classroom-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 280px;
+    padding: 22px;
+    overflow: hidden;
+    border: 1px solid #E5E8F5;
+    border-radius: 18px;
+    background: #FFFFFF;
+    color: #24304F !important;
+    text-decoration: none !important;
+    box-shadow: 0 5px 18px rgba(34, 48, 100, .045);
+    transition:
+        transform .25s ease,
+        border-color .25s ease,
+        box-shadow .25s ease;
+}
+
+.teacher-classroom-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #245BFF, #7045F5, #B58BFF);
+}
+
+.teacher-classroom-card::after {
+    content: "";
+    position: absolute;
+    width: 115px;
+    height: 115px;
+    right: -55px;
+    top: 65px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(75, 104, 255, .055), rgba(138, 91, 255, .09));
+    pointer-events: none;
+}
+
+.teacher-classroom-card:hover {
+    transform: translateY(-6px);
+    border-color: #9CAEFF;
+    box-shadow: 0 16px 32px rgba(55, 79, 180, .13);
+}
+
+/* Card top */
+
+.teacher-class-card-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.teacher-class-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #E9EEFF, #EDE6FF);
+    font-size: 23px;
+}
+
+.teacher-class-status {
+    padding: 7px 11px;
+    border: 1px solid #C9F0DE;
+    border-radius: 30px;
+    background: #EDFBF4;
+    color: #16845A;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.teacher-class-status::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #22B879;
+}
+
+.teacher-class-status.archived {
+    border-color: #E7E3F1;
+    background: #F3F0F9;
+    color: #76688F;
+}
+
+.teacher-class-status.archived::before {
+    background: #9988B9;
+}
+
+/* Class information */
+
+.teacher-class-card-content {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 23px;
+}
+
+.teacher-class-label {
+    color: #8992AD;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+}
+
+.teacher-class-card-content h3 {
+    margin: 7px 0 5px;
+    color: #19264D !important;
+    font-size: 25px;
+    font-weight: 850;
+    letter-spacing: -.5px;
+}
+
+.teacher-class-card-content p {
+    display: inline-block;
+    margin: 0;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: #F0F2FF;
+    color: #5547A8;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+/* Statistics */
+
+.teacher-class-card-details {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 14px 0;
+    margin-top: auto;
+    border-top: 1px solid #EEF0F7;
+    border-bottom: 1px solid #EEF0F7;
+}
+
+.teacher-class-card-details > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.teacher-class-card-details > div + div {
+    padding-left: 13px;
+    border-left: 1px solid #EEF0F7;
+}
+
+.teacher-class-card-details small {
+    color: #929BB0;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .8px;
+}
+
+.teacher-class-card-details strong {
+    overflow-wrap: anywhere;
+    color: #293A70;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+/* Footer */
+
+.teacher-class-card-footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 17px;
+    color: #315EFF;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.teacher-class-card-footer span:last-child {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #EDF0FF;
+    font-size: 17px;
+    transition: .2s ease;
+}
+
+.teacher-classroom-card:hover .teacher-class-card-footer span:last-child {
+    color: #FFFFFF;
+    background: linear-gradient(135deg, #315EFF, #7547F5);
+    transform: translate(2px, -2px);
+}
+
+/* ================= EMPTY STATE ================= */
+
+.teacher-class-empty {
+    grid-column: 1 / -1;
+    padding: 50px 20px;
+    border: 1px dashed #C9D0EB;
+    border-radius: 16px;
+    background: #F9FAFF;
+    text-align: center;
+}
+
+.teacher-class-empty > span {
+    display: inline-grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: #ECEEFF;
+    font-size: 27px;
+}
+
+.teacher-class-empty h3 {
+    margin: 15px 0 7px;
+    color: #27365F;
+    font-size: 19px;
+}
+
+.teacher-class-empty p {
+    margin: 0;
+    color: #8992A8;
+    font-size: 13px;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 1200px) {
+    .teacher-class-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .teacher-classroom-heading {
+        min-height: 135px;
+        padding: 23px;
+    }
+
+    .teacher-classroom-heading h1 {
+        font-size: 25px;
+    }
+
+    .classroom-heading-decoration {
+        display: none;
+    }
+
+    .teacher-classroom-panel {
+        padding: 19px;
+    }
+
+    .teacher-classroom-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .teacher-class-list {
+        grid-template-columns: 1fr;
+    }
+
+    .teacher-classroom-card {
+        min-height: 260px;
+    }
+}
+
+
+
+/* ==========================================
+   QURIO - FORCE QUESTION CARDS SIDE BY SIDE
+========================================== */
+
+@media (min-width: 769px) {
+
+    .unified-tests-page #workflowStep2 .workflow-question-options {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 20px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .unified-tests-page #workflowStep2 .workflow-option-card {
+        display: block !important;
+        grid-column: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+    }
+
+    .unified-tests-page #workflowStep2 fieldset {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+}
+
+/* Mobile: show one card per row */
+
+@media (max-width: 768px) {
+
+    .unified-tests-page #workflowStep2 .workflow-question-options {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+}
