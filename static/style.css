@@ -4614,11 +4614,7 @@ textarea:focus {
 }
 
 .teacher-dashboard .welcome-cap {
-    position: absolute;
-    top: 72px;
-    right: 85px;
-    font-size: 75px;
-    transform: rotate(-9deg);
+    display: none !important;
 }
 
 .teacher-dashboard .welcome-star {
