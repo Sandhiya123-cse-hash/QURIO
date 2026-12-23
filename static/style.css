@@ -2685,8 +2685,7 @@ body { background: var(--background); color: var(--text); }
 .sidebar a,
 .sidebar-caption,
 .sidebar .brand-lockup,
-.sidebar .user-meta,
-.sidebar .logout-icon {
+.sidebar .user-meta {
     color: #ffffff !important;
 }
 
@@ -6295,10 +6294,45 @@ body[data-role="teacher"],
 .unified-tests-hero h1,
 .unified-tests-hero h2,
 .unified-tests-hero > p,
+.teacher-header h1,
+.classes-header h1,
 .q-student-page .q-student-hero h1,
 .q-student-page .q-student-hero p,
 .q-student-page .q-student-hero span {
     color: #FFFFFF !important;
+}
+
+.teacher-header h1,
+.classes-header h1 {
+    font-weight: 750;
+}
+
+.sidebar .logout-icon {
+    color: #52677F !important;
+}
+
+.sidebar .logout-icon:hover,
+.sidebar .logout-icon:focus,
+.sidebar .logout-icon:active {
+    background: #DCE3E8 !important;
+    color: #35495E !important;
+}
+
+.sidebar .logout-icon:focus-visible,
+.mobile-topbar .mobile-logout:focus-visible {
+    outline: 2px solid #6F9C98;
+    outline-offset: 2px;
+}
+
+.mobile-topbar .mobile-logout {
+    color: #35495E !important;
+}
+
+.mobile-topbar .mobile-logout:hover,
+.mobile-topbar .mobile-logout:focus,
+.mobile-topbar .mobile-logout:active {
+    background: #E9EEF2;
+    color: #35495E !important;
 }
 
 button,
