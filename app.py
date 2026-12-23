@@ -1078,11 +1078,42 @@ def classes_api():
     if not isinstance(data, dict):
         return api_error("A JSON class object is required.", 400)
     try:
-        class_id = database.create_class(
+        if database.class_exists(
+            data.get("class_name"),
+            data.get("section"),
+            data.get("academic_year")
+        ):
+            return api_error(
+                "This class, section, and academic regulation already exists.",
+                409
+            )
+        promotion = data.get("promotion")
+        eligibility = database.get_promotion_eligibility(
             data.get("class_name"),
             data.get("section"),
             data.get("academic_year")
         )
+        if promotion is None and eligibility and eligibility["count"] > 0:
+            return jsonify({
+                "success": True,
+                "requires_promotion_confirmation": True,
+                "eligible": eligibility
+            }), 202
+        if promotion is None:
+            promotion = "create_new"
+        if promotion == "continue":
+            class_id = database.create_class_with_promotion(
+                data.get("class_name"),
+                data.get("section"),
+                data.get("academic_year"),
+                "continue"
+            )
+        else:
+            class_id = database.create_class(
+                data.get("class_name"),
+                data.get("section"),
+                data.get("academic_year")
+            )
         return jsonify({"success": True, "class": database.get_class(class_id)}), 201
     except ValueError as error:
         if "already exist" in str(error).lower():
@@ -1093,6 +1124,62 @@ def classes_api():
     except Exception as error:
         logger.exception("Class creation failed")
         return api_error(str(error), 500)
+
+
+@app.route("/api/regulations", methods=["GET", "POST"])
+def regulations_api():
+    if request.method == "GET":
+        try:
+            latest = None
+            next_year = None
+            try:
+                latest, next_year = database.next_academic_year()
+            except ValueError:
+                pass
+            return jsonify({
+                "success": True,
+                "years": database.get_academic_years(),
+                "latest": latest,
+                "next": next_year
+            })
+        except Exception as error:
+            logger.exception("Academic year regulation retrieval failed")
+            return api_error("Unable to load academic year regulations.", 500)
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    try:
+        if data.get("academic_year"):
+            year = database.create_academic_regulation(data["academic_year"])
+        else:
+            year = database.create_next_academic_year()
+        return jsonify({"success": True, "academic_year": year}), 201
+    except ValueError as error:
+        return api_error(str(error), 409)
+    except Exception as error:
+        logger.exception("Academic year regulation creation failed")
+        return api_error("Unable to create the academic year regulation.", 500)
+
+
+@app.route("/api/regulations/<path:year>/carry-forward-options", methods=["GET"])
+def regulation_carry_forward_options_api(year):
+    return jsonify(database.get_carry_forward_options(year))
+
+
+@app.route("/api/regulations/<path:year>/carry-forward", methods=["POST"])
+def regulation_carry_forward_api(year):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("class_ids"), list):
+        return api_error("class_ids must be a list.", 400)
+    try:
+        created = database.carry_forward_classes(year, data["class_ids"])
+        return jsonify({"success": True, "created_class_ids": created}), 200
+    except (TypeError, ValueError) as error:
+        return api_error(str(error), 400)
+    except Exception as error:
+        logger.exception("Academic regulation carry-forward failed")
+        return api_error("Unable to carry forward selected classes.", 500)
 
 
 @app.route("/api/classes/<int:class_id>", methods=["PATCH", "DELETE"])

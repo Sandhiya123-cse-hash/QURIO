@@ -217,6 +217,29 @@ class ClassroomWorkflowTests(unittest.TestCase):
         })
         self.assertEqual(duplicate.status_code, 409)
 
+    def test_next_regulation_is_calculated_and_created_once(self):
+        created = self.client.post("/api/classes", json={
+            "class_name": "Class 10",
+            "section": "A",
+            "academic_year": "2023-2024"
+        })
+        self.assertEqual(created.status_code, 201)
+
+        regulations = self.client.get("/api/regulations")
+        self.assertEqual(regulations.status_code, 200)
+        self.assertEqual(regulations.json["latest"], "2023-2024")
+        self.assertEqual(regulations.json["next"], "2024-2025")
+
+        first = self.client.post("/api/regulations")
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.json["academic_year"], "2024-2025")
+
+        next_regulation = self.client.post("/api/regulations")
+        self.assertEqual(next_regulation.status_code, 201)
+        self.assertEqual(next_regulation.json["academic_year"], "2025-2026")
+        years = self.client.get("/api/regulations").json["years"]
+        self.assertEqual(years.count("2024-2025"), 1)
+
     def test_archived_class_with_tests_cannot_be_permanently_deleted(self):
         class_id = self.create_class()
         question_id = self.add_question("Question?", "A")

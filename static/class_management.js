@@ -23,7 +23,10 @@
         })[char]);
 
     const normalizeKey = value =>
-        String(value || "").toLowerCase().replace(/\s+/g, "");
+        String(value || "")
+            .toLowerCase()
+            .replace(/[—–-]/g, "")
+            .replace(/\s+/g, "");
 
     const normalizeSection = value => {
         let text = String(value || "").trim();
@@ -31,7 +34,13 @@
         return text.replace(/\s+/g, "").toUpperCase();
     };
 
+    const normalizeCanonicalClassName = value => {
+        const match = String(value || "").match(/(\d+)/);
+        return match ? `Class ${parseInt(match[1], 10)}` : String(value || "").trim();
+    };
+
     let classes = [];
+    let regulations = [];
     let selectedClassId = null;
     let students = [];
     let importedStudents = [];
@@ -124,11 +133,17 @@
             ? "?include_archived=1"
             : "";
 
-        classes = await api(`/api/classes${query}`);
+        [classes, regulations] = await Promise.all([
+            api(`/api/classes${query}`),
+            api("/api/regulations")
+        ]);
 
         if (!Array.isArray(classes)) {
             classes = [];
         }
+        regulations = Array.isArray(regulations?.years)
+            ? regulations.years
+            : [];
 
         if (isStudentPage) {
             const classId = Number(roster.dataset.classId);
@@ -277,6 +292,16 @@
 
     function renderAdminClasses(visibleClasses) {
         const years = new Map();
+
+        regulations.forEach(yearName => {
+            const yearKey = normalizeKey(yearName);
+            if (!years.has(yearKey)) {
+                years.set(yearKey, {
+                    name: yearName,
+                    classes: new Map()
+                });
+            }
+        });
 
         visibleClasses.forEach(item => {
             const yearKey = normalizeKey(item.academic_year);
@@ -705,6 +730,7 @@ async function loadStudents() {
     // --------------------------------------------------
 
     const classForm = byId("classForm");
+    let pendingPromotionPayload = null;
 
     if (classForm) {
         classForm.addEventListener("submit", async event => {
@@ -770,15 +796,44 @@ async function loadStudents() {
 
             if (fieldError) fieldError.textContent = "";
 
+            pendingPromotionPayload = {
+                class_name: className,
+                section,
+                academic_year: academicYear
+            };
+
             try {
-                await api("/api/classes", {
+                const result = await api("/api/classes", {
                     method: "POST",
-                    body: JSON.stringify({
-                        class_name: className,
-                        section,
-                        academic_year: academicYear
-                    })
+                    body: JSON.stringify(pendingPromotionPayload)
                 });
+
+                if (result.requires_promotion_confirmation) {
+                    const eligible = result.eligible || {};
+                    byId("promotionModalTitle").textContent =
+                        `Creating ${normalizeCanonicalClassName(className)} (${academicYear})`;
+                    byId("promotionDialogCopy").textContent =
+                        `Would you like to continue with students from ${eligible.source_class || ""} ` +
+                        `(${eligible.previous_academic_year || ""}), or create new students?`;
+                    byId("promotionSourceHeading").textContent =
+                        `ELIGIBLE SOURCE SECTIONS — ${eligible.source_class || ""} ` +
+                        `(${eligible.previous_academic_year || ""})`;
+                    const sectionRows = (eligible.sections || []).map(section =>
+                        `<div class="promotion-section-row">
+                            <span>${escapeHtml(section.source_section
+                                ? `${eligible.source_class} – Section ${section.source_section}`
+                                : eligible.source_class)}
+                            → ${escapeHtml(section.destination_section
+                                ? `${normalizeCanonicalClassName(className)} – Section ${section.destination_section}`
+                                : normalizeCanonicalClassName(className))}</span>
+                            <strong>${section.count} ${section.count === 1 ? "Student" : "Students"}</strong>
+                        </div>`
+                    ).join("");
+                    byId("promotionSectionRows").innerHTML =
+                        sectionRows || '<p class="text-muted">No eligible students found.</p>';
+                    byId("promotionDialog")?.showModal();
+                    return;
+                }
 
                 classForm.reset();
 
@@ -792,6 +847,40 @@ async function loadStudents() {
             }
         });
     }
+
+    async function finishPromotion(promotion) {
+        if (!pendingPromotionPayload) return;
+        const continueButton = byId("continuePromotion");
+        const createButton = byId("createNewStudents");
+        if (continueButton) continueButton.disabled = true;
+        if (createButton) createButton.disabled = true;
+        try {
+            await api("/api/classes", {
+                method: "POST",
+                body: JSON.stringify({
+                    ...pendingPromotionPayload,
+                    promotion
+                })
+            });
+            byId("promotionDialog")?.close();
+            classForm?.reset();
+            pendingPromotionPayload = null;
+            showMessage("classMessage",
+                promotion === "continue"
+                    ? "Classroom created and eligible students continued."
+                    : "Classroom created with an empty student list.");
+            toast("Classroom created.");
+            await refreshClasses();
+        } catch (error) {
+            showMessage("classMessage", error.message, "error");
+        } finally {
+            if (continueButton) continueButton.disabled = false;
+            if (createButton) createButton.disabled = false;
+        }
+    }
+
+    byId("continuePromotion")?.addEventListener("click", () => finishPromotion("continue"));
+    byId("createNewStudents")?.addEventListener("click", () => finishPromotion("create_new"));
 
     // --------------------------------------------------
     // TEACHER RECENT CLASSROOM HISTORY
@@ -1354,35 +1443,10 @@ async function loadStudents() {
         rolloverPrevious = previousYear;
         rolloverNew = newYear;
 
-        const eligible = new Map();
-
-        classes
-            .filter(item =>
-                !item.is_archived &&
-                normalizeKey(item.academic_year) ===
-                    normalizeKey(previousYear)
-            )
-            .forEach(item => {
-                const key = normalizeKey(item.class_name);
-
-                if (!eligible.has(key)) {
-                    eligible.set(key, {
-                        name: item.class_name,
-                        sections: [],
-                        students: 0
-                    });
-                }
-
-                const group = eligible.get(key);
-
-                group.sections.push(
-                    normalizeSection(item.section)
-                );
-
-                group.students += Number(
-                    item.student_count || 0
-                );
-            });
+        const eligible = classes.filter(item =>
+            !item.is_archived &&
+            normalizeKey(item.academic_year) === normalizeKey(previousYear)
+        );
 
         if (byId("rolloverSummary")) {
             byId("rolloverSummary").textContent =
@@ -1391,26 +1455,26 @@ async function loadStudents() {
 
         if (byId("rolloverClasses")) {
             byId("rolloverClasses").innerHTML =
-                Array.from(eligible.values()).map(group => `
+                eligible.map(item => `
                     <label class="rollover-class-row">
                         <input
                             type="checkbox"
                             class="rollover-class-check"
-                            value="${escapeHtml(group.name)}"
+                            value="${escapeHtml(item.id)}"
+                            data-class-name="${escapeHtml(item.class_name)}"
                             checked>
 
                         <span>
-                            <strong data-preview-name="${escapeHtml(group.name)}">
-                                ${escapeHtml(group.name)}
+                            <strong data-preview-name="${escapeHtml(item.class_name)}">
+                                ${escapeHtml(item.class_name)} - ${escapeHtml(normalizeSection(item.section))}
                             </strong>
 
                             <small>
-                                ${escapeHtml(group.sections.join(", "))}
-                                · ${group.students} students
+                                ${Number(item.student_count || 0)} students
                             </small>
 
                             <small class="promotion-preview">
-                                Promoted from ${escapeHtml(group.name)}
+                                Promoted from ${escapeHtml(item.class_name)}
                                 (${escapeHtml(previousYear)})
                             </small>
                         </span>
@@ -1452,7 +1516,7 @@ async function loadStudents() {
 
             if (!checkbox) return;
 
-            const name = checkbox.value;
+            const name = checkbox.dataset.className || checkbox.value;
 
             const preview = row.querySelector(
                 "[data-preview-name]"
@@ -1477,16 +1541,43 @@ async function loadStudents() {
     }
 
     const addRegulation = byId("addRegulation");
+    const regulationDialog = byId("regulationDialog");
 
     if (addRegulation) {
         addRegulation.addEventListener("click", () => {
-            byId("academicYear")?.focus();
-
-            toast(
-                "Enter the new academic year in the classroom form."
-            );
+            byId("newRegulationYear").value = "";
+            byId("regulationFieldError").textContent = "";
+            regulationDialog?.showModal();
         });
     }
+
+    byId("cancelRegulation")?.addEventListener("click", () => {
+        regulationDialog?.close();
+    });
+
+    byId("continueRegulation")?.addEventListener("click", async () => {
+        const year = byId("newRegulationYear")?.value.trim() || "";
+        try {
+            const result = await api("/api/regulations", {
+                method: "POST",
+                body: JSON.stringify({ academic_year: year })
+            });
+            regulationDialog?.close();
+            toast(`Academic year ${result.academic_year} created.`);
+            await refreshClasses();
+            const options = await api(
+                `/api/regulations/${encodeURIComponent(result.academic_year)}/carry-forward-options`
+            );
+            if (options.previous_academic_year && options.classes.length) {
+                openRollover(options.previous_academic_year, result.academic_year);
+            }
+        } catch (error) {
+            toast(error.message, "error");
+            if (byId("regulationFieldError")) {
+                byId("regulationFieldError").textContent = error.message;
+            }
+        }
+    });
 
     const autoIncrement = byId("autoIncrement");
 
@@ -1539,23 +1630,22 @@ async function loadStudents() {
 
     if (confirmRollover) {
         confirmRollover.addEventListener("click", async () => {
-            const selected = Array.from(
+            const selectedIds = Array.from(
                 document.querySelectorAll(
                     ".rollover-class-check:checked"
                 )
             ).map(input => input.value);
 
             try {
-                await api("/api/classes/rollover", {
+                await api(
+                    `/api/regulations/${encodeURIComponent(rolloverNew)}/carry-forward`,
+                    {
                     method: "POST",
                     body: JSON.stringify({
-                        previous_year: rolloverPrevious,
-                        new_year: rolloverNew,
-                        class_names: selected,
-                        auto_increment:
-                            Boolean(byId("autoIncrement")?.checked)
+                        class_ids: selectedIds
                     })
-                });
+                    }
+                );
 
                 byId("rolloverDialog")?.close();
 
@@ -1572,31 +1662,9 @@ async function loadStudents() {
     const freshRollover = byId("freshRollover");
 
     if (freshRollover) {
-        freshRollover.addEventListener("click", async () => {
+        freshRollover.addEventListener("click", () => {
             byId("rolloverDialog")?.close();
-
-            try {
-                await api("/api/classes", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        class_name:
-                            byId("className")?.value.trim() || "",
-                        section: normalizeSection(
-                            byId("classSection")?.value || ""
-                        ),
-                        academic_year: rolloverNew
-                    })
-                });
-
-                byId("classForm")?.reset();
-
-                toast("New academic year classroom created.");
-
-                await refreshClasses();
-
-            } catch (error) {
-                toast(error.message, "error");
-            }
+            toast("New regulation kept. Start fresh without copied classes.");
         });
     }
 

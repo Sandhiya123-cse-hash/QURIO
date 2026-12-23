@@ -279,6 +279,57 @@
 
 </dialog>
 
+<!-- NEW REGULATION CONFIRMATION -->
+<dialog id="regulationDialog" class="dialog confirm-dialog">
+
+    <form id="regulationForm">
+        <h2>Add New Regulation</h2>
+        <label>
+            Academic year
+            <input id="newRegulationYear" type="text"
+                   placeholder="YYYY-YYYY" required>
+        </label>
+        <div id="regulationFieldError" class="field-error"></div>
+        <div class="form-actions">
+            <button
+                type="button"
+                id="continueRegulation"
+                class="create-classroom-button">
+                Create Regulation
+            </button>
+            <button
+                type="button"
+                class="btn-secondary"
+                id="cancelRegulation">
+                Cancel
+            </button>
+        </div>
+    </form>
+
+</dialog>
+
+<!-- STUDENT CONTINUATION CONFIRMATION -->
+<dialog id="promotionDialog" class="dialog confirm-dialog">
+    <div class="promotion-modal">
+        <div class="promotion-modal-icon" aria-hidden="true">✓</div>
+        <p class="promotion-eyebrow">STUDENT PROMOTION SUGGESTION</p>
+        <h2 id="promotionModalTitle">Creating Class</h2>
+        <p id="promotionDialogCopy" class="dialog-copy"></p>
+        <section class="promotion-source-panel">
+            <h3 id="promotionSourceHeading">ELIGIBLE SOURCE SECTIONS</h3>
+            <div id="promotionSectionRows"></div>
+        </section>
+        <div class="form-actions">
+            <button type="button" id="continuePromotion" class="create-classroom-button">
+                Continue with previous students
+            </button>
+            <button type="button" id="createNewStudents" class="btn-secondary">
+                Create new students
+            </button>
+        </div>
+    </div>
+</dialog>
+
 <!-- CONFIRMATION DIALOG -->
 <dialog id="confirmDialog" class="dialog confirm-dialog">
 
