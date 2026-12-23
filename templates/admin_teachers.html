@@ -7,32 +7,22 @@
 {% block content %}
 
 <style>
-/* =========================================
-   TEACHER MANAGEMENT - QRTALKS UI
-========================================= */
+
+
+/* ---------- MAIN CONTAINER ---------- */
 
 .teacher-management {
-    --tm-primary: #5630a0;
-    --tm-primary-dark: #35145f;
-    --tm-purple: #6b35b5;
-    --tm-light: #f3edff;
-    --tm-border: #e8e0f3;
-    --tm-text: #24143f;
-    --tm-muted: #71677e;
-    --tm-bg: #f7f5ff;
-    color: var(--tm-text);
-    width: 100%;
+    color: #283541;
 }
 
-/* PAGE HEADING */
+/* ---------- PAGE HEADING ---------- */
 
 .tm-heading {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: 18px;
+    align-items: center;
+    gap: 20px;
     margin-bottom: 25px;
-    flex-wrap: wrap;
 }
 
 .tm-heading-left {
@@ -42,377 +32,306 @@
 }
 
 .tm-heading-icon {
-    width: 76px;
-    height: 76px;
-    min-width: 76px;
-    border-radius: 20px;
-    background: linear-gradient(135deg, #7135c4, #3d137b);
-    color: white;
+    width: 65px;
+    height: 65px;
+    min-width: 65px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 34px;
-    box-shadow: 0 7px 18px rgba(86, 48, 160, .2);
+    border-radius: 17px;
+    background: #EAF3F1;
+    color: #527D79;
+    font-size: 30px;
 }
 
 .tm-heading h1 {
-    color: #241044;
-    font-size: clamp(24px, 3vw, 34px);
-    font-weight: 750;
-    margin: 0 0 5px;
-    letter-spacing: -.7px;
+    color: #35495E;
+    margin: 0;
 }
 
 .tm-heading p {
-    color: #625775;
-    font-size: 15px;
-    margin: 0;
+    color: #74818C;
+    margin-top: 6px;
 }
 
 .tm-breadcrumb {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 11px 19px;
-    border: 1px solid #e5dcf5;
-    background: #fff;
-    color: #57368a;
-    border-radius: 30px;
+    color: #74818C;
     font-size: 13px;
-    font-weight: 600;
 }
 
-/* FLASH MESSAGES */
-
-.teacher-management .message {
-    padding: 13px 17px;
-    border-radius: 10px;
-    margin-bottom: 17px;
-    font-size: 14px;
-    font-weight: 600;
+.tm-breadcrumb strong {
+    color: #52677F;
 }
 
-.teacher-management .message.success {
-    background: #e8f8ee;
-    color: #16763b;
-    border: 1px solid #b9e6c8;
-}
-
-.teacher-management .message.error,
-.teacher-management .message.danger {
-    background: #fff0f0;
-    color: #bd3030;
-    border: 1px solid #f1c4c4;
-}
-
-/* GENERAL PANELS */
+/* ---------- COMMON PANELS ---------- */
 
 .tm-panel {
-    background: #fff;
-    border: 1px solid #eee8f6;
-    border-radius: 17px;
-    padding: 23px;
-    margin-bottom: 23px;
-    box-shadow: 0 5px 18px rgba(54, 26, 91, .055);
+    background: #FFFFFF;
+    border: 1px solid #DCE3E8;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 18px rgba(53, 73, 94, 0.05);
 }
 
-.tm-section-title {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #29134c;
-    font-size: 21px;
-    font-weight: 750;
-    margin: 0 0 20px;
-}
-
-.tm-title-icon {
-    width: 39px;
-    height: 39px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    background: linear-gradient(135deg, #8038c4, #53169c);
-    font-size: 23px;
-}
-
-/* CREATE TEACHER PANEL */
+/* ---------- CREATE TEACHER SECTION ---------- */
 
 .tm-create-layout {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 190px minmax(0, 1fr);
     gap: 25px;
-    align-items: center;
 }
 
 .tm-create-illustration {
-    min-height: 160px;
-    border-radius: 15px;
-    background: linear-gradient(145deg, #f3eaff, #e9ddff);
+    background: #EAF3F1;
+    border-radius: 13px;
+    padding: 15px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    color: #6030a5;
+    justify-content: center;
     text-align: center;
-    padding: 15px;
-    box-sizing: border-box;
+    gap: 12px;
 }
 
-.tm-create-illustration .tm-illustration-icon {
-    font-size: 58px;
-    line-height: 1.2;
+.tm-teacher-image {
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
 }
 
-.tm-create-illustration strong {
+.tm-illustration-text strong {
+    display: block;
+    color: #35495E;
     font-size: 15px;
-    margin-top: 9px;
 }
 
-.tm-create-illustration span {
+.tm-illustration-text span {
+    display: block;
+    color: #74818C;
     font-size: 12px;
-    color: #76658f;
-    margin-top: 4px;
+    margin-top: 5px;
 }
 
 .tm-create-content {
-    min-width: 0;
-    border-left: 2px solid #eee7f5;
+    border-left: 1px solid #DCE3E8;
     padding-left: 25px;
+}
+
+.tm-section-title {
+    color: #35495E;
+    font-size: 20px;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.tm-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    background: #EAF3F1;
+    color: #527D79;
+    margin-right: 8px;
 }
 
 .tm-create-form {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    gap: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
     align-items: end;
-}
-
-.tm-field {
-    min-width: 0;
 }
 
 .tm-field label {
     display: block;
-    color: #291b43;
-    font-size: 14px;
+    color: #35495E;
+    font-size: 13px;
     font-weight: 700;
-    margin-bottom: 9px;
+    margin-bottom: 8px;
+}
+
+.tm-required {
+    color: #C87575;
 }
 
 .tm-field input {
     width: 100%;
-    height: 48px;
-    padding: 0 14px;
     box-sizing: border-box;
-    border: 1px solid #dcd3e9;
-    border-radius: 10px;
-    background: #fff;
-    color: #302044;
-    font-size: 14px;
+    padding: 12px;
+    border: 1px solid #DCE3E8;
+    border-radius: 9px;
+    font-size: 13px;
     outline: none;
-    transition: .2s ease;
+    color: #283541;
+    background: #FFFFFF;
 }
 
 .tm-field input:focus {
-    border-color: #7139bd;
-    box-shadow: 0 0 0 3px rgba(113, 57, 189, .1);
-}
-
-.tm-field input::placeholder {
-    color: #93899f;
-}
-
-.tm-required {
-    color: #e04459;
+    border-color: #6F9C98;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, 0.15);
 }
 
 .tm-create-submit {
-    height: 48px;
-    padding: 0 21px;
+    background: #52677F;
+    color: #FFFFFF;
     border: none;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #7134b7, #4c168f);
-    color: #fff;
-    font-size: 14px;
+    border-radius: 9px;
+    padding: 12px 17px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    white-space: nowrap;
     transition: .2s ease;
 }
 
 .tm-create-submit:hover {
-    background: linear-gradient(135deg, #8146c8, #5c229e);
-    transform: translateY(-1px);
-    box-shadow: 0 5px 13px rgba(86, 48, 160, .2);
+    background: #35495E;
 }
 
 .tm-create-note {
-    color: #82768e;
+    color: #74818C;
     font-size: 12px;
-    margin: 12px 0 0;
+    margin-top: 16px;
 }
 
-/* TEACHER LIST */
+/* ---------- TEACHER LIST HEADING ---------- */
 
 .tm-list-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 19px;
+    margin-bottom: 20px;
 }
 
 .tm-list-heading-left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 13px;
 }
 
 .tm-list-icon {
     width: 48px;
     height: 48px;
-    border-radius: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f1e8ff;
-    color: #5e2aa4;
-    font-size: 25px;
+    background: #EAF3F1;
+    color: #527D79;
+    border-radius: 12px;
+    font-size: 22px;
 }
 
 .tm-list-heading h2 {
-    margin: 0 0 4px;
-    color: #291447;
+    color: #35495E;
+    margin: 0;
     font-size: 20px;
-    font-weight: 750;
 }
 
 .tm-list-heading p {
-    margin: 0;
-    color: #766b82;
-    font-size: 13px;
+    color: #74818C;
+    margin: 5px 0 0;
+    font-size: 12px;
 }
 
-/* TEACHER GRID */
+/* ---------- TEACHER GRID ---------- */
 
 .tm-teacher-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 17px;
 }
 
 .teacher-row {
-    min-width: 0;
-    border: 1px solid #e8e0f2;
+    background: #FFFFFF;
+    border: 1px solid #DCE3E8;
     border-radius: 13px;
-    padding: 17px;
-    background: #fff;
+    padding: 19px;
+    box-shadow: 0 4px 14px rgba(53, 73, 94, 0.04);
     transition: .2s ease;
-    box-shadow: 0 2px 6px rgba(45, 20, 75, .025);
 }
 
 .teacher-row:hover {
-    border-color: #cbb5eb;
-    box-shadow: 0 5px 15px rgba(75, 38, 120, .07);
-    transform: translateY(-2px);
+    border-color: #9BB9B5;
+    box-shadow: 0 8px 20px rgba(53, 73, 94, 0.08);
 }
 
 .tm-teacher-top {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 13px;
+    margin-bottom: 18px;
 }
 
 .tm-avatar {
-    width: 70px;
-    height: 70px;
-    min-width: 70px;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #f3e8ff, #e8d8ff);
-    color: #59269e;
+    width: 55px;
+    height: 55px;
+    min-width: 55px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 29px;
-    font-weight: 750;
-}
-
-.tm-teacher-info {
-    min-width: 0;
-    flex: 1;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #52677F, #6F9C98);
+    color: #FFFFFF;
+    font-size: 25px;
+    font-weight: 700;
 }
 
 .tm-teacher-info h3 {
-    color: #251342;
-    font-size: 17px;
-    font-weight: 750;
+    color: #35495E;
+    font-size: 16px;
     margin: 0 0 7px;
-    overflow-wrap: anywhere;
 }
 
 .tm-teacher-info h3 small {
-    color: #81768e;
+    color: #74818C;
     font-size: 12px;
     font-weight: 500;
 }
 
+/* ---------- ACCOUNT STATUS ---------- */
+
 .tm-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
+    display: inline-block;
     padding: 5px 11px;
     border-radius: 20px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    margin-top: 7px;
-}
-
-.tm-status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
 }
 
 .tm-status.active {
-    background: #e3f8e9;
-    color: #18833c;
+    background: #E8F7EF;
+    color: #238454;
 }
 
 .tm-status.inactive {
-    background: #fff0ed;
-    color: #c24b40;
+    background: #FCEEEE;
+    color: #C87575;
 }
 
-/* CLASS ASSIGNMENT AREA */
+/* ---------- CLASS SELECTION ---------- */
 
 .class-selection {
-    position: relative;
-    margin-top: 16px;
-    max-width: 100%;
+    margin-top: 12px;
 }
 
 .select-class-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #f2eaff;
-    color: #562a96;
-    border: 1px solid #e5d7f5;
+    background: #E9EEF2;
+    color: #52677F;
+    border: 1px solid #DCE3E8;
     border-radius: 8px;
-    padding: 9px 14px;
+    padding: 10px 14px;
     cursor: pointer;
-    font-weight: 700;
     font-size: 12px;
+    font-weight: 700;
     transition: .2s ease;
 }
 
 .select-class-btn:hover {
-    background: #e9dcfb;
+    background: #DCE7E8;
 }
 
 .class-dropdown {
@@ -421,10 +340,10 @@
     z-index: 5;
     margin-top: 9px;
     padding: 12px;
-    background: #fff;
-    border: 1px solid #e5d5e8;
+    background: #FFFFFF;
+    border: 1px solid #DCE3E8;
     border-radius: 10px;
-    box-shadow: 0 5px 15px rgba(50,20,60,.10);
+    box-shadow: 0 5px 15px rgba(53, 73, 94, 0.10);
     max-height: 210px;
     overflow-y: auto;
 }
@@ -438,9 +357,9 @@
     align-items: center;
     gap: 10px;
     padding: 10px 5px;
-    border-bottom: 1px solid #f1eaf2;
+    border-bottom: 1px solid #DCE3E8;
     cursor: pointer;
-    color: #51445a;
+    color: #283541;
     font-size: 13px;
 }
 
@@ -449,7 +368,7 @@
 }
 
 .class-option input {
-    accent-color: #563568;
+    accent-color: #527D79;
     width: 16px;
     height: 16px;
 }
@@ -457,7 +376,7 @@
 .selected-heading {
     font-size: 12px;
     font-weight: 750;
-    color: #594078;
+    color: #35495E;
     margin-top: 15px;
     margin-bottom: 8px;
 }
@@ -471,9 +390,9 @@
 
 .selected-class-tag {
     display: inline-block;
-    background: #f1eaff;
-    color: #56318f;
-    border: 1px solid #e7dbf7;
+    background: #EAF3F1;
+    color: #527D79;
+    border: 1px solid #C9DCD8;
     border-radius: 20px;
     padding: 6px 11px;
     font-size: 11px;
@@ -481,11 +400,11 @@
 }
 
 .no-selection {
-    color: #968b9e;
+    color: #74818C;
     font-size: 12px;
 }
 
-/* TEACHER ACTIONS */
+/* ---------- TEACHER ACTIONS ---------- */
 
 .assign-actions {
     display: flex;
@@ -508,12 +427,12 @@
 }
 
 .assign-save-btn {
-    background: #5b2a9e;
-    color: white;
+    background: #52677F;
+    color: #FFFFFF;
 }
 
 .assign-save-btn:hover {
-    background: #713bb7;
+    background: #35495E;
 }
 
 .assign-save-btn:disabled {
@@ -522,22 +441,22 @@
 }
 
 .assign-actions .edit-staff-btn {
-    background: #f0e8fb;
-    color: #5a2998;
-    border: 1px solid #e2d4f3;
+    background: #E9EEF2;
+    color: #52677F;
+    border: 1px solid #DCE3E8;
 }
 
 .assign-actions .edit-staff-btn:hover {
-    background: #e5d8f7;
+    background: #DCE7E8;
 }
 
-/* EDIT STAFF MODAL */
+/* ---------- EDIT STAFF MODAL ---------- */
 
 .edit-modal {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(35,20,55,.6);
+    background: rgba(40, 53, 65, .6);
     backdrop-filter: blur(3px);
     z-index: 99999;
     justify-content: center;
@@ -550,12 +469,12 @@
 }
 
 .edit-modal-content {
-    background: white;
+    background: #FFFFFF;
     width: 100%;
     max-width: 460px;
     padding: 28px;
     border-radius: 17px;
-    border: 1px solid #eee5f8;
+    border: 1px solid #DCE3E8;
     box-shadow: 0 15px 45px rgba(0,0,0,.2);
     box-sizing: border-box;
     max-height: 90vh;
@@ -563,13 +482,13 @@
 }
 
 .edit-modal-content h2 {
-    color: #35165e;
+    color: #35495E;
     margin-top: 0;
     font-size: 22px;
 }
 
 .edit-modal-subtitle {
-    color: #817486;
+    color: #74818C;
     font-size: 14px;
     margin-bottom: 22px;
 }
@@ -582,7 +501,7 @@
     display: block;
     font-size: 13px;
     font-weight: 700;
-    color: #563568;
+    color: #52677F;
     margin-bottom: 7px;
 }
 
@@ -591,7 +510,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 12px;
-    border: 1px solid #dfd0e4;
+    border: 1px solid #DCE3E8;
     border-radius: 9px;
     font-size: 14px;
     outline: none;
@@ -599,13 +518,13 @@
 
 .edit-form-group input:focus,
 .edit-form-group select:focus {
-    border-color: #7139bd;
-    box-shadow: 0 0 0 3px rgba(113, 57, 189, .1);
+    border-color: #6F9C98;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .15);
 }
 
 .edit-form-group small {
     display: block;
-    color: #847990;
+    color: #74818C;
     font-size: 11px;
     margin-top: 7px;
 }
@@ -626,17 +545,17 @@
 }
 
 .cancel-edit-btn {
-    background: #f1edf5;
-    color: #594b60;
+    background: #E9EEF2;
+    color: #35495E;
 }
 
 .save-edit-btn {
-    background: #56309a;
-    color: white;
+    background: #52677F;
+    color: #FFFFFF;
 }
 
 .save-edit-btn:hover {
-    background: #7040b5;
+    background: #35495E;
 }
 
 .save-edit-btn:disabled {
@@ -645,8 +564,8 @@
 }
 
 .edit-error {
-    color: #c03955;
-    background: #fff0f0;
+    color: #C03955;
+    background: #FFF0F0;
     border-radius: 7px;
     padding: 9px;
     font-size: 13px;
@@ -654,18 +573,18 @@
     display: none;
 }
 
-/* EMPTY STATE */
+/* ---------- EMPTY STATE ---------- */
 
 .tm-empty-state {
     padding: 35px 15px;
     text-align: center;
-    color: #82758f;
-    background: #faf8fd;
-    border: 1px dashed #ded1ed;
+    color: #74818C;
+    background: #F5F7F8;
+    border: 1px dashed #DCE3E8;
     border-radius: 12px;
 }
 
-/* RESPONSIVE DESIGN */
+/* ---------- RESPONSIVE DESIGN ---------- */
 
 @media (max-width: 1100px) {
     .tm-create-layout {
@@ -702,7 +621,7 @@
 
     .tm-create-content {
         border-left: none;
-        border-top: 1px solid #eee7f5;
+        border-top: 1px solid #DCE3E8;
         padding-left: 0;
         padding-top: 20px;
     }
@@ -798,7 +717,9 @@
         width: 100%;
     }
 }
+
 </style>
+
 
 
 <div class="teacher-management">

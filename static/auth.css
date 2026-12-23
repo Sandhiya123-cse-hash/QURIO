@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-:root{--plum:#593568;--plum-dark:#3f2450;--violet:#8b62a2;--lilac:#d8b8ed;--ink:#292333;--muted:#777180;--line:#e9e3ed;--paper:#fff;--bg:#f7f4f8}
+:root{--plum:#52677F;--plum-dark:#35495E;--violet:#6F9C98;--lilac:#E9EEF2;--ink:#283541;--muted:#74818C;--line:#DCE3E8;--paper:#fff;--bg:#F5F7F8}
 
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:'DM Sans',sans-serif;color:var(--ink)}
@@ -11,7 +11,7 @@ a{color:inherit;text-decoration:none}
 
 .portal-wrap,.login-layout{width:min(1240px,100%);min-height:690px;background:var(--paper);border:1px solid #eee7f1;border-radius:25px;overflow:hidden;display:grid;grid-template-columns:44% 56%;box-shadow:0 24px 70px rgba(61,35,74,.13)}
 
-.portal-brand,.login-brand{position:relative;overflow:hidden;background:linear-gradient(145deg,#68417a 0%,#593268 58%,#75458b 100%);color:#fff;padding:42px 46px;display:flex;flex-direction:column;justify-content:space-between}
+.portal-brand,.login-brand{position:relative;overflow:hidden;background:linear-gradient(145deg,#35495E 0%,#52677F 58%,#6F9C98 100%);color:#fff;padding:42px 46px;display:flex;flex-direction:column;justify-content:space-between}
 
 .qurio-logo{display:inline-flex;align-items:center;gap:13px;position:relative;z-index:2;width:max-content;color:#fff}
 
@@ -55,13 +55,13 @@ a{color:inherit;text-decoration:none}
 
 .role-card{display:flex;align-items:center;gap:16px;padding:21px;border:1px solid var(--line);border-radius:15px;transition:.2s ease;background:#fff}
 
-.role-card:hover{border-color:#c5a8d2;transform:translateY(-2px);box-shadow:0 12px 25px #56356812}
+.role-card:hover{border-color:#6F9C98;transform:translateY(-2px);box-shadow:0 12px 25px rgba(53,73,94,.10)}
 
 .role-icon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:23px;flex:0 0 48px}
 
-.admin-icon{background:#f1e8f5;color:#68417a}
+.admin-icon{background:#E9EEF2;color:#527D79}
 
-.staff-icon{background:#eaf3f4;color:#3d777d}
+.staff-icon{background:#E7F0EF;color:#527D79}
 
 .role-copy{display:block;flex:1}
 
@@ -69,7 +69,7 @@ a{color:inherit;text-decoration:none}
 
 .role-copy small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}
 
-.role-arrow{font-size:23px;color:#89639b}
+.role-arrow{font-size:23px;color:#527D79}
 
 .portal-note{margin:27px 0 0;color:#8b8490;font-size:12px}
 
@@ -95,7 +95,7 @@ a{color:inherit;text-decoration:none}
 
 .back-link{font-size:12px;color:#7c6b83;width:max-content}
 
-.back-link:hover{color:var(--plum)}
+.back-link:hover{color:var(--plum-dark)}
 
 .form-wrap{width:min(420px,100%);margin:auto}
 
@@ -193,7 +193,7 @@ a{color:inherit;text-decoration:none}
 
 .forgot-password-link {
     display: inline-block;
-    color: #68417a;
+    color: #52677F;
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
@@ -201,7 +201,7 @@ a{color:inherit;text-decoration:none}
 }
 
 .forgot-password-link:hover {
-    color: #3f2450;
+    color: #35495E;
     text-decoration: underline;
 }
 .success-message {
@@ -227,4 +227,175 @@ a{color:inherit;text-decoration:none}
     text-align: center;
     margin-bottom: 18px;
     line-height: 1.5;
+}
+
+/* Shared Slate Blue & Muted Teal authentication theme. */
+:root {
+    --plum: #52677F;
+    --plum-dark: #35495E;
+    --violet: #6F9C98;
+    --lilac: #E9EEF2;
+    --ink: #283541;
+    --muted: #74818C;
+    --line: #DCE3E8;
+    --paper: #FFFFFF;
+    --bg: #F5F7F8;
+}
+
+body.qurio-auth {
+    background: linear-gradient(135deg, #E9EEF2 0%, #F5F7F8 55%, #E7F0EF 100%);
+    color: var(--ink);
+}
+
+.portal-wrap,
+.login-layout {
+    border-color: var(--line);
+    box-shadow: 0 24px 70px rgba(53, 73, 94, .13);
+}
+
+.portal-brand,
+.login-brand,
+.staff-brand {
+    background: linear-gradient(145deg, #35495E 0%, #52677F 58%, #6F9C98 100%);
+}
+
+.qurio-logo small,
+.brand-foot,
+.overline,
+.brand-message p,
+.brand-message h1 em,
+.visual-board > span {
+    color: #EAF0F3;
+}
+
+.brand-message h1,
+.brand-message h1 em {
+    color: #FFFFFF;
+}
+
+.secure-tag {
+    background: #E7F0EF;
+    color: #527D79;
+}
+
+.secure-tag i {
+    background: #5D927B;
+    box-shadow: 0 0 0 3px rgba(93, 146, 123, .16);
+}
+
+.portal-heading h2,
+.form-wrap h2 {
+    color: var(--ink);
+}
+
+.portal-heading p,
+.form-intro,
+.role-copy small {
+    color: var(--muted);
+}
+
+.role-card {
+    border-color: var(--line);
+    background: var(--paper);
+}
+
+.role-card:hover {
+    border-color: var(--secondary, #6F9C98);
+    box-shadow: 0 12px 25px rgba(53, 73, 94, .10);
+}
+
+.admin-icon,
+.staff-icon {
+    background: #E9EEF2;
+    color: #527D79;
+}
+
+.role-copy strong {
+    color: var(--ink);
+}
+
+.role-arrow,
+.portal-note span,
+.forgot-password-link,
+.forgot-password-link:hover {
+    color: #527D79;
+}
+
+.portal-note,
+.portal-content footer,
+.login-panel footer,
+.form-foot {
+    color: var(--muted);
+}
+
+.back-link {
+    color: #52677F;
+}
+
+.back-link:hover {
+    color: #35495E;
+}
+
+.form-wrap form label {
+    color: #35495E;
+}
+
+.form-wrap input {
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.form-wrap input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.form-wrap input:focus {
+    border-color: #6F9C98;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .18);
+}
+
+.toggle-password {
+    color: #527D79;
+}
+
+.submit-button {
+    background: #52677F;
+    box-shadow: 0 8px 17px rgba(53, 73, 94, .18);
+}
+
+.submit-button:hover {
+    background: #35495E;
+}
+
+.form-error,
+.error-message {
+    background: #FAEEEE;
+    border-color: #E8CACA;
+    color: #9B4F4F;
+}
+
+.form-success,
+.success-message {
+    background: #E8F2ED;
+    border-color: #C9DED2;
+    color: #527D79;
+}
+
+.decor,
+.logo-symbol,
+.abstract-grid span,
+.classroom-visual,
+.visual-board {
+    border-color: rgba(255, 255, 255, .24);
+}
+
+.visual-qr i {
+    border-color: #DCE9E8;
+}
+
+.visual-students span,
+.visual-students span:nth-child(2),
+.visual-students span:nth-child(4) {
+    background: rgba(234, 240, 243, .58);
 }
