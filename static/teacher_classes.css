@@ -10,9 +10,9 @@
     --q-line: #e8ecee;
     --q-paper: #ffffff;
     --q-canvas: #f5f7f6;
-    --q-green: #246b56;
-    --q-green-dark: #194c3d;
-    --q-green-soft: #eaf3ee;
+    --q-green: #6F9C98;
+    --q-green-dark: #527D79;
+    --q-green-soft: #E7F0EF;
     --q-radius: 18px;
     --q-shadow: 0 12px 35px rgba(31, 49, 42, .055);
 }
@@ -842,8 +842,8 @@
 }
 
 .q-avatar-lilac {
-    background: #f0ebf7;
-    color: #8065a2;
+    background: #E7F0EF;
+    color: #527D79;
 }
 
 .q-avatar-teal {
@@ -1248,6 +1248,161 @@
     }
 }
 
+/* Keep classroom and student content readable under the shared app theme. */
+:root {
+    --q-ink: #283541 !important;
+    --q-muted: #74818C !important;
+    --q-line: #DCE3E8 !important;
+    --q-paper: #FFFFFF !important;
+    --q-canvas: #F5F7F8 !important;
+    --q-green: #6F9C98 !important;
+    --q-green-dark: #527D79 !important;
+    --q-green-soft: #E7F0EF !important;
+}
+
+.q-workspace,
+.q-student-page {
+    color: #283541 !important;
+}
+
+.q-workspace h1,
+.q-workspace h2,
+.q-workspace h3,
+.q-student-page h1,
+.q-student-page h2,
+.q-student-page h3,
+.q-student-page .q-student-info strong,
+.q-student-page .q-admin-card-heading h3,
+.q-student-page .q-preview-heading h3 {
+    color: #35495E !important;
+}
+
+.q-workspace p,
+.q-workspace small,
+.q-student-page p,
+.q-student-page small,
+.q-student-page .q-student-info span,
+.q-student-page .q-student-qr-cell,
+.q-student-page .q-no-students {
+    color: #74818C !important;
+}
+
+.q-workspace .q-class-group,
+.q-workspace .q-create-sidebar,
+.q-workspace .q-teacher-note,
+.q-student-page .q-table-shell,
+.q-student-page .q-admin-card,
+.q-student-page .q-preview-card,
+.q-student-page .q-edit-dialog {
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
+}
+
+.q-workspace .q-header-mark,
+.q-workspace .q-class-symbol,
+.q-workspace .q-create-icon,
+.q-student-page .q-admin-card-icon,
+.q-student-page .q-avatar-sage,
+.q-student-page .q-avatar-blue,
+.q-student-page .q-avatar-peach,
+.q-student-page .q-avatar-lilac,
+.q-student-page .q-avatar-teal {
+    background: #E7F0EF !important;
+    color: #527D79 !important;
+}
+
+.q-workspace .q-group-total,
+.q-workspace .q-section-details strong,
+.q-workspace .q-section-code,
+.q-workspace .q-control-button,
+.q-student-page .q-student-code,
+.q-student-page .q-student-action,
+.q-student-page .q-form-label,
+.q-student-page .q-edit-dialog .q-form-label {
+    color: #35495E !important;
+}
+
+.q-workspace .q-section-details span,
+.q-workspace .q-section-stats,
+.q-workspace .q-empty-directory,
+.q-workspace .q-loading,
+.q-student-page .q-student-table td,
+.q-student-page .q-student-code,
+.q-student-page .q-import-instructions span,
+.q-student-page .q-import-instructions small {
+    color: #74818C !important;
+}
+
+.q-workspace .q-section-entry:hover,
+.q-workspace .q-control-button:hover,
+.q-student-page .q-student-table tbody tr:hover,
+.q-student-page .q-student-action:hover,
+.q-student-page .q-secondary-button:hover {
+    background: #E9EEF2 !important;
+    border-color: #6F9C98 !important;
+    color: #35495E !important;
+}
+
+.q-workspace .q-create-form input,
+.q-workspace .q-edit-dialog input,
+.q-student-page input,
+.q-student-page select,
+.q-student-page textarea {
+    border-color: #DCE3E8 !important;
+    background: #FFFFFF !important;
+    color: #283541 !important;
+}
+
+.q-workspace .q-create-form input:focus,
+.q-workspace .q-edit-dialog input:focus,
+.q-student-page input:focus,
+.q-student-page select:focus,
+.q-student-page textarea:focus {
+    border-color: #6F9C98 !important;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, .18) !important;
+}
+
+.q-student-page .q-primary-button,
+.q-workspace .q-admin-panel button,
+.q-workspace .q-admin-panel .btn,
+.q-workspace .q-admin-panel a.button,
+.q-student-page .q-edit-dialog .form-actions button:not(.q-secondary-button) {
+    background: #52677F !important;
+    color: #FFFFFF !important;
+}
+
+.q-student-page .q-primary-button:hover,
+.q-workspace .q-admin-panel button:hover,
+.q-workspace .q-admin-panel .btn:hover {
+    background: #35495E !important;
+}
+
+.q-student-page .q-secondary-button,
+.q-student-page .q-edit-dialog .form-actions .q-secondary-button {
+    background: #FFFFFF !important;
+    border-color: #DCE3E8 !important;
+    color: #52677F !important;
+}
+
+.q-student-page .q-student-table th {
+    background: #E9EEF2 !important;
+    color: #35495E !important;
+}
+
+.q-student-page .q-student-table td,
+.q-student-page .q-student-info strong,
+.q-student-page .q-student-code {
+    color: #283541 !important;
+}
+
+.q-student-page .q-student-hero {
+    background: linear-gradient(115deg, #35495E, #52677F 65%, #6F9C98) !important;
+}
+
+.q-student-page .q-hero-action {
+    color: #35495E !important;
+}
+
 @media (max-width: 460px) {
     .q-workspace-header h1 {
         font-size: 27px;
@@ -1318,7 +1473,7 @@
 }
 
 .q-back-link:hover {
-    color: #246b56;
+    color: #527D79;
 }
 
 /* Class banner */
@@ -1333,7 +1488,7 @@
     padding: 30px 36px;
     border: 1px solid #dce9e0;
     border-radius: 17px;
-    background: linear-gradient(115deg, #194c3d, #286b51);
+    background: linear-gradient(115deg, #35495E, #52677F 65%, #6F9C98);
     color: white;
     box-shadow: 0 10px 28px rgba(25, 76, 61, .10);
 }
@@ -1714,12 +1869,12 @@
 }
 
 .q-student-page .q-primary-button {
-    background: #246b56;
+    background: #52677F;
     color: #fff;
 }
 
 .q-student-page .q-primary-button:hover {
-    background: #194c3d;
+    background: #35495E;
 }
 
 .q-student-page .q-secondary-button {
