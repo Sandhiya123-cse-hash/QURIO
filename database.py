@@ -6,6 +6,7 @@ Stores students, questions, and student responses.
 import sqlite3
 import secrets
 from contextlib import contextmanager
+from datetime import datetime, timezone
 
 from config import DATABASE_PATH
 
@@ -80,6 +81,8 @@ def init_db():
                 question_id INTEGER NOT NULL,
                 answer TEXT NOT NULL
                     CHECK (answer IN ('A', 'B', 'C', 'D')),
+                orientation TEXT NOT NULL
+                    CHECK (orientation IN ('A', 'B', 'C', 'D')),
                 is_correct INTEGER NOT NULL
                     CHECK (is_correct IN (0, 1)),
                 submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -90,9 +93,7 @@ def init_db():
 
                 FOREIGN KEY (question_id)
                     REFERENCES questions(id)
-                    ON DELETE CASCADE,
-
-                UNIQUE (student_id, question_id)
+                    ON DELETE CASCADE
             )
         """)
 
@@ -306,10 +307,14 @@ def init_db():
             WHERE type = 'table' AND name = 'responses'
         """).fetchone()
         response_sql = response_sql_row["sql"] or ""
-        if (
+        needs_response_rebuild = (
             "test_id" not in response_columns
             or "UNIQUE (student_id, question_id)" in response_sql
-        ):
+            or ("orientation" not in response_columns and "test_id" in response_columns)
+        )
+        if needs_response_rebuild:
+            source_has_test_id = "test_id" in response_columns
+            source_has_orientation = "orientation" in response_columns
             connection.execute("""
                 CREATE TABLE responses_new (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -321,14 +326,20 @@ def init_db():
                         ON DELETE CASCADE,
                     answer TEXT NOT NULL
                         CHECK (answer IN ('A', 'B', 'C', 'D')),
+                    orientation TEXT NOT NULL
+                        CHECK (orientation IN ('A', 'B', 'C', 'D')),
                     is_correct INTEGER NOT NULL CHECK (is_correct IN (0, 1)),
                     submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
-            connection.execute("""
+            test_select = "test_id" if source_has_test_id else "NULL"
+            orientation_select = "orientation" if source_has_orientation else "answer"
+            connection.execute(f"""
                 INSERT INTO responses_new
-                    (id, student_id, question_id, answer, is_correct, submitted_at)
-                SELECT id, student_id, question_id, answer, is_correct, submitted_at
+                    (id, student_id, question_id, test_id, answer, orientation,
+                     is_correct, submitted_at)
+                SELECT id, student_id, question_id, {test_select}, answer,
+                       {orientation_select}, is_correct, submitted_at
                 FROM responses
             """)
             connection.execute("DROP TABLE responses")
@@ -336,9 +347,15 @@ def init_db():
                 ALTER TABLE responses_new RENAME TO responses
             """)
 
+        connection.execute("DROP INDEX IF EXISTS unique_response_per_test_question")
         connection.execute("""
-            CREATE UNIQUE INDEX IF NOT EXISTS unique_response_per_test_question
-            ON responses(student_id, question_id, COALESCE(test_id, 0))
+            CREATE UNIQUE INDEX IF NOT EXISTS unique_response_per_test_question_orientation
+            ON responses(
+                student_id,
+                question_id,
+                COALESCE(test_id, 0),
+                orientation
+            )
         """)
 
         # Preserve the existing roster by placing legacy global students in a
@@ -667,22 +684,29 @@ def get_active_question():
 # RESPONSE FUNCTIONS
 # --------------------------------------------------
 
-def get_student_response(student_id, question_id, test_id=None):
-    """Check whether a student has already answered a question."""
+def get_student_response(student_id, question_id, test_id=None, orientation=None):
+    """Return the latest response, optionally for one orientation."""
 
     with get_connection() as connection:
-        if test_id is None:
-            row = connection.execute("""
-                SELECT *
-                FROM responses
-                WHERE student_id = ? AND question_id = ? AND test_id IS NULL
-            """, (student_id, question_id)).fetchone()
-        else:
-            row = connection.execute("""
-                SELECT *
-                FROM responses
-                WHERE student_id = ? AND question_id = ? AND test_id = ?
-            """, (student_id, question_id, test_id)).fetchone()
+        params = [student_id, question_id]
+        test_clause = "test_id IS NULL" if test_id is None else "test_id = ?"
+        if test_id is not None:
+            params.append(test_id)
+
+        orientation_clause = ""
+        if orientation is not None:
+            orientation = orientation.strip().upper()
+            orientation_clause = " AND orientation = ?"
+            params.append(orientation)
+
+        row = connection.execute(f"""
+            SELECT *
+            FROM responses
+            WHERE student_id = ? AND question_id = ? AND {test_clause}
+            {orientation_clause}
+            ORDER BY submitted_at DESC, id DESC
+            LIMIT 1
+        """, params).fetchone()
 
         return dict(row) if row else None
 
@@ -691,9 +715,8 @@ def save_response(student_id, question_id, answer, test_id=None):
     """
     Save a student's answer.
 
-    Returns:
-        True  -> response saved successfully
-        False -> student already answered this question
+    Returns True when the current response for this orientation is saved.
+    A repeated scan updates that orientation rather than creating duplicates.
 
     Correctness is calculated using the question's answer key.
     """
@@ -716,24 +739,43 @@ def save_response(student_id, question_id, answer, test_id=None):
 
         is_correct = int(answer == question["correct_answer"])
 
+        submitted_at = datetime.now(timezone.utc).isoformat(
+            timespec="microseconds"
+        )
         cursor = connection.execute("""
-            INSERT OR IGNORE INTO responses (
+            UPDATE responses
+            SET answer = ?,
+                is_correct = ?,
+                submitted_at = ?
+            WHERE student_id = ?
+              AND question_id = ?
+              AND ((? IS NULL AND test_id IS NULL) OR test_id = ?)
+              AND orientation = ?
+        """, (answer, is_correct, submitted_at, student_id, question_id,
+              test_id, test_id, answer))
+
+        if cursor.rowcount == 0:
+            cursor = connection.execute("""
+                INSERT INTO responses (
+                    student_id,
+                    question_id,
+                    test_id,
+                    answer,
+                    orientation,
+                    is_correct,
+                    submitted_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
                 student_id,
                 question_id,
                 test_id,
                 answer,
-                is_correct
-            )
-            VALUES (?, ?, ?, ?, ?)
-        """, (
-            student_id,
-            question_id,
-            test_id,
-            answer,
-            is_correct
-        ))
+                answer,
+                is_correct,
+                submitted_at
+            ))
 
-        # INSERT OR IGNORE returns rowcount 0 for duplicates.
         return cursor.rowcount == 1
 
 
@@ -756,10 +798,16 @@ def get_question_results(question_id):
             JOIN students
                 ON students.id = responses.student_id
             WHERE responses.question_id = ?
-            ORDER BY students.student_name
+            ORDER BY responses.submitted_at DESC, responses.id DESC
         """, (question_id,)).fetchall()
 
-        return [dict(row) for row in rows]
+        latest_by_student = {}
+        for row in rows:
+            latest_by_student.setdefault(row["student_id"], dict(row))
+        return sorted(
+            latest_by_student.values(),
+            key=lambda response: response["student_name"].lower()
+        )
 
 
 def get_active_question_results():
@@ -2073,14 +2121,19 @@ def get_test_report(test_id):
             ORDER BY student_name, student_id
         """, (test_id,)).fetchall()
         responses = connection.execute("""
-            SELECT student_id, question_id, answer, is_correct
-            FROM responses WHERE test_id = ?
+            SELECT student_id, question_id, answer, is_correct,
+                   submitted_at, id
+            FROM responses
+            WHERE test_id = ?
+            ORDER BY submitted_at DESC, id DESC
         """, (test_id,)).fetchall()
 
-    response_lookup = {
-        (row["student_id"], row["question_id"]): dict(row)
-        for row in responses
-    }
+    response_lookup = {}
+    for row in responses:
+        response_lookup.setdefault(
+            (row["student_id"], row["question_id"]),
+            dict(row)
+        )
     students = []
     total_correct = 0
     total_wrong = 0

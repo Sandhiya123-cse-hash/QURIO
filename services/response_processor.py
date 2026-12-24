@@ -118,30 +118,7 @@ def process_response(student_token, answer, identifier_type="token"):
 
     question_id = question["id"]
 
-    # 5. Prevent duplicate response
-    if test_id is None:
-        previous_response = database.get_student_response(
-            student_id,
-            question_id
-        )
-    else:
-        previous_response = database.get_student_response(
-            student_id,
-            question_id,
-            test_id
-        )
-
-    if previous_response is not None:
-        return {
-            "success": False,
-            "status": "duplicate",
-            "message": "Student has already answered this question.",
-            "student_id": student_id,
-            "student_name": student["student_name"],
-            "question_id": question_id
-        }
-
-    # 6. Save response and calculate correctness
+    # 5. Save or update the current response for this orientation.
     if test_id is None:
         saved = database.save_response(
             student_id,
@@ -167,7 +144,7 @@ def process_response(student_token, answer, identifier_type="token"):
             "question_id": question_id
         }
 
-    # 7. Retrieve the saved response
+    # 6. Retrieve the latest saved response.
     if test_id is None:
         response = database.get_student_response(
             student_id,

@@ -56,10 +56,7 @@ class TestResponseProcessor(unittest.TestCase):
         mock_get_student.return_value = self.student
         mock_get_question.return_value = self.question
 
-        # First call: student has not answered yet.
-        # Second call: response has now been saved.
         mock_get_previous_response.side_effect = [
-            None,
             {
                 "student_id": 1,
                 "question_id": 10,
@@ -99,10 +96,11 @@ class TestResponseProcessor(unittest.TestCase):
     ):
         mock_get_student.return_value = self.student
         mock_get_question.return_value = self.question
-        mock_get_previous_response.side_effect = [
-            None,
-            {"student_id": 1, "question_id": 10, "is_correct": 1}
-        ]
+        mock_get_previous_response.return_value = {
+            "student_id": 1,
+            "question_id": 10,
+            "is_correct": 1
+        }
         mock_save_response.return_value = True
 
         result = response_processor.process_response(
@@ -218,25 +216,27 @@ class TestResponseProcessor(unittest.TestCase):
     # TEST 6: DUPLICATE RESPONSE
     # --------------------------------------------------
 
+    @patch("services.response_processor.database.save_response")
     @patch("services.response_processor.database.get_student_by_token")
     @patch("services.response_processor.database.get_active_question")
     @patch("services.response_processor.database.get_student_response")
-    def test_duplicate_response_is_rejected(
+    def test_repeated_response_updates_orientation(
         self,
         mock_get_previous_response,
         mock_get_question,
-        mock_get_student
+        mock_get_student,
+        mock_save_response
     ):
-        """A student cannot answer the same question twice."""
+        """A repeated orientation scan updates the current response."""
 
         mock_get_student.return_value = self.student
         mock_get_question.return_value = self.question
-
+        mock_save_response.return_value = True
         mock_get_previous_response.return_value = {
             "student_id": 1,
             "question_id": 10,
-            "answer": "A",
-            "is_correct": 0
+            "answer": "B",
+            "is_correct": 1
         }
 
         result = response_processor.process_response(
@@ -244,11 +244,9 @@ class TestResponseProcessor(unittest.TestCase):
             "B"
         )
 
-        self.assertFalse(result["success"])
-        self.assertEqual(
-            result["status"],
-            "duplicate"
-        )
+        self.assertTrue(result["success"])
+        self.assertEqual(result["status"], "recorded")
+        mock_save_response.assert_called_once_with(1, 10, "B")
 
     # --------------------------------------------------
     # TEST 7: DATABASE SAVE FAILURE
