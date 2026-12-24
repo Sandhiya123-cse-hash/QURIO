@@ -109,6 +109,16 @@ class ClassroomWorkflowTests(unittest.TestCase):
         self.assertEqual(imported.status_code, 201)
         self.assertEqual(imported.json["imported"], 2)
 
+        students = self.client.get(
+            f"/api/classes/{class_id}/students"
+        )
+        self.assertEqual(len(students.json), 3)
+        classes = {
+            classroom["id"]: classroom
+            for classroom in self.client.get("/api/classes").json
+        }
+        self.assertEqual(classes[class_id]["student_count"], 3)
+
         invalid_import = self.client.post(
             f"/api/classes/{class_id}/students/import",
             json={"students": [

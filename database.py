@@ -1388,10 +1388,14 @@ def import_students(class_id, students):
             )
 
         for code, name in normalized:
-            connection.execute("""
+            cursor = connection.execute("""
                 INSERT INTO students (student_name, student_token, qr_token, class_id, student_code)
                 VALUES (?, ?, ?, ?, ?)
             """, (name, secrets.token_urlsafe(16), _new_qr_token(connection), class_id, code))
+            connection.execute("""
+                INSERT INTO student_class_memberships (student_id, class_id)
+                VALUES (?, ?)
+            """, (cursor.lastrowid, class_id))
         return len(normalized)
 
 
