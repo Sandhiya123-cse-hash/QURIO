@@ -1544,12 +1544,27 @@ async function loadStudents() {
     const regulationDialog = byId("regulationDialog");
 
     if (addRegulation) {
-        addRegulation.addEventListener("click", () => {
-            byId("newRegulationYear").value = "";
-            byId("regulationFieldError").textContent = "";
-            regulationDialog?.showModal();
-        });
-    }
+    addRegulation.addEventListener("click", async () => {
+        const yearInput = byId("newRegulationYear");
+        const errorMessage = byId("regulationFieldError");
+
+        yearInput.value = "";
+        errorMessage.textContent = "";
+
+        try {
+            const result = await api("/api/regulations");
+
+            // Automatically suggest the next academic year
+            yearInput.value = result.next || "";
+
+        } catch (error) {
+            errorMessage.textContent =
+                "Unable to load the next academic year. Please enter it manually.";
+        }
+
+        regulationDialog?.showModal();
+    });
+}
 
     byId("cancelRegulation")?.addEventListener("click", () => {
         regulationDialog?.close();
