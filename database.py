@@ -1153,20 +1153,35 @@ def create_class_with_promotion(class_name, section, academic_year, promotion):
         return class_id
 
 
+
 def get_classes(include_archived=False):
     with get_connection() as connection:
         query = """
-            SELECT c.*,
-                   COUNT(DISTINCT s.id) AS student_count,
-                   COUNT(DISTINCT t.id) AS test_count
+            SELECT
+                c.id,
+                c.class_name,
+                c.section,
+                c.academic_year,
+                c.is_archived,
+                COUNT(DISTINCT scm.student_id) AS student_count,
+                COUNT(DISTINCT t.id) AS test_count
             FROM classes c
-            LEFT JOIN students s ON s.class_id = c.id
-            LEFT JOIN tests t ON t.class_id = c.id
+            LEFT JOIN student_class_memberships scm
+                ON scm.class_id = c.id
+            LEFT JOIN tests t
+                ON t.class_id = c.id
         """
         if not include_archived:
             query += " WHERE c.is_archived = 0"
-        query += " GROUP BY c.id ORDER BY c.created_at DESC, c.id DESC"
-        return [dict(row) for row in connection.execute(query).fetchall()]
+
+        query += """
+            GROUP BY c.id
+            ORDER BY c.created_at DESC, c.id DESC
+        """
+        return [
+            dict(row)
+            for row in connection.execute(query).fetchall()
+        ]
 
 
 def get_class(class_id):
