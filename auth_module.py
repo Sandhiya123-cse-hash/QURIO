@@ -1,7 +1,6 @@
 
 """Authentication helpers for PLICKERS 2.0."""
 
-import os
 import secrets
 import hashlib
 
@@ -83,14 +82,6 @@ def init_auth():
         ).fetchone()
 
         if admin is None:
-            username = os.environ.get(
-                "INITIAL_ADMIN_USERNAME", "admin"
-            )
-
-            password = os.environ.get(
-                "INITIAL_ADMIN_PASSWORD", "Admin@12345"
-            )
-
             con.execute('''
                 INSERT INTO users (
                     username,
@@ -101,8 +92,8 @@ def init_auth():
                 )
                 VALUES (?, ?, 'admin', 'System Administrator', 1)
             ''', (
-                username,
-                generate_password_hash(password)
+                "admin",
+                generate_password_hash("Admin@12345")
             ))
 
 

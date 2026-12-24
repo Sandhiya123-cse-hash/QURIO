@@ -46,6 +46,19 @@ class AuthenticationAndRoleTests(unittest.TestCase):
             'password': password
         })
         self.assertIn(response.status_code, (302, 200))
+        if username == 'admin' and response.location and response.location.endswith('/change-password'):
+            token = self._csrf()
+            self.client.post('/change-password', data={
+                'csrf_token': token,
+                'password': 'AdminSecure#2026',
+                'confirm_password': 'AdminSecure#2026'
+            })
+            self.client.post('/admin-login', data={
+                'username': 'admin',
+                'password': 'AdminSecure#2026'
+            })
+            token = self._csrf()
+            return token
         self.client.get('/change-password')
         token = self._csrf()
         return token
@@ -63,6 +76,13 @@ class AuthenticationAndRoleTests(unittest.TestCase):
             'confirm_password': 'AdminSecure#2026'
         })
         self.assertEqual(changed.status_code, 302)
+        self.assertTrue(changed.location.endswith('/login'))
+        relogin = self.client.post('/admin-login', data={
+            'username': 'admin',
+            'password': 'AdminSecure#2026'
+        })
+        self.assertEqual(relogin.status_code, 302)
+        self.assertTrue(relogin.location.endswith('/admin'))
         self.assertEqual(self.client.get('/admin').status_code, 200)
         self.assertEqual(self.client.get('/questions').status_code, 403)
         self.assertEqual(self.client.get('/tests').status_code, 403)

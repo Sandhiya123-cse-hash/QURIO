@@ -163,8 +163,19 @@ def enforce_login_and_roles():
         if request.path.startswith('/api/'):
             return jsonify({'success': False, 'error': 'Please log in.'}), 401
         return redirect(url_for('login'))
-    # Force initial password change before entering either dashboard.
-    if user.get('must_change_password') and request.endpoint != 'change_password':
+    # Only an administrator who has just completed initial credential
+    # authentication may enter first-time password setup.
+    if user['role'] == 'admin' and user.get('must_change_password'):
+        if session.get('admin_password_setup_pending'):
+            if request.endpoint != 'change_password':
+                return redirect(url_for('change_password'))
+        elif request.endpoint not in ('login', 'admin_login'):
+            return redirect(url_for('login'))
+    if (
+        user['role'] == 'teacher'
+        and user.get('must_change_password')
+        and request.endpoint != 'change_password'
+    ):
         return redirect(url_for('change_password'))
     if user['role'] == 'teacher':
         if request.path.startswith('/admin') or request.path.startswith('/api/admin') or request.path == '/cards.pdf':
@@ -279,6 +290,8 @@ def _process_role_login(expected_role):
         )
 
     if user.get('must_change_password'):
+        if expected_role == 'admin':
+            session['admin_password_setup_pending'] = True
         return redirect(url_for('change_password'))
 
     return redirect(
@@ -319,6 +332,8 @@ def change_password():
     user = auth_module.current_user()
     if not user:
         return redirect(url_for('login'))
+    if user['role'] == 'admin' and not session.get('admin_password_setup_pending'):
+        return redirect(url_for('login'))
     if request.method == 'POST':
         password = request.form.get('password', '')
         confirm = request.form.get('confirm_password', '')
@@ -326,7 +341,10 @@ def change_password():
             return render_template('change_password.html', error='Use at least 10 characters and make both passwords match.')
         with database.get_connection() as con:
             con.execute('UPDATE users SET password_hash=?, must_change_password=0 WHERE id=?', (generate_password_hash(password), user['id']))
-        return redirect(url_for('admin_dashboard' if user['role']=='admin' else 'index'))
+        if user['role'] == 'admin':
+            session.clear()
+            return redirect(url_for('login'))
+        return redirect(url_for('index'))
     return render_template('change_password.html')
 
 @app.route('/staff-forgot-password', methods=['GET', 'POST'])
