@@ -124,6 +124,11 @@ SECRET_KEY = os.environ.get(
     "SECRET_KEY",
     "change-this-development-secret"
 )
+# ==========================================
+# AUTHENTICATOR ENCRYPTION CONFIGURATION
+# ==========================================
+
+FERNET_KEY = os.environ.get("FERNET_KEY")
 
 
 # ==========================================

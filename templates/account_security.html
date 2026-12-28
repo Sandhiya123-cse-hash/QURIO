@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account Security | QURIO</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <meta name="csrf-token" content="{{ csrf_token }}">
+
+    <style>
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #F5F7F8;
+            color: #283541;
+            padding: 20px;
+        }
+
+        .security-card {
+            width: min(500px, 100%);
+            background: #FFFFFF;
+            padding: 34px;
+            border-radius: 18px;
+            box-shadow: 0 18px 48px rgba(53, 73, 94, .12);
+            border: 1px solid #DCE3E8;
+        }
+
+        .security-card h1 {
+            color: #35495E;
+            margin-bottom: 10px;
+        }
+
+        .security-card p {
+            color: #74818C;
+            line-height: 1.6;
+        }
+
+        .status {
+            padding: 13px;
+            border-radius: 9px;
+            background: #F1F4F6;
+            margin: 20px 0;
+        }
+
+        .security-card button {
+            width: 100%;
+            margin-top: 16px;
+            padding: 13px;
+            border: 0;
+            border-radius: 9px;
+            background: #52677F;
+            color: #FFFFFF;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .security-card button:hover {
+            background: #35495E;
+        }
+
+        .security-card button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .security-card input {
+            width: 100%;
+            padding: 13px;
+            margin-top: 10px;
+            border: 1px solid #DCE3E8;
+            border-radius: 9px;
+            font-size: 18px;
+            letter-spacing: 5px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .qr-container {
+            text-align: center;
+            margin: 22px 0;
+        }
+
+        .qr-container img {
+            width: 220px;
+            max-width: 100%;
+            border: 1px solid #DCE3E8;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: 600;
+        }
+
+        .error {
+            color: #B42318;
+        }
+
+        .success {
+            color: #18794E;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 22px;
+            color: #52677F;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="security-card">
+
+    <h1>Account Security</h1>
+
+    <p>
+        Protect your QURIO account with an authenticator application
+        such as Google Authenticator or Microsoft Authenticator.
+    </p>
+
+    <div class="status">
+        <strong>Authenticator status:</strong>
+
+        {% if authenticator and authenticator.is_enabled %}
+            <span class="success">Enabled</span>
+        {% else %}
+            <span>Not enabled</span>
+        {% endif %}
+    </div>
+
+    {% if authenticator and authenticator.is_enabled %}
+
+        <p class="success">
+            Your authenticator has been successfully enabled.
+        </p>
+
+        {% if authenticator.confirmed_at %}
+            <p>
+                Confirmed on: {{ authenticator.confirmed_at }}
+            </p>
+        {% endif %}
+
+    {% else %}
+
+        <button type="button" id="setupButton">
+            Set up Authenticator
+        </button>
+
+        <section id="setupSection" class="hidden">
+
+            <h2>Scan QR Code</h2>
+
+            <p>
+                Open Google Authenticator or Microsoft Authenticator
+                on your phone and scan this QR code.
+            </p>
+
+            <div class="qr-container">
+                <img id="qrImage" src="" alt="Authenticator QR Code">
+            </div>
+
+            <label for="verificationCode">
+                Enter the six-digit verification code
+            </label>
+
+            <input
+                type="text"
+                id="verificationCode"
+                maxlength="6"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="000000"
+            >
+
+            <button type="button" id="verifyButton">
+                Verify and Enable
+            </button>
+
+        </section>
+
+    {% endif %}
+
+    <div id="message" class="message" role="status"
+         aria-live="polite"></div>
+
+    <a class="back-link"
+       href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">
+        ← Back to Dashboard
+    </a>
+
+</main>
+
+<script>
+    const csrfToken =
+        document.querySelector('meta[name="csrf-token"]').content;
+
+    const setupButton = document.getElementById("setupButton");
+    const setupSection = document.getElementById("setupSection");
+    const qrImage = document.getElementById("qrImage");
+    const verifyButton = document.getElementById("verifyButton");
+    const codeInput = document.getElementById("verificationCode");
+    const message = document.getElementById("message");
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = "message " + type;
+    }
+
+    if (setupButton) {
+        setupButton.addEventListener("click", async function () {
+            setupButton.disabled = true;
+            showMessage("Generating QR code...", "");
+
+            try {
+                const response = await fetch(
+                    "{{ url_for('setup_authenticator') }}",
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrfToken
+                        }
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.error || "Unable to generate QR code."
+                    );
+                }
+
+                qrImage.src = data.qr_code;
+                setupSection.classList.remove("hidden");
+                setupButton.classList.add("hidden");
+
+                showMessage(
+                    "QR code generated. Scan it using your authenticator app.",
+                    "success"
+                );
+
+            } catch (error) {
+                showMessage(error.message, "error");
+                setupButton.disabled = false;
+            }
+        });
+    }
+
+    if (verifyButton) {
+        verifyButton.addEventListener("click", async function () {
+            const code = codeInput.value.trim();
+
+            if (!/^\d{6}$/.test(code)) {
+                showMessage(
+                    "Please enter a valid six-digit code.",
+                    "error"
+                );
+                return;
+            }
+
+            verifyButton.disabled = true;
+            showMessage("Verifying code...", "");
+
+            try {
+                const response = await fetch(
+                    "{{ url_for('confirm_authenticator') }}",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfToken
+                        },
+                        body: JSON.stringify({ code: code })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.error || "Verification failed."
+                    );
+                }
+
+                showMessage(
+                    "Authenticator enabled successfully!",
+                    "success"
+                );
+
+                setTimeout(function () {
+                    window.location.reload();
+                }, 1200);
+
+            } catch (error) {
+                showMessage(error.message, "error");
+                verifyButton.disabled = false;
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

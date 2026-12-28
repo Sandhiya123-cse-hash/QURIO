@@ -12,18 +12,14 @@
     text-align: left;
     font: inherit;
     cursor: pointer;
-
     background: #FFFFFF !important;
     color: #35495E !important;
-
     border: 1px solid #DCE3E8;
     border-radius: 18px;
-
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 25px;
-
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -51,12 +47,6 @@
     color: #35495E !important;
 }
 
-
-.admin-metric-toggle:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 22px rgba(53, 73, 94, 0.08);
-}
-
 .admin-metric-toggle:focus-visible {
     outline: 3px solid #6F9C98;
     outline-offset: 3px;
@@ -66,10 +56,6 @@
     margin-left: auto;
     font-size: 18px;
     color: #527D79;
-}
-
-.admin-metric-toggle[aria-expanded="true"] {
-    border: 2px solid #6F9C98;
 }
 
 .admin-details {
@@ -120,7 +106,7 @@
     flex-shrink: 0;
 }
 
-/* Remove coloured borders from dashboard cards */
+/* Dashboard card styling */
 .admin-metric-toggle,
 .admin-metric-toggle:hover,
 .admin-metric-toggle:focus,
@@ -129,13 +115,6 @@
     border: 1px solid #DCE3E8 !important;
     outline: none !important;
     box-shadow: none !important;
-}
-
-/* Keep the original white background */
-.admin-metric-toggle,
-.admin-metric-toggle:hover,
-.admin-metric-toggle:focus,
-.admin-metric-toggle[aria-expanded="true"] {
     background: #FFFFFF !important;
 }
 
@@ -158,6 +137,7 @@
     </p>
 
     <div class="hero-actions">
+
         <a href="{{ url_for('admin_teachers') }}">
             ＋ Create teacher account
         </a>
@@ -165,6 +145,7 @@
         <a class="secondary" href="{{ url_for('classes_page') }}">
             Explore classes →
         </a>
+
     </div>
 
 </section>
@@ -173,29 +154,29 @@
 
     <!-- Teacher accounts card -->
     <a class="admin-metric admin-metric-toggle"
-   href="{{ url_for('admin_teacher_list') }}">
+       href="{{ url_for('admin_teacher_list') }}">
 
-    <span class="symbol">♙</span>
+        <span class="symbol">♙</span>
 
-    <div>
-        <small>Teacher accounts</small>
-        <strong>{{ counts.teachers }}</strong>
-    </div>
+        <div>
+            <small>Teacher accounts</small>
+            <strong>{{ counts.teachers }}</strong>
+        </div>
 
-</a>
+    </a>
 
     <!-- Active classes card -->
     <a class="admin-metric admin-metric-toggle"
-   href="{{ url_for('admin_active_classes') }}">
+       href="{{ url_for('admin_active_classes') }}">
 
-    <span class="symbol">▦</span>
+        <span class="symbol">▦</span>
 
-    <div>
-        <small>Active classes</small>
-        <strong>{{ counts.classes }}</strong>
-    </div>
+        <div>
+            <small>Active classes</small>
+            <strong>{{ counts.classes }}</strong>
+        </div>
 
-</a>
+    </a>
 
     <!-- Students card -->
     <article class="admin-metric">
@@ -284,6 +265,7 @@
 
 <section class="admin-grid">
 
+    <!-- Teacher accounts -->
     <a class="admin-action"
        href="{{ url_for('admin_teachers') }}">
 
@@ -300,6 +282,7 @@
 
     </a>
 
+    <!-- Classes and sections -->
     <a class="admin-action"
        href="{{ url_for('classes_page') }}">
 
@@ -316,6 +299,7 @@
 
     </a>
 
+    <!-- Reports -->
     <a class="admin-action"
        href="{{ url_for('reports_page') }}">
 
@@ -331,19 +315,20 @@
 
     </a>
 
+    <!-- FIXED: Admin's own account settings -->
     <a class="admin-action"
-       href="{{ url_for('admin_teachers') }}">
+       href="{{ url_for('account_security') }}">
 
         <span class="action-icon">⚙</span>
 
-        <h2>Account security</h2>
+        <h2>Account &amp; Settings</h2>
 
         <p>
-            Manage teacher access and issue a new temporary
-            password when needed.
+            Manage your administrator account, password
+            and Authenticator security settings.
         </p>
 
-        <b>Open account controls ↗</b>
+        <b>Open account settings ↗</b>
 
     </a>
 
@@ -368,6 +353,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Close all detail panels first.
             buttons.forEach(otherButton => {
+
                 const otherPanel = document.getElementById(
                     otherButton.dataset.panel
                 );
@@ -377,11 +363,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     "false"
                 );
 
-                otherPanel.hidden = true;
+                if (otherPanel) {
+                    otherPanel.hidden = true;
+                }
+
             });
 
-            // Open the selected panel if it was previously closed.
-            if (!isAlreadyOpen) {
+            // Open the selected panel if previously closed.
+            if (!isAlreadyOpen && panel) {
 
                 panel.hidden = false;
 
@@ -394,6 +383,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     behavior: "smooth",
                     block: "nearest"
                 });
+
             }
 
         });

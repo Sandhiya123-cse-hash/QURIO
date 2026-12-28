@@ -4,7 +4,14 @@ import sqlite3
 import time
 import secrets
 import hmac
+
+import io
+import base64
+import qrcode
+from dotenv import load_dotenv
 from pathlib import Path
+
+load_dotenv()
 
 import cv2
 import numpy as np
@@ -134,22 +141,26 @@ def enforce_login_and_roles():
     if app.config.get('TESTING') and not app.config.get('AUTH_ENFORCEMENT_TESTING'):
         return None
 
-    # Allow public authentication pages.
-    if (
-        request.endpoint == 'static'
-        or request.path in (
-            '/login',
-            '/admin-login',
-            '/staff-login',
-            '/staff-forgot-password',
-            '/admin-forgot-password'
-        )
-        or request.path.startswith('/teacher/setup/')
-    ):
+    # Public authentication and recovery pages.
+    public_auth_paths = (
+        '/login',
+        '/admin-login',
+        '/staff-login',
+        '/forgot-password',
+        '/reset-password',
+        '/staff-forgot-password',
+        '/admin-forgot-password'
+    )
+    recovery_paths = ('/forgot-password', '/reset-password')
+
+    if request.endpoint == 'static' or request.path.startswith('/teacher/setup/'):
         return None
 
-    # CSRF protection.
-    if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and session.get('user_id'):
+    # Recovery forms are public, but still require the session CSRF token.
+    # All authenticated state-changing requests retain the existing protection.
+    if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and (
+        session.get('user_id') or request.path in recovery_paths
+    ):
         expected = session.get('csrf_token', '')
         supplied = request.headers.get('X-CSRFToken') or request.form.get('csrf_token', '')
 
@@ -158,6 +169,9 @@ def enforce_login_and_roles():
                 'success': False,
                 'error': 'Security token expired. Refresh the page and try again.'
             }), 400
+
+    if request.path in public_auth_paths:
+        return None
     user = auth_module.current_user()
     if not user:
         if request.path.startswith('/api/'):
@@ -347,136 +361,104 @@ def change_password():
         return redirect(url_for('index'))
     return render_template('change_password.html')
 
-@app.route('/staff-forgot-password', methods=['GET', 'POST'])
-def staff_forgot_password():
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    """Step one: verify username and the user's already-enrolled authenticator."""
+    if request.method == 'GET':
+        requested_role = request.args.get('role')
+        if requested_role not in ('admin', 'teacher'):
+            requested_role = None
+        session.pop('password_reset_token', None)
+        session['password_recovery_role'] = requested_role
+        return render_template('forgot_password.html', role=requested_role)
+
+    role = session.get('password_recovery_role')
+    username = request.form.get('username', '').strip()
+    code = request.form.get('authenticator_code', '').strip()
+
+    try:
+        result = auth_module.issue_password_reset_token(
+            username=username,
+            code=code,
+            ip_address=request.remote_addr or 'unknown',
+            expected_role=role
+        )
+    except Exception:
+        logger.exception('Authenticator password recovery verification failed')
+        result = None
+
+    if not result:
+        # Deliberately identical for unknown users, disabled authenticators,
+        # wrong roles, invalid codes, and rate-limited requests.
+        return render_template(
+            'forgot_password.html',
+            role=role,
+            error='We could not verify those details. Check your username and the current six-digit Authenticator code, then try again.'
+        ), 400
+
+    raw_token, verified_role = result
+    # Rotate the session and keep the one-time token server-side in the session.
+    session.clear()
+    session['csrf_token'] = secrets.token_urlsafe(32)
+    session['password_reset_token'] = raw_token
+    session['password_recovery_role'] = verified_role
+    session.permanent = True
+    return redirect(url_for('reset_password'))
+
+
+@app.route('/reset-password', methods=['GET', 'POST'])
+def reset_password():
+    """Step two: consume the short-lived one-time authorization and set a password."""
+    raw_token = session.get('password_reset_token')
+    role = session.get('password_recovery_role')
+
+    if not auth_module.is_password_reset_token_valid(raw_token):
+        session.pop('password_reset_token', None)
+        return redirect(url_for('forgot_password', role=role))
 
     if request.method == 'POST':
+        password = request.form.get('password', '')
+        confirm = request.form.get('confirm_password', '')
 
-        username = request.form.get('username', '').strip()
-        new_password = request.form.get('new_password', '')
-        confirm_password = request.form.get('confirm_password', '')
-
-        if not username or not new_password or not confirm_password:
+        if len(password) < 10:
             return render_template(
-                'staff_forgot_password.html',
-                error='Please fill in all fields.'
-            )
-
-        if len(new_password) < 10:
-            return render_template(
-                'staff_forgot_password.html',
+                'reset_password.html',
                 error='Password must contain at least 10 characters.'
-            )
-
-        if new_password != confirm_password:
+            ), 400
+        if password != confirm:
             return render_template(
-                'staff_forgot_password.html',
-                error='New password and confirmation do not match.'
-            )
+                'reset_password.html',
+                error='The passwords do not match. Please try again.'
+            ), 400
 
-        with database.get_connection() as con:
+        if not auth_module.reset_password_with_token(raw_token, password):
+            session.clear()
+            return render_template(
+                'forgot_password.html',
+                role=role,
+                error='Your recovery session has expired or was already used. Please start again.'
+            ), 400
 
-            staff = con.execute('''
-                SELECT id
-                FROM users
-                WHERE username = ? COLLATE NOCASE
-                  AND role = 'teacher'
-                  AND is_active = 1
-            ''', (username,)).fetchone()
-
-            if not staff:
-                return render_template(
-                    'staff_forgot_password.html',
-                    error='Staff account not found or inactive.'
-                )
-
-            con.execute('''
-                UPDATE users
-                SET password_hash = ?,
-                    must_change_password = 0
-                WHERE id = ?
-                  AND role = 'teacher'
-            ''', (
-                generate_password_hash(new_password),
-                staff['id']
-            ))
-
+        session.clear()
+        login_endpoint = 'admin_login' if role == 'admin' else 'staff_login'
         return render_template(
-            'staff_forgot_password.html',
-            success='Password reset successfully. Please log in.'
+            'password_reset_success.html',
+            login_endpoint=login_endpoint
         )
 
-    return render_template('staff_forgot_password.html')
+    return render_template('reset_password.html')
+
+
+# Keep old bookmarks working, but never allow the former username-only reset.
+@app.route('/staff-forgot-password', methods=['GET', 'POST'])
+def staff_forgot_password():
+    return redirect(url_for('forgot_password', role='teacher'), code=303 if request.method == 'POST' else 302)
+
 
 @app.route('/admin-forgot-password', methods=['GET', 'POST'])
 def admin_forgot_password():
+    return redirect(url_for('forgot_password', role='admin'), code=303 if request.method == 'POST' else 302)
 
-    if request.method == 'POST':
-
-        username = request.form.get('username', '').strip()
-        new_password = request.form.get('new_password', '')
-        confirm_password = request.form.get('confirm_password', '')
-
-        if not username or not new_password or not confirm_password:
-            return render_template(
-                'admin_forgot_password.html',
-                error='Please fill in all fields.'
-            )
-
-        if len(new_password) < 10:
-            return render_template(
-                'admin_forgot_password.html',
-                error='Password must contain at least 10 characters.'
-            )
-
-        if new_password != confirm_password:
-            return render_template(
-                'admin_forgot_password.html',
-                error='New password and confirmation do not match.'
-            )
-
-        try:
-            with database.get_connection() as con:
-
-                admin = con.execute('''
-                    SELECT id
-                    FROM users
-                    WHERE username = ? COLLATE NOCASE
-                      AND role = 'admin'
-                      AND is_active = 1
-                ''', (username,)).fetchone()
-
-                if not admin:
-                    return render_template(
-                        'admin_forgot_password.html',
-                        error='Admin account not found or inactive.'
-                    )
-
-                con.execute('''
-                    UPDATE users
-                    SET password_hash = ?,
-                        must_change_password = 0
-                    WHERE id = ?
-                      AND role = 'admin'
-                ''', (
-                    generate_password_hash(new_password),
-                    admin['id']
-                ))
-
-            return render_template(
-                'admin_forgot_password.html',
-                success='Password reset successfully. Please log in.'
-            )
-
-        except Exception:
-            logger.exception('Admin password reset failed')
-
-            return render_template(
-                'admin_forgot_password.html',
-                error='Unable to reset password. Please try again.'
-            )
-
-    return render_template('admin_forgot_password.html')
 
 @app.route('/admin/teacher-list')
 @auth_module.role_required('admin')
@@ -900,6 +882,108 @@ def update_teacher_account(teacher_id):
         logger.exception('Updating teacher account failed')
         return api_error(
             'Unable to update teacher account.',
+            500
+        )
+
+
+# --------------------------------------------------
+# ACCOUNT SECURITY - AUTHENTICATOR SETUP
+# --------------------------------------------------
+
+@app.route("/account/security", methods=["GET"])
+@auth_module.role_required("admin", "teacher")
+def account_security():
+    """Display authenticator security settings for the logged-in user."""
+
+    user = auth_module.current_user()
+
+    with database.get_connection() as con:
+        authenticator = con.execute("""
+            SELECT is_enabled, confirmed_at
+            FROM user_authenticator
+            WHERE user_id = ?
+        """, (user["id"],)).fetchone()
+
+    return render_template(
+        "account_security.html",
+        authenticator=dict(authenticator) if authenticator else None
+    )
+
+
+@app.route("/account/security/setup", methods=["POST"])
+@auth_module.role_required("admin", "teacher")
+def setup_authenticator():
+    """Generate a pending authenticator secret and enrollment QR code."""
+
+    user = auth_module.current_user()
+
+    try:
+        secret = auth_module.start_authenticator_setup(user["id"])
+
+        uri = auth_module.get_authenticator_uri(
+            secret,
+            user["username"]
+        )
+
+        qr = qrcode.make(uri)
+
+        image_buffer = io.BytesIO()
+        qr.save(image_buffer, format="PNG")
+
+        qr_base64 = base64.b64encode(
+            image_buffer.getvalue()
+        ).decode("utf-8")
+
+        return jsonify({
+            "success": True,
+            "qr_code": f"data:image/png;base64,{qr_base64}"
+        })
+
+    except ValueError as error:
+        return api_error(str(error), 409)
+
+    except Exception:
+        logger.exception("Authenticator setup failed")
+        return api_error(
+            "Unable to start authenticator setup.",
+            500
+        )
+
+
+@app.route("/account/security/confirm", methods=["POST"])
+@auth_module.role_required("admin", "teacher")
+def confirm_authenticator():
+    """Verify the first authenticator code and enable the feature."""
+
+    user = auth_module.current_user()
+    data = request.get_json(silent=True) or {}
+
+    code = data.get("code", "")
+
+    if not isinstance(code, str):
+        return api_error("Enter a valid six-digit code.", 400)
+
+    try:
+        success = auth_module.confirm_authenticator_setup(
+            user["id"],
+            code
+        )
+
+        if not success:
+            return api_error(
+                "Invalid code or authenticator setup could not be confirmed.",
+                400
+            )
+
+        return jsonify({
+            "success": True,
+            "message": "Authenticator enabled successfully."
+        })
+
+    except Exception:
+        logger.exception("Authenticator confirmation failed")
+        return api_error(
+            "Unable to confirm authenticator setup.",
             500
         )
 

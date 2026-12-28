@@ -34,6 +34,11 @@
       <a class="side-link {% if request.path == '/question-intelligence' %}active{% endif %}" href="{{ url_for('question_intelligence_page') }}"><span class="nav-icon">✦</span><span>Question Intelligence</span></a>
       {% endif %}
     </nav>
+    <a class="side-link {% if request.path == '/account/security' %}active{% endif %}"
+   href="{{ url_for('account_security') }}">
+  <span class="nav-icon">🔒</span>
+  <span>Account Security</span>
+</a>
     <div class="sidebar-user">
       <span class="user-meta"><b>{{ current_user.full_name }}</b><small>{{ 'System Administrator' if current_user.role == 'admin' else 'Teacher account' }}</small></span>
       <a class="logout-icon" href="{{ url_for('logout') }}" title="Logout" aria-label="Logout">↗</a>
