@@ -7076,3 +7076,65 @@ button.delete,
     }
 
 }
+
+
+/* =====================================
+   QURIO - GLOBAL FONT
+   SPACE GROTESK
+===================================== */
+
+html,
+body {
+    font-family: 'Space Grotesk', sans-serif !important;
+}
+
+body *:not(i):not(svg):not([class*="fa-"]):not(.material-icons) {
+    font-family: 'Space Grotesk', sans-serif !important;
+}
+
+input,
+textarea,
+select,
+button {
+    font-family: 'Space Grotesk', sans-serif !important;
+}
+
+
+/* Teacher Test - Choose File Styling */
+
+.unified-tests-page .file-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #d8e1e8;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.unified-tests-page .file-picker input[type="file"] {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 13px;
+    color: #475569;
+}
+
+.unified-tests-page .file-picker input[type="file"]::file-selector-button {
+    padding: 9px 16px;
+    margin-right: 12px;
+    border: none;
+    border-radius: 7px;
+    background: #e2eaf3;
+    color: #263b50;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
