@@ -7100,6 +7100,7 @@ button {
 }
 
 
+
 /* Teacher Test - Choose File Styling */
 
 .unified-tests-page .file-picker {
@@ -7137,4 +7138,67 @@ button {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+}
+
+/* =========================================
+   CLICKABLE SECTION BUTTON
+========================================= */
+
+.section-open-button,
+.section-main strong a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 10px 17px;
+    min-width: 125px;
+
+    background: #eef4f8 !important;
+    color: #405a70 !important;
+
+    border: 1px solid #d8e3eb;
+    border-radius: 9px;
+
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+/* LIGHT HOVER EFFECT */
+
+.section-open-button:hover,
+.section-main strong a:hover {
+    background: #e1edf5 !important;
+    color: #304b62 !important;
+
+    border-color: #c5d8e6 !important;
+
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* KEYBOARD ACCESSIBILITY */
+
+.section-open-button:focus-visible,
+.section-main strong a:focus-visible {
+    outline: 3px solid #91b9dc;
+    outline-offset: 3px;
+}
+
+/* SECTION ARROW */
+
+.section-open-arrow {
+    font-size: 16px;
+    transition: transform 0.2s ease;
+}
+
+.section-open-button:hover .section-open-arrow {
+    transform: translateX(2px);
 }

@@ -352,13 +352,19 @@
                 item.is_archived ? "is-archived" : ""
             }">
                 <div class="section-main">
-                    <strong>
-                        <a href="/classes/${Number(item.id)}/students">
-                            Section ${escapeHtml(
-                                normalizeSection(item.section)
-                            )}
-                        </a>
-                    </strong>
+                   <a
+    class="section-open-button"
+    href="/classes/${Number(item.id)}/students"
+    aria-label="Open Section ${escapeHtml(
+        normalizeSection(item.section)
+    )}">
+    <span>
+        Section ${escapeHtml(
+            normalizeSection(item.section)
+        )}
+    </span>
+    <span class="section-open-arrow" aria-hidden="true">→</span>
+</a>
 
                     <span>
                         ${Number(item.student_count || 0)} students
