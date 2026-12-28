@@ -2256,3 +2256,17 @@
     }
 }
 
+
+/* =====================================
+   QURIO - STUDENT NAME AND CODE SIZE
+===================================== */
+
+.q-student-info strong {
+    font-size: 17px !important;
+    font-weight: 650;
+}
+
+.q-student-code {
+    font-size: 16px !important;
+    font-weight: 600;
+}
