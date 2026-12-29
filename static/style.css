@@ -7202,3 +7202,30 @@ button {
 .section-open-button:hover .section-open-arrow {
     transform: translateX(2px);
 }
+
+
+/* =====================================
+   QURIO - TEACHER DASHBOARD RECENT TESTS
+===================================== */
+
+/* Test names, class names and performance */
+.teacher-recent-table tbody td {
+    font-size: 15px !important;
+}
+
+/* Test name */
+.teacher-recent-table tbody td strong {
+    font-size: 16px !important;
+    font-weight: 650;
+}
+
+/* Test date and secondary information */
+.teacher-recent-table tbody td small {
+    font-size: 13px !important;
+}
+
+/* Status labels */
+.teacher-recent-table tbody td .status-badge,
+.teacher-recent-table tbody td .status-pill {
+    font-size: 13px !important;
+}

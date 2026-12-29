@@ -2270,3 +2270,56 @@
     font-size: 16px !important;
     font-weight: 600;
 }
+
+
+/* =========================================
+   QURIO - ADMIN MANAGE STUDENTS FONT SIZE
+========================================= */
+
+/* Main heading */
+.q-admin-heading h2 {
+    font-size: 26px !important;
+    font-weight: 700;
+}
+
+/* Main description */
+.q-admin-heading p {
+    font-size: 15px !important;
+}
+
+/* Add student and Import students headings */
+.q-admin-card-heading h3 {
+    font-size: 19px !important;
+    font-weight: 650;
+}
+
+/* Card descriptions */
+.q-admin-card-heading p {
+    font-size: 14px !important;
+}
+
+/* Form labels */
+.q-admin-workspace .q-form-label {
+    font-size: 14px !important;
+    font-weight: 600;
+}
+
+/* Input text */
+.q-admin-workspace input {
+    font-size: 15px !important;
+}
+
+/* CSV / XLSX information */
+.q-import-instructions strong {
+    font-size: 14px !important;
+}
+
+.q-import-instructions span,
+.q-import-instructions small {
+    font-size: 13px !important;
+}
+
+/* Buttons */
+.q-admin-workspace button {
+    font-size: 14px !important;
+}

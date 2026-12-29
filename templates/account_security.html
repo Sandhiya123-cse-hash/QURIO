@@ -3,233 +3,822 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Security | QURIO</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <meta name="csrf-token" content="{{ csrf_token }}">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
-        body {
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            background: #F5F7F8;
-            color: #283541;
-            padding: 20px;
-        }
-
-        .security-card {
-            width: min(500px, 100%);
-            background: #FFFFFF;
-            padding: 34px;
-            border-radius: 18px;
-            box-shadow: 0 18px 48px rgba(53, 73, 94, .12);
-            border: 1px solid #DCE3E8;
-        }
-
-        .security-card h1 {
-            color: #35495E;
-            margin-bottom: 10px;
-        }
-
-        .security-card p {
-            color: #74818C;
-            line-height: 1.6;
-        }
-
-        .status {
-            padding: 13px;
-            border-radius: 9px;
-            background: #F1F4F6;
-            margin: 20px 0;
-        }
-
-        .security-card button {
-            width: 100%;
-            margin-top: 16px;
-            padding: 13px;
-            border: 0;
-            border-radius: 9px;
-            background: #52677F;
-            color: #FFFFFF;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .security-card button:hover {
-            background: #35495E;
-        }
-
-        .security-card button:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-        }
-
-        .security-card input {
-            width: 100%;
-            padding: 13px;
-            margin-top: 10px;
-            border: 1px solid #DCE3E8;
-            border-radius: 9px;
-            font-size: 18px;
-            letter-spacing: 5px;
-            text-align: center;
+        * {
             box-sizing: border-box;
         }
 
-        .qr-container {
-            text-align: center;
-            margin: 22px 0;
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 55px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            color: #172d40;
+            background:
+                radial-gradient(ellipse at 8% 10%, rgba(77, 210, 185, .15), transparent 32%),
+                radial-gradient(ellipse at 95% 90%, rgba(103, 137, 239, .14), transparent 32%),
+                #f5f8fc;
         }
 
-        .qr-container img {
-            width: 220px;
-            max-width: 100%;
-            border: 1px solid #DCE3E8;
-            padding: 10px;
-            border-radius: 10px;
+        .security-layout {
+            width: 100%;
+            max-width: 1050px;
+            display: grid;
+            grid-template-columns: 0.95fr 1.05fr;
+            gap: 25px;
+            align-items: stretch;
         }
 
-        .message {
-            margin-top: 15px;
+        /* LEFT HERO PANEL */
+
+        .security-hero {
+            position: relative;
+            min-height: 570px;
+            padding: 42px;
+            overflow: hidden;
+            border-radius: 28px;
+            background: linear-gradient(145deg, #102c40, #173e51 58%, #176b70);
+            color: #fff;
+            box-shadow: 0 25px 60px rgba(23, 55, 76, .17);
+        }
+
+        .security-hero::before {
+            content: "";
+            position: absolute;
+            width: 330px;
+            height: 330px;
+            right: -145px;
+            top: -140px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 50%;
+            box-shadow:
+                0 0 0 35px rgba(255,255,255,.025),
+                0 0 0 70px rgba(255,255,255,.02);
+        }
+
+        .security-hero::after {
+            content: "";
+            position: absolute;
+            width: 230px;
+            height: 230px;
+            left: -135px;
+            bottom: -120px;
+            border: 1px solid rgba(104, 239, 212, .2);
+            border-radius: 50%;
+            box-shadow: 0 0 0 30px rgba(104,239,212,.035);
+        }
+
+        .brand-mark {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .brand-symbol {
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            color: #102f42;
+            background: linear-gradient(135deg, #75ead2, #8dbdff);
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .hero-copy {
+            position: relative;
+            z-index: 2;
+            margin-top: 54px;
+        }
+
+        .hero-eyebrow {
+            color: #72e2d0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+        }
+
+        .hero-copy h1 {
+            max-width: 390px;
+            margin: 15px 0;
+            color: #fff;
+            font-size: clamp(34px, 4vw, 48px);
+            line-height: 1.12;
+            letter-spacing: -2px;
+        }
+
+        .hero-copy p {
+            max-width: 340px;
+            color: #b9cbd5;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* SHIELD ARTWORK */
+
+        .shield-stage {
+            position: relative;
+            z-index: 2;
+            width: 230px;
+            height: 230px;
+            margin: 30px auto 0;
+            display: grid;
+            place-items: center;
+        }
+
+        .shield-orbit {
+            position: absolute;
+            width: 205px;
+            height: 205px;
+            border: 1px solid rgba(117, 234, 210, .28);
+            border-radius: 50%;
+            animation: rotateOrbit 18s linear infinite;
+        }
+
+        .shield-orbit::before,
+        .shield-orbit::after {
+            content: "";
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #75ead2;
+            box-shadow: 0 0 16px #75ead2;
+        }
+
+        .shield-orbit::before {
+            top: 20px;
+            left: 32px;
+        }
+
+        .shield-orbit::after {
+            right: 10px;
+            bottom: 55px;
+            background: #91baff;
+            box-shadow: 0 0 16px #91baff;
+        }
+
+        .shield-glow {
+            position: absolute;
+            width: 145px;
+            height: 145px;
+            border-radius: 50%;
+            background: rgba(80, 225, 195, .2);
+            filter: blur(35px);
+        }
+
+        .shield-main {
+            position: relative;
+            z-index: 2;
+            width: 140px;
+            height: 155px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(255,255,255,.5);
+            border-radius: 48% 48% 45% 45%;
+            background: linear-gradient(145deg, #72e9d0, #459bc1 65%, #5a7de1);
+            box-shadow:
+                0 20px 50px rgba(68, 216, 195, .25),
+                inset 0 2px 15px rgba(255,255,255,.45);
+            clip-path: polygon(50% 0, 95% 17%, 91% 68%, 50% 100%, 9% 68%, 5% 17%);
+        }
+
+        .shield-main svg {
+            width: 72px;
+            height: 72px;
+        }
+
+        .floating-chip {
+            position: absolute;
+            z-index: 3;
+            padding: 10px 14px;
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 12px;
+            background: rgba(255,255,255,.11);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            backdrop-filter: blur(12px);
+        }
+
+        .chip-one {
+            top: 28px;
+            right: -5px;
+        }
+
+        .chip-two {
+            bottom: 28px;
+            left: -10px;
+        }
+
+        .hero-bottom {
+            position: relative;
+            z-index: 2;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,.13);
+            color: #a9c2cb;
+            font-size: 12px;
+        }
+
+        @keyframes rotateOrbit {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* RIGHT SETTINGS PANEL */
+
+        .security-panel {
+            padding: 40px;
+            border: 1px solid #e4ebf2;
+            border-radius: 28px;
+            background: rgba(255,255,255,.94);
+            box-shadow: 0 25px 60px rgba(38, 67, 94, .09);
+        }
+
+        .panel-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .panel-label {
+            color: #7e91a1;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .panel-number {
+            color: #9baab8;
+            font-size: 12px;
             font-weight: 600;
         }
 
-        .error {
-            color: #B42318;
+        .security-panel h2 {
+            margin: 0 0 10px;
+            color: #183449;
+            font-size: 27px;
+            letter-spacing: -1px;
         }
 
-        .success {
-            color: #18794E;
+        .panel-description {
+            margin: 0;
+            color: #81909e;
+            font-size: 13px;
+            line-height: 1.8;
         }
 
-        .hidden {
+        .panel-divider {
+            height: 1px;
+            margin: 27px 0;
+            background: #edf1f5;
+        }
+
+        /* STATUS CARD */
+
+        .status-card {
+            position: relative;
+            padding: 20px;
+            overflow: hidden;
+            border: 1px solid #dcefe9;
+            border-radius: 17px;
+            background: linear-gradient(120deg, #effbf7, #f2f7ff);
+        }
+
+        .status-card::after {
+            content: "";
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            top: -60px;
+            right: -35px;
+            border: 1px solid rgba(49, 169, 147, .15);
+            border-radius: 50%;
+            box-shadow: 0 0 0 15px rgba(49,169,147,.04);
+        }
+
+        .status-top {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .status-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: #d8f4e8;
+            color: #168568;
+            font-size: 20px;
+        }
+
+        .status-title strong {
+            display: block;
+            color: #244b43;
+            font-size: 14px;
+        }
+
+        .status-title small {
+            display: block;
+            margin-top: 4px;
+            color: #82978e;
+            font-size: 11px;
+        }
+
+        .status-pill {
+            padding: 7px 11px;
+            border-radius: 30px;
+            background: #d9f5e9;
+            color: #168568;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .7px;
+        }
+
+        .status-date {
+            position: relative;
+            z-index: 1;
+            margin: 15px 0 0;
+            padding-top: 13px;
+            border-top: 1px solid rgba(40, 150, 120, .12);
+            color: #738c83;
+            font-size: 11px;
+        }
+
+        /* SETUP AREA */
+
+        .setup-section {
+            margin-top: 27px;
+        }
+
+        .setup-section h3 {
+            margin: 0 0 8px;
+            color: #203b50;
+            font-size: 17px;
+        }
+
+        .setup-section p {
+            margin: 0 0 18px;
+            color: #83919f;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .primary-button {
+            width: 100%;
+            min-height: 49px;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(110deg, #239f91, #397fc8);
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 9px 20px rgba(47, 143, 164, .2);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .primary-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 13px 25px rgba(47, 143, 164, .27);
+        }
+
+        .primary-button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #qrContainer {
             display: none;
+            width: fit-content;
+            max-width: 100%;
+            margin: 22px auto;
+            padding: 18px;
+            border: 1px solid #e1eaf1;
+            border-radius: 17px;
+            background: #f8fbfd;
         }
 
-        .back-link {
-            display: inline-block;
-            margin-top: 22px;
-            color: #52677F;
+        #qrContainer img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .verification-box {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            border: 1px solid #e1eaf1;
+            border-radius: 16px;
+            background: #f8fbfd;
+        }
+
+        .verification-box h3 {
+            margin: 0 0 7px;
+            color: #203b50;
+            font-size: 16px;
+        }
+
+        .verification-box p {
+            margin: 0 0 15px;
+            color: #83919f;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .verification-box input {
+            width: 100%;
+            min-height: 48px;
+            margin-bottom: 13px;
+            padding: 12px 15px;
+            border: 1px solid #dce5ed;
+            border-radius: 11px;
+            outline: none;
+            background: #fff;
+            font-family: inherit;
+            font-size: 16px;
+            letter-spacing: 4px;
+            text-align: center;
+        }
+
+        .verification-box input:focus {
+            border-color: #45afa7;
+            box-shadow: 0 0 0 4px rgba(69,175,167,.11);
+        }
+
+        #message {
+            display: none;
+            margin-top: 15px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        #message.success {
+            display: block;
+            color: #167653;
+            background: #eaf8f0;
+            border: 1px solid #ccebd9;
+        }
+
+        #message.error {
+            display: block;
+            color: #b43e45;
+            background: #fff0f0;
+            border: 1px solid #f2d1d1;
+        }
+
+        .panel-footer {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid #edf1f5;
+            text-align: center;
+        }
+
+        .panel-footer a {
+            color: #368f9b;
+            font-size: 12px;
+            font-weight: 600;
             text-decoration: none;
+        }
+
+        .panel-footer a:hover {
+            color: #2465a8;
+        }
+
+        @media (max-width: 850px) {
+            .security-layout {
+                max-width: 620px;
+                grid-template-columns: 1fr;
+            }
+
+            .security-hero {
+                min-height: 480px;
+            }
+
+            .shield-stage {
+                margin-top: 15px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 18px 12px;
+            }
+
+            .security-hero {
+                min-height: 440px;
+                padding: 28px;
+                border-radius: 22px;
+            }
+
+            .hero-copy {
+                margin-top: 40px;
+            }
+
+            .hero-copy h1 {
+                font-size: 35px;
+            }
+
+            .shield-stage {
+                transform: scale(.85);
+                margin-top: 0;
+            }
+
+            .security-panel {
+                padding: 26px 21px;
+                border-radius: 22px;
+            }
+
+            .security-panel h2 {
+                font-size: 23px;
+            }
+
+            .status-top {
+                align-items: flex-start;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<main class="security-card">
+    <main class="security-layout">
 
-    <h1>Account Security</h1>
+        <!-- LEFT: VISUAL SECURITY PANEL -->
 
-    <p>
-        Protect your QURIO account with an authenticator application
-        such as Google Authenticator or Microsoft Authenticator.
-    </p>
+        <section class="security-hero">
 
-    <div class="status">
-        <strong>Authenticator status:</strong>
-
-        {% if authenticator and authenticator.is_enabled %}
-            <span class="success">Enabled</span>
-        {% else %}
-            <span>Not enabled</span>
-        {% endif %}
-    </div>
-
-    {% if authenticator and authenticator.is_enabled %}
-
-        <p class="success">
-            Your authenticator has been successfully enabled.
-        </p>
-
-        {% if authenticator.confirmed_at %}
-            <p>
-                Confirmed on: {{ authenticator.confirmed_at }}
-            </p>
-        {% endif %}
-
-    {% else %}
-
-        <button type="button" id="setupButton">
-            Set up Authenticator
-        </button>
-
-        <section id="setupSection" class="hidden">
-
-            <h2>Scan QR Code</h2>
-
-            <p>
-                Open Google Authenticator or Microsoft Authenticator
-                on your phone and scan this QR code.
-            </p>
-
-            <div class="qr-container">
-                <img id="qrImage" src="" alt="Authenticator QR Code">
+            <div class="brand-mark">
+                <span class="brand-symbol">Q</span>
+                <span>QURIO</span>
             </div>
 
-            <label for="verificationCode">
-                Enter the six-digit verification code
-            </label>
+            <div class="hero-copy">
+                <span class="hero-eyebrow">YOUR DIGITAL SAFETY</span>
 
-            <input
-                type="text"
-                id="verificationCode"
-                maxlength="6"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                placeholder="000000"
-            >
+                <h1>
+                    Security is not an option.
+                    It's a priority.
+                </h1>
 
-            <button type="button" id="verifyButton">
-                Verify and Enable
-            </button>
+                <p>
+                    Keep your account protected with an additional
+                    layer of authentication and greater peace of mind.
+                </p>
+            </div>
+
+            <div class="shield-stage">
+
+                <div class="shield-orbit"></div>
+                <div class="shield-glow"></div>
+
+                <div class="shield-main">
+                    <svg viewBox="0 0 100 100" fill="none"
+                         xmlns="http://www.w3.org/2000/svg">
+                        <path d="M50 12L77 23V46C77 65 65 80 50 88C35 80 23 65 23 46V23L50 12Z"
+                              stroke="white"
+                              stroke-width="5"
+                              stroke-linejoin="round"/>
+                        <path d="M37 49L46 58L65 39"
+                              stroke="white"
+                              stroke-width="6"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <div class="floating-chip chip-one">
+                    ✦ Protected
+                </div>
+
+                <div class="floating-chip chip-two">
+                    ◈ Secure Access
+                </div>
+
+            </div>
+
+            <div class="hero-bottom">
+                QURIO · A smarter and safer classroom experience.
+            </div>
 
         </section>
 
-    {% endif %}
+        <!-- RIGHT: ACCOUNT SECURITY SETTINGS -->
 
-    <div id="message" class="message" role="status"
-         aria-live="polite"></div>
+        <section class="security-panel">
 
-    <a class="back-link"
-       href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">
-        ← Back to Dashboard
-    </a>
+            <div class="panel-top">
+                <span class="panel-label">ACCOUNT SETTINGS</span>
+                <span class="panel-number">01 / SECURITY</span>
+            </div>
 
-</main>
+            <h2>Account Security</h2>
 
-<script>
-    const csrfToken =
-        document.querySelector('meta[name="csrf-token"]').content;
+            <p class="panel-description">
+                Manage your account protection and keep your
+                authentication settings up to date.
+            </p>
 
-    const setupButton = document.getElementById("setupButton");
-    const setupSection = document.getElementById("setupSection");
-    const qrImage = document.getElementById("qrImage");
-    const verifyButton = document.getElementById("verifyButton");
-    const codeInput = document.getElementById("verificationCode");
-    const message = document.getElementById("message");
+            <div class="panel-divider"></div>
 
-    function showMessage(text, type) {
-        message.textContent = text;
-        message.className = "message " + type;
-    }
+            <div class="status-card">
 
-    if (setupButton) {
-        setupButton.addEventListener("click", async function () {
+                <div class="status-top">
+
+                    <div class="status-title">
+                        <div class="status-icon">✓</div>
+
+                        <div>
+                            {% if authenticator and authenticator.is_enabled %}
+                                <strong>Authenticator Enabled</strong>
+                                <small>Your account has extra protection.</small>
+                            {% else %}
+                                <strong>Authenticator Not Enabled</strong>
+                                <small>Additional protection is not active.</small>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if authenticator and authenticator.is_enabled %}
+                        <span class="status-pill">ACTIVE</span>
+                    {% else %}
+                        <span class="status-pill"
+                              style="background:#fff1dc;color:#ad6b16;">
+                            INACTIVE
+                        </span>
+                    {% endif %}
+
+                </div>
+
+                {% if authenticator and authenticator.is_enabled and authenticator.confirmed_at %}
+                    <p class="status-date">
+                        Confirmed on: {{ authenticator.confirmed_at }}
+                    </p>
+                {% endif %}
+
+            </div>
+
+            {% if authenticator and authenticator.is_enabled %}
+
+                <div class="setup-section">
+                    <h3>Your account is protected</h3>
+
+                    <p>
+                        Two-factor authentication is enabled.
+                        Your authenticator provides an additional
+                        verification step when you sign in.
+                    </p>
+                </div>
+
+            {% else %}
+
+                <div class="setup-section">
+
+                    <h3>Set up your authenticator</h3>
+
+                    <p>
+                        Connect an authenticator application to your
+                        QURIO account. Scan the QR code and verify
+                        the six-digit code to finish the setup.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="primary-button"
+                        id="setupButton"
+                        onclick="setupAuthenticator()">
+                        Set Up Authenticator &nbsp; →
+                    </button>
+
+                    <div id="qrContainer"></div>
+
+                    <div class="verification-box" id="verificationBox">
+
+                        <h3>Verify your identity</h3>
+
+                        <p>
+                            Enter the six-digit code shown in your
+                            authenticator application.
+                        </p>
+
+                        <input
+                            type="text"
+                            id="verificationCode"
+                            placeholder="000000"
+                            inputmode="numeric"
+                            maxlength="6"
+                            autocomplete="one-time-code">
+
+                        <button
+                            type="button"
+                            class="primary-button"
+                            id="confirmButton"
+                            onclick="confirmAuthenticator()">
+                            Verify & Enable
+                        </button>
+
+                    </div>
+
+                    <div id="message" role="status" aria-live="polite"></div>
+
+                </div>
+
+            {% endif %}
+
+            <div class="panel-footer">
+
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}">
+                        ← Back to Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('index') }}">
+                        ← Back to Dashboard
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            .getAttribute('content');
+
+        function showMessage(message, type) {
+            const messageBox = document.getElementById('message');
+
+            messageBox.textContent = message;
+            messageBox.className = type;
+        }
+
+        async function setupAuthenticator() {
+
+            const setupButton = document.getElementById('setupButton');
+
             setupButton.disabled = true;
-            showMessage("Generating QR code...", "");
+            setupButton.textContent = 'Setting up...';
 
             try {
+
                 const response = await fetch(
                     "{{ url_for('setup_authenticator') }}",
                     {
-                        method: "POST",
+                        method: 'POST',
                         headers: {
-                            "X-CSRFToken": csrfToken
+                            'X-CSRFToken': csrfToken
                         }
                     }
                 );
@@ -238,51 +827,70 @@
 
                 if (!response.ok || !data.success) {
                     throw new Error(
-                        data.error || "Unable to generate QR code."
+                        data.error || 'Unable to set up authenticator.'
                     );
                 }
 
-                qrImage.src = data.qr_code;
-                setupSection.classList.remove("hidden");
-                setupButton.classList.add("hidden");
+                if (!data.qr_code) {
+                    throw new Error('QR code was not received from the server.');
+                }
 
-                showMessage(
-                    "QR code generated. Scan it using your authenticator app.",
-                    "success"
-                );
+                const qrContainer = document.getElementById('qrContainer');
+                qrContainer.innerHTML = '';
+
+                const qrImage = document.createElement('img');
+                qrImage.src = data.qr_code;
+                qrImage.alt = 'Authenticator setup QR code';
+
+                qrContainer.appendChild(qrImage);
+                qrContainer.style.display = 'block';
+
+                document.getElementById('verificationBox').style.display =
+                    'block';
+
+                setupButton.style.display = 'none';
 
             } catch (error) {
-                showMessage(error.message, "error");
-                setupButton.disabled = false;
-            }
-        });
-    }
 
-    if (verifyButton) {
-        verifyButton.addEventListener("click", async function () {
+                showMessage(error.message, 'error');
+
+                setupButton.disabled = false;
+                setupButton.textContent = 'Set Up Authenticator →';
+
+            }
+        }
+
+        async function confirmAuthenticator() {
+
+            const codeInput = document.getElementById('verificationCode');
+            const confirmButton = document.getElementById('confirmButton');
+
             const code = codeInput.value.trim();
 
             if (!/^\d{6}$/.test(code)) {
                 showMessage(
-                    "Please enter a valid six-digit code.",
-                    "error"
+                    'Please enter a valid 6-digit verification code.',
+                    'error'
                 );
                 return;
             }
 
-            verifyButton.disabled = true;
-            showMessage("Verifying code...", "");
+            confirmButton.disabled = true;
+            confirmButton.textContent = 'Verifying...';
 
             try {
+
                 const response = await fetch(
                     "{{ url_for('confirm_authenticator') }}",
                     {
-                        method: "POST",
+                        method: 'POST',
                         headers: {
-                            "Content-Type": "application/json",
-                            "X-CSRFToken": csrfToken
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
                         },
-                        body: JSON.stringify({ code: code })
+                        body: JSON.stringify({
+                            code: code
+                        })
                     }
                 );
 
@@ -290,26 +898,29 @@
 
                 if (!response.ok || !data.success) {
                     throw new Error(
-                        data.error || "Verification failed."
+                        data.error || 'Verification failed.'
                     );
                 }
 
                 showMessage(
-                    "Authenticator enabled successfully!",
-                    "success"
+                    data.message || 'Authenticator enabled successfully!',
+                    'success'
                 );
 
-                setTimeout(function () {
+                setTimeout(() => {
                     window.location.reload();
                 }, 1200);
 
             } catch (error) {
-                showMessage(error.message, "error");
-                verifyButton.disabled = false;
+
+                showMessage(error.message, 'error');
+
+                confirmButton.disabled = false;
+                confirmButton.textContent = 'Verify & Enable';
+
             }
-        });
-    }
-</script>
+        }
+    </script>
 
 </body>
 </html>
