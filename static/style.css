@@ -7099,6 +7099,540 @@ button {
     font-family: 'Space Grotesk', sans-serif !important;
 }
 
+/* Cross-device layout safeguards shared by authenticated pages. */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+.app-layout > *,
+.main-area,
+.main-content,
+.main-content > *,
+.panel,
+.scanner-layout > *,
+.classwork-layout > *,
+.tm-create-layout > * {
+    min-width: 0;
+}
+
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+}
+
+.table-wrapper,
+.table-wrap,
+.teacher-table-scroll,
+.q-table-shell {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.video-container {
+    min-height: 0;
+}
+
+.dialog {
+    width: min(720px, calc(100vw - 32px));
+    max-height: min(90vh, 900px);
+    max-height: min(90dvh, 900px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.dialog form,
+.dialog > div {
+    min-width: 0;
+}
+
+.sidebar-backdrop[hidden] {
+    display: none !important;
+}
+
+@media (min-width: 1367px) {
+    .app-layout {
+        grid-template-columns: clamp(258px, 16vw, 330px) minmax(0, 1fr) !important;
+    }
+
+    .main-area > main.main-content {
+        max-width: 1760px;
+        padding-inline: clamp(34px, 3vw, 72px);
+    }
+
+    .video-container {
+        width: min(100%, 124vh);
+        width: min(100%, 124dvh);
+        max-height: 70vh;
+        max-height: 70dvh;
+        margin-inline: auto;
+    }
+
+    .workspace-topbar,
+    .workspace-footer {
+        padding-inline: clamp(34px, 3vw, 72px);
+    }
+
+    .main-content {
+        font-size: clamp(1rem, .55vw, 1.2rem);
+    }
+
+    .main-content p:not(.eyebrow) {
+        font-size: clamp(15px, .5vw, 19px);
+    }
+
+    .main-content .eyebrow,
+    .main-content small {
+        font-size: clamp(12px, .42vw, 16px);
+    }
+
+    .main-content .table-wrapper th,
+    .main-content .table-wrapper td {
+        font-size: clamp(14px, .47vw, 18px);
+    }
+
+    .main-content h1 {
+        font-size: clamp(2rem, 2.4vw, 3rem);
+    }
+
+    .main-content h2 {
+        font-size: clamp(1.25rem, 1.55vw, 2rem);
+    }
+
+    .side-link {
+        min-height: 54px;
+        font-size: clamp(14px, .85vw, 18px);
+    }
+
+    .main-content button,
+    .main-content .button-link,
+    .sidebar .side-link,
+    .mobile-menu-toggle {
+        min-height: 52px;
+    }
+
+    .scanner-layout {
+        grid-template-columns: minmax(0, 1.7fr) minmax(320px, .72fr);
+        gap: clamp(18px, 1.5vw, 30px);
+    }
+
+    .camera-card {
+        padding: clamp(20px, 1.5vw, 34px);
+    }
+
+    .scanner-buttons button {
+        min-height: 56px;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 1024px) {
+    .app-layout {
+        display: block !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        min-height: 100vh;
+        min-height: 100svh;
+    }
+
+    .app-layout > .sidebar {
+        position: fixed !important;
+        inset: 56px auto 0 0 !important;
+        width: min(300px, calc(100vw - 40px));
+        height: auto !important;
+        min-height: 0 !important;
+        z-index: 40;
+        overflow-y: auto;
+        transform: translateX(-105%);
+        visibility: hidden !important;
+        transition: transform .2s ease, visibility .2s ease;
+        box-shadow: 12px 0 30px rgba(53, 73, 94, .18);
+    }
+
+    .app-layout > .sidebar.sidebar-open {
+        display: flex !important;
+        transform: translateX(0);
+        visibility: visible !important;
+    }
+
+    .mobile-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 42;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 56px;
+        padding: 8px 14px;
+    }
+
+    .mobile-menu-toggle {
+        display: inline-grid;
+        min-width: 44px;
+        min-height: 44px;
+        place-items: center;
+        flex: 0 0 auto;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 56px 0 0;
+        z-index: 39;
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: rgba(40, 53, 65, .38);
+    }
+
+    body.sidebar-visible {
+        overflow: hidden;
+    }
+
+    .workspace-topbar {
+        min-height: 52px;
+        height: auto;
+        padding: 10px 20px;
+    }
+
+    .main-area > main.main-content {
+        width: 100%;
+        padding: clamp(20px, 3vw, 30px);
+    }
+
+    .workspace-footer {
+        padding: 14px 20px 18px;
+    }
+
+    .scanner-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .video-container {
+        width: min(100%, 124vh);
+        width: min(100%, 124dvh);
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 16 / 9;
+        max-height: 70vh;
+        max-height: 70dvh;
+        margin-inline: auto;
+    }
+}
+
+@media (max-width: 767px) {
+    .workspace-topbar {
+        min-height: 46px;
+        padding: 9px 14px;
+        font-size: 12px;
+    }
+
+    .topbar-user {
+        display: none;
+    }
+
+    .main-area > main.main-content {
+        padding: 18px 14px;
+    }
+
+    .workspace-footer {
+        padding: 14px;
+        text-align: center;
+    }
+
+    .page-heading h1,
+    .classroom-page-heading h1 {
+        font-size: clamp(1.55rem, 7vw, 2.2rem);
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .page-heading > p:last-child,
+    .page-heading p,
+    .main-content p {
+        overflow-wrap: anywhere;
+    }
+
+    .panel,
+    .camera-card,
+    .tm-panel,
+    .q-admin-card {
+        padding: 16px;
+    }
+
+    .panel-heading,
+    .heading-row,
+    .teacher-section-heading,
+    .q-directory-heading,
+    .q-preview-heading,
+    .tm-heading,
+    .directory-toolbar {
+        align-items: stretch;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .panel-heading > *,
+    .heading-row > *,
+    .q-directory-heading > *,
+    .q-preview-heading > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .options-grid,
+    .two-fields,
+    .q-admin-grid,
+    .tm-create-form,
+    .tm-create-layout,
+    .tm-teacher-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tm-create-content {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .form-actions {
+        gap: 9px;
+    }
+
+    .form-actions button,
+    .form-actions .button-link,
+    .workflow-conduct-actions > *,
+    .scanner-session-bar button,
+    .scanner-buttons button {
+        min-height: 46px;
+    }
+
+    .form-actions button,
+    .form-actions .button-link {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .table-wrapper,
+    .table-wrap,
+    .teacher-table-scroll,
+    .q-table-shell {
+        margin-inline: 0;
+        scrollbar-width: thin;
+    }
+
+    .table-wrapper table,
+    .table-wrap table,
+    .teacher-table-scroll table,
+    .q-table-shell table {
+        min-width: 550px;
+    }
+
+    .classwork-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .q-student-page,
+    .q-workspace {
+        width: 100%;
+        padding: 20px 0 32px;
+    }
+
+    .q-student-hero,
+    .q-hero-actions,
+    .q-admin-grid {
+        min-width: 0;
+    }
+
+    .scanner-session-bar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .scanner-session-bar > div + div {
+        padding-top: 10px;
+        border-top: 1px solid #DCE3E8;
+    }
+
+    .video-container {
+        width: min(100%, 96vh);
+        width: min(100%, 96dvh);
+        height: auto;
+        min-height: 0;
+        margin-inline: auto;
+        aspect-ratio: 16 / 9;
+        max-height: none;
+    }
+
+    .video-container video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .camera-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .camera-controls label {
+        flex-wrap: wrap;
+    }
+
+    .camera-details {
+        grid-column: 1;
+        font-size: 11px;
+    }
+
+    .scanner-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .scanner-buttons button {
+        width: 100%;
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .orientation-hint {
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .dialog {
+        width: calc(100vw - 24px);
+        max-width: 720px;
+        padding: 20px;
+    }
+
+    .dialog .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dialog .form-actions > * {
+        width: 100%;
+    }
+
+    .answer-bar-row {
+        grid-template-columns: 22px minmax(0, 1fr) 76px;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .mobile-topbar {
+        gap: 6px;
+        padding-inline: 8px;
+    }
+
+    .mobile-topbar a {
+        font-size: 12px;
+    }
+
+    .mobile-menu-toggle {
+        font-size: 19px;
+        padding-inline: 6px;
+    }
+
+    .main-area > main.main-content {
+        padding-inline: 12px;
+    }
+
+    .panel,
+    .camera-card,
+    .tm-panel {
+        padding: 14px;
+    }
+
+    .scanner-buttons {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .report-metrics,
+    .response-overview,
+    .teacher-dashboard .teacher-live-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .q-hero-actions,
+    .q-import-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .q-import-actions > *,
+    .q-hero-actions > * {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media (max-width: 360px) {
+    .mobile-logout {
+        font-size: 11px !important;
+    }
+
+    .report-metrics,
+    .response-overview,
+    .teacher-dashboard .teacher-live-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 1920px) {
+    .main-area > main.main-content {
+        max-width: min(100%, 84vw);
+    }
+}
+
+@media (orientation: landscape) and (max-width: 1024px) {
+    .sidebar {
+        max-height: calc(100dvh - 56px);
+    }
+
+    .video-container {
+        width: min(100%, 114vh);
+        width: min(100%, 114dvh);
+        max-height: 64dvh;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    button,
+    .button-link,
+    .side-link,
+    input,
+    select,
+    textarea {
+        scroll-margin-block: 12px;
+    }
+
+    button,
+    .button-link,
+    .side-link,
+    input[type="checkbox"],
+    input[type="radio"] {
+        touch-action: manipulation;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
 
 
 /* Teacher Test - Choose File Styling */

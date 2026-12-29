@@ -207,6 +207,11 @@
 
     </aside>
 
+    <button type="button"
+            class="sidebar-backdrop"
+            id="sidebarBackdrop"
+            aria-label="Close navigation"
+            hidden></button>
 
     <!-- MAIN AREA -->
     <div class="main-area">
@@ -217,7 +222,9 @@
             <button type="button"
                     class="mobile-menu-toggle"
                     id="menuToggle"
-                    aria-label="Toggle navigation">
+                    aria-controls="appSidebar"
+                    aria-expanded="false"
+                    aria-label="Open navigation">
                 ☰
             </button>
 
