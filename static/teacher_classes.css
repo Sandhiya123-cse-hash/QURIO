@@ -2270,3 +2270,123 @@
     font-size: 16px !important;
     font-weight: 600;
 }
+/* ==========================================
+   QURIO — MANAGE STUDENTS TYPOGRAPHY
+   Match the readability of other pages
+========================================== */
+
+/* Main heading */
+.q-student-page .q-admin-heading h2 {
+    font-size: 26px !important;
+    font-weight: 750 !important;
+}
+
+.q-student-page .q-admin-heading p {
+    font-size: 16px !important;
+}
+
+/* Add student / Import students headings */
+.q-student-page .q-admin-card-heading h3 {
+    font-size: 21px !important;
+    font-weight: 750 !important;
+}
+
+.q-student-page .q-admin-card-heading p {
+    font-size: 15px !important;
+}
+
+/* Student code and name labels */
+.q-student-page .q-admin-card .q-form-label {
+    font-size: 16px !important;
+    font-weight: 650 !important;
+}
+
+/* Text inputs */
+.q-student-page .q-admin-card .q-form-label input:not([type="file"]) {
+    min-height: 48px !important;
+    font-size: 16px !important;
+    padding: 10px 14px !important;
+}
+
+/* Excel / CSV file input */
+.q-student-page .q-admin-card input[type="file"] {
+    font-size: 15px !important;
+}
+
+/* File chooser button */
+.q-student-page .q-admin-card input[type="file"]::file-selector-button {
+    font-size: 14px !important;
+}
+
+/* Import instructions */
+.q-student-page .q-import-instructions strong {
+    font-size: 17px !important;
+}
+
+.q-student-page .q-import-instructions span {
+    font-size: 15px !important;
+}
+
+.q-student-page .q-import-instructions small {
+    font-size: 14px !important;
+}
+
+/* Add student, Preview and Download template buttons */
+.q-student-page .q-admin-card .q-primary-button,
+.q-student-page .q-admin-card .q-secondary-button {
+    min-height: 46px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+}
+
+/* Import status messages */
+.q-student-page #studentImportMessage {
+    font-size: 15px !important;
+}
+
+/* Import preview */
+.q-student-page .q-preview-heading h3 {
+    font-size: 21px !important;
+}
+
+.q-student-page .q-preview-card th {
+    font-size: 14px !important;
+}
+
+.q-student-page .q-preview-card td {
+    font-size: 15px !important;
+    padding: 14px 16px !important;
+}
+
+/* Edit student dialog */
+.q-edit-dialog .q-form-label {
+    font-size: 16px !important;
+}
+
+.q-edit-dialog .q-form-label input {
+    min-height: 46px !important;
+    font-size: 16px !important;
+}
+
+.q-edit-dialog .form-actions button {
+    font-size: 15px !important;
+}
+
+/* Mobile readability */
+@media (max-width: 760px) {
+    .q-student-page .q-admin-heading h2 {
+        font-size: 24px !important;
+    }
+
+    .q-student-page .q-admin-card-heading h3 {
+        font-size: 20px !important;
+    }
+
+    .q-student-page .q-admin-card .q-form-label {
+        font-size: 16px !important;
+    }
+
+    .q-student-page .q-admin-card .q-form-label input:not([type="file"]) {
+        font-size: 16px !important;
+    }
+}
