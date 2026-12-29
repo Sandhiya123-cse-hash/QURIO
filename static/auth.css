@@ -399,3 +399,11 @@ body.qurio-auth {
 .visual-students span:nth-child(4) {
     background: rgba(234, 240, 243, .58);
 }
+
+@media (max-width: 850px) {
+    .form-wrap input,
+    .form-wrap select,
+    .form-wrap textarea {
+        font-size: 16px;
+    }
+}
