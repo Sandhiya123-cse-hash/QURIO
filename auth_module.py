@@ -3,6 +3,10 @@
 
 import secrets
 import hashlib
+import os
+
+import pyotp
+from cryptography.fernet import Fernet, InvalidToken
 
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -14,6 +18,27 @@ import database
 
 
 INVITATION_EXPIRY_HOURS = 24
+
+
+# Authenticator secrets are encrypted at rest. Reuse the existing key.
+# Older QURIO versions used TOTP_ENCRYPTION_KEY; newer recovery code may
+# use FERNET_KEY. Prefer TOTP_ENCRYPTION_KEY to match the original setup
+# module, and use FERNET_KEY only as a backward-compatible fallback.
+def _get_fernet():
+    key = (
+        os.environ.get("TOTP_ENCRYPTION_KEY")
+        or os.environ.get("FERNET_KEY")
+    )
+    if not key:
+        raise RuntimeError(
+            "TOTP_ENCRYPTION_KEY or FERNET_KEY is not configured."
+        )
+    try:
+        return Fernet(key.encode("utf-8"))
+    except (TypeError, ValueError):
+        raise RuntimeError(
+            "The configured Authenticator encryption key is invalid."
+        )
 
 
 def _current_time():
@@ -254,6 +279,47 @@ def init_auth():
         con.execute("CREATE INDEX IF NOT EXISTS idx_teacher_class_teacher ON teacher_class_assignments(teacher_id)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_teacher_class_class ON teacher_class_assignments(class_id)")
 
+
+    # Per-user authenticator enrollment and verification state.
+    with database.get_connection() as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS user_authenticator (
+                user_id INTEGER PRIMARY KEY
+                    REFERENCES users(id) ON DELETE CASCADE,
+                encrypted_secret TEXT NOT NULL,
+                is_enabled INTEGER NOT NULL DEFAULT 0,
+                confirmed_at TEXT,
+                last_used_step INTEGER NOT NULL DEFAULT -1,
+                failed_attempts INTEGER NOT NULL DEFAULT 0,
+                locked_until TEXT
+            )
+        """)
+
+        # Migrate older authenticator tables without deleting enrollment data.
+        authenticator_columns = {
+            row["name"]
+            for row in con.execute("PRAGMA table_info(user_authenticator)").fetchall()
+        }
+        if "last_used_step" not in authenticator_columns:
+            con.execute("""
+                ALTER TABLE user_authenticator
+                ADD COLUMN last_used_step INTEGER NOT NULL DEFAULT -1
+            """)
+            if "last_used_counter" in authenticator_columns:
+                con.execute("""
+                    UPDATE user_authenticator
+                    SET last_used_step = last_used_counter
+                """)
+        if "failed_attempts" not in authenticator_columns:
+            con.execute("""
+                ALTER TABLE user_authenticator
+                ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0
+            """)
+        if "locked_until" not in authenticator_columns:
+            con.execute("""
+                ALTER TABLE user_authenticator
+                ADD COLUMN locked_until TEXT
+            """)
 
 def current_user():
     """Return the currently logged-in active user."""
@@ -502,3 +568,489 @@ def role_required(*roles):
         return wrapped
 
     return decorator
+
+
+# ==========================================
+# AUTHENTICATOR FUNCTIONS
+# ==========================================
+
+def get_authenticator_uri(secret, username):
+    """Build the Google Authenticator provisioning URI."""
+    return pyotp.TOTP(secret).provisioning_uri(
+        name=username,
+        issuer_name="QURIO SPARK"
+    )
+
+
+def start_authenticator_setup(user_id):
+    """
+    Start or restart authenticator enrollment for an active user.
+
+    Returns the Base32 secret and provisioning URI. The secret should only
+    be shown as part of the QR/enrollment screen and must never be logged.
+    """
+    secret = pyotp.random_base32()
+    encrypted_secret = _get_fernet().encrypt(
+        secret.encode("utf-8")
+    ).decode("utf-8")
+
+    with database.get_connection() as con:
+        user = con.execute("""
+            SELECT username
+            FROM users
+            WHERE id = ? AND is_active = 1
+        """, (user_id,)).fetchone()
+
+        if not user:
+            raise ValueError("Active user account not found.")
+
+        con.execute("""
+            INSERT INTO user_authenticator (
+                user_id, encrypted_secret, is_enabled, confirmed_at,
+                last_used_step, failed_attempts, locked_until
+            )
+            VALUES (?, ?, 0, NULL, -1, 0, NULL)
+            ON CONFLICT(user_id) DO UPDATE SET
+                encrypted_secret = excluded.encrypted_secret,
+                is_enabled = 0,
+                confirmed_at = NULL,
+                last_used_step = -1,
+                failed_attempts = 0,
+                locked_until = NULL
+        """, (user_id, encrypted_secret))
+
+    return secret
+
+
+def confirm_authenticator_setup(user_id, otp):
+    """
+    Confirm initial enrollment. The authenticator is not enabled until
+    a valid six-digit code is supplied.
+    """
+    if not isinstance(otp, str) or not otp.isdigit() or len(otp) != 6:
+        return False
+
+    with database.get_connection() as con:
+        row = con.execute("""
+            SELECT encrypted_secret, is_enabled
+            FROM user_authenticator
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+        if not row or row["is_enabled"]:
+            return False
+
+        try:
+            secret = _get_fernet().decrypt(
+                row["encrypted_secret"].encode("utf-8")
+            ).decode("utf-8")
+        except (InvalidToken, ValueError, TypeError):
+            return False
+
+        totp = pyotp.TOTP(secret)
+        now = datetime.now(timezone.utc)
+        current_step = int(now.timestamp()) // 30
+
+        # Accept a small clock-skew window, then record the exact matched step.
+        matched_step = None
+        for step in (current_step - 1, current_step, current_step + 1):
+            if totp.verify(otp, for_time=step * 30, valid_window=0):
+                matched_step = step
+                break
+
+        if matched_step is None:
+            return False
+
+        result = con.execute("""
+            UPDATE user_authenticator
+            SET is_enabled = 1,
+                confirmed_at = ?,
+                last_used_step = ?,
+                failed_attempts = 0,
+                locked_until = NULL
+            WHERE user_id = ? AND is_enabled = 0
+        """, (now.isoformat(), matched_step, user_id))
+
+        return result.rowcount == 1
+
+
+def authenticator_enabled(user_id):
+    """Return True only when the user's authenticator has been confirmed."""
+    with database.get_connection() as con:
+        row = con.execute("""
+            SELECT is_enabled
+            FROM user_authenticator
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+    return bool(row and row["is_enabled"])
+
+
+def verify_authenticator_otp(user_id, otp):
+    """
+    Verify a code for an enabled authenticator and prevent reuse of a
+    previously accepted 30-second time step.
+
+    Apply request-level rate limiting in the Flask route that calls this.
+    """
+    if not isinstance(otp, str) or not otp.isdigit() or len(otp) != 6:
+        return False
+
+    with database.get_connection() as con:
+        row = con.execute("""
+            SELECT encrypted_secret, is_enabled, last_used_step
+            FROM user_authenticator
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+        if not row or not row["is_enabled"]:
+            return False
+
+        try:
+            secret = _get_fernet().decrypt(
+                row["encrypted_secret"].encode("utf-8")
+            ).decode("utf-8")
+        except (InvalidToken, ValueError, TypeError):
+            return False
+
+        totp = pyotp.TOTP(secret)
+        current_step = int(datetime.now(timezone.utc).timestamp()) // 30
+
+        matched_step = None
+        for step in (current_step - 1, current_step, current_step + 1):
+            if step > row["last_used_step"] and totp.verify(
+                otp, for_time=step * 30, valid_window=0
+            ):
+                matched_step = step
+                break
+
+        if matched_step is None:
+            return False
+
+        # Conditional update prevents two concurrent requests from accepting
+        # the same time-step code.
+        result = con.execute("""
+            UPDATE user_authenticator
+            SET last_used_step = ?
+            WHERE user_id = ?
+              AND is_enabled = 1
+              AND last_used_step < ?
+        """, (matched_step, user_id, matched_step))
+
+        return result.rowcount == 1
+
+
+# ==========================================
+# PASSWORD RECOVERY USING GOOGLE AUTHENTICATOR
+# ==========================================
+
+PASSWORD_RESET_TOKEN_SECONDS = 300
+AUTHENTICATOR_MAX_FAILED_ATTEMPTS = 5
+AUTHENTICATOR_LOCK_SECONDS = 600
+
+
+def _ensure_password_recovery_schema(con):
+    """Create the one-time password-reset token table if it does not exist."""
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS password_reset_tokens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL UNIQUE,
+            expires_at INTEGER NOT NULL,
+            used_at INTEGER,
+            created_at INTEGER NOT NULL
+        )
+    """)
+    con.execute("""
+        CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user
+        ON password_reset_tokens(user_id)
+    """)
+
+
+def _ensure_authenticator_recovery_columns(con):
+    """Safely add recovery protection columns to older authenticator tables."""
+    columns = {
+        row["name"]
+        for row in con.execute("PRAGMA table_info(user_authenticator)").fetchall()
+    }
+
+    if "last_used_step" not in columns:
+        con.execute("""
+            ALTER TABLE user_authenticator
+            ADD COLUMN last_used_step INTEGER NOT NULL DEFAULT -1
+        """)
+        if "last_used_counter" in columns:
+            con.execute("""
+                UPDATE user_authenticator
+                SET last_used_step = last_used_counter
+            """)
+
+    if "failed_attempts" not in columns:
+        con.execute("""
+            ALTER TABLE user_authenticator
+            ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0
+        """)
+
+    if "locked_until" not in columns:
+        con.execute("""
+            ALTER TABLE user_authenticator
+            ADD COLUMN locked_until TEXT
+        """)
+
+
+def authenticator_enabled(user_id):
+    """Return True only when this user's authenticator has been confirmed."""
+    with database.get_connection() as con:
+        row = con.execute("""
+            SELECT is_enabled
+            FROM user_authenticator
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+    return bool(row and row["is_enabled"])
+
+
+def verify_authenticator_otp(user_id, otp):
+    """
+    Verify and consume a current Google Authenticator code.
+
+    A successful code can only be used once in its 30-second time window.
+    Five failed attempts lock authenticator recovery for ten minutes.
+    """
+    if not isinstance(otp, str) or not otp.isdigit() or len(otp) != 6:
+        return False
+
+    now = datetime.now(timezone.utc)
+    now_epoch = int(now.timestamp())
+    now_iso = now.isoformat()
+
+    with database.get_connection() as con:
+        _ensure_authenticator_recovery_columns(con)
+
+        row = con.execute("""
+            SELECT encrypted_secret, is_enabled, last_used_step,
+                   failed_attempts, locked_until
+            FROM user_authenticator
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+        if not row or not row["is_enabled"]:
+            return False
+
+        locked_until = row["locked_until"]
+        if locked_until:
+            try:
+                lock_time = datetime.fromisoformat(locked_until)
+                if lock_time.tzinfo is None:
+                    lock_time = lock_time.replace(tzinfo=timezone.utc)
+                if lock_time > now:
+                    return False
+            except (TypeError, ValueError):
+                # An invalid legacy lock value should not permanently lock
+                # a legitimate user out of recovery.
+                pass
+
+        try:
+            secret = _get_fernet().decrypt(
+                row["encrypted_secret"].encode("utf-8")
+            ).decode("utf-8")
+        except (InvalidToken, ValueError, TypeError, AttributeError):
+            return False
+
+        totp = pyotp.TOTP(secret)
+        current_step = now_epoch // totp.interval
+        last_used_step = row["last_used_step"]
+        if last_used_step is None:
+            last_used_step = -1
+
+        matched_step = None
+        for step in (current_step - 1, current_step, current_step + 1):
+            if step > int(last_used_step) and totp.verify(
+                otp, for_time=step * totp.interval, valid_window=0
+            ):
+                matched_step = step
+                break
+
+        if matched_step is None:
+            failed_attempts = int(row["failed_attempts"] or 0) + 1
+            new_lock = None
+            if failed_attempts >= AUTHENTICATOR_MAX_FAILED_ATTEMPTS:
+                new_lock = (
+                    now + timedelta(seconds=AUTHENTICATOR_LOCK_SECONDS)
+                ).isoformat()
+                failed_attempts = 0
+
+            con.execute("""
+                UPDATE user_authenticator
+                SET failed_attempts = ?, locked_until = ?
+                WHERE user_id = ?
+            """, (failed_attempts, new_lock, user_id))
+            return False
+
+        # Atomic conditional update prevents simultaneous reuse of the OTP.
+        result = con.execute("""
+            UPDATE user_authenticator
+            SET last_used_step = ?,
+                failed_attempts = 0,
+                locked_until = NULL
+            WHERE user_id = ?
+              AND is_enabled = 1
+              AND last_used_step < ?
+        """, (matched_step, user_id, matched_step))
+
+        return result.rowcount == 1
+
+
+def issue_password_reset_token(
+    username,
+    code,
+    ip_address="unknown",
+    expected_role=None
+):
+    """
+    Verify username + authenticator OTP and issue a short-lived reset token.
+
+    Returns (raw_token, user_role) on success, otherwise None.
+    The raw token is kept only in the caller's session; only its hash is stored.
+    """
+    if not isinstance(username, str) or not username.strip():
+        return None
+
+    with database.get_connection() as con:
+        _ensure_password_recovery_schema(con)
+
+        user = con.execute("""
+            SELECT id, username, role, is_active
+            FROM users
+            WHERE username = ? COLLATE NOCASE
+            LIMIT 1
+        """, (username.strip(),)).fetchone()
+
+        if not user or not user["is_active"]:
+            return None
+
+        if user["role"] not in ("super_admin", "admin", "teacher"):
+            return None
+
+        if expected_role and user["role"] != expected_role:
+            return None
+
+        user_id = user["id"]
+        user_role = user["role"]
+
+    # Verify outside the first connection; the function consumes the OTP.
+    if not verify_authenticator_otp(user_id, code):
+        return None
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    now_epoch = int(datetime.now(timezone.utc).timestamp())
+    expires_at = now_epoch + PASSWORD_RESET_TOKEN_SECONDS
+
+    with database.get_connection() as con:
+        _ensure_password_recovery_schema(con)
+
+        # Invalidate any earlier unused reset tokens for this account.
+        con.execute("""
+            UPDATE password_reset_tokens
+            SET used_at = ?
+            WHERE user_id = ? AND used_at IS NULL
+        """, (now_epoch, user_id))
+
+        con.execute("""
+            INSERT INTO password_reset_tokens
+                (user_id, token_hash, expires_at, used_at, created_at)
+            VALUES (?, ?, ?, NULL, ?)
+        """, (user_id, token_hash, expires_at, now_epoch))
+
+    return raw_token, user_role
+
+
+def is_password_reset_token_valid(raw_token):
+    """Check whether a password-reset token exists and is still usable."""
+    if not isinstance(raw_token, str) or not raw_token:
+        return False
+
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    now_epoch = int(datetime.now(timezone.utc).timestamp())
+
+    with database.get_connection() as con:
+        _ensure_password_recovery_schema(con)
+        # Use token_hash as the row identifier. Older QURIO databases may
+        # already have this table without an integer `id` column.
+        row = con.execute("""
+            SELECT token_hash
+            FROM password_reset_tokens
+            WHERE token_hash = ?
+              AND used_at IS NULL
+              AND expires_at > ?
+            LIMIT 1
+        """, (token_hash, now_epoch)).fetchone()
+
+    return row is not None
+
+
+def reset_password_with_token(raw_token, new_password):
+    """
+    Change the password using a valid one-time reset token.
+
+    Returns True only when the token was consumed and the user password
+    was updated successfully.
+    """
+    if not isinstance(raw_token, str) or not raw_token:
+        return False
+
+    if not isinstance(new_password, str) or len(new_password) < 10:
+        return False
+
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    now_epoch = int(datetime.now(timezone.utc).timestamp())
+    password_hash = generate_password_hash(new_password)
+
+    with database.get_connection() as con:
+        _ensure_password_recovery_schema(con)
+
+        # Do not depend on an `id` column: existing installations may have
+        # a token table whose unique token_hash is its only row identifier.
+        token_row = con.execute("""
+            SELECT token_hash, user_id
+            FROM password_reset_tokens
+            WHERE token_hash = ?
+              AND used_at IS NULL
+              AND expires_at > ?
+            LIMIT 1
+        """, (token_hash, now_epoch)).fetchone()
+
+        if not token_row:
+            return False
+
+        consumed = con.execute("""
+            UPDATE password_reset_tokens
+            SET used_at = ?
+            WHERE token_hash = ?
+              AND used_at IS NULL
+              AND expires_at > ?
+        """, (now_epoch, token_row["token_hash"], now_epoch))
+
+        if consumed.rowcount != 1:
+            return False
+
+        updated = con.execute("""
+            UPDATE users
+            SET password_hash = ?,
+                must_change_password = 0
+            WHERE id = ? AND is_active = 1
+        """, (password_hash, token_row["user_id"]))
+
+        if updated.rowcount != 1:
+            return False
+
+        # Invalidate every other outstanding reset token for this account.
+        con.execute("""
+            UPDATE password_reset_tokens
+            SET used_at = ?
+            WHERE user_id = ?
+              AND used_at IS NULL
+        """, (now_epoch, token_row["user_id"]))
+
+    return True

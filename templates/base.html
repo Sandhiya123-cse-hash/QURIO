@@ -45,6 +45,7 @@
       <a class="side-link {% if request.path.startswith('/classes') or request.path == '/students' %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">▦</span><span>Classes &amp; Students</span></a>
       <a class="side-link {% if request.path == '/admin/teachers' %}active{% endif %}" href="{{ url_for('admin_teachers') }}"><span class="nav-icon">♙</span><span>Teacher Accounts</span></a>
       <a class="side-link {% if request.path in ['/results','/reports'] %}active{% endif %}" href="{{ url_for('reports_page') }}"><span class="nav-icon">▤</span><span>Results &amp; Reports</span></a>
+      <a class="side-link {% if request.path.startswith('/account/security') %}active{% endif %}" href="{{ url_for('account_security') }}"><span class="nav-icon">⚙</span><span>Account Security</span></a>
       {% else %}
       <a class="side-link {% if request.path == '/' %}active{% endif %}" href="{{ url_for('index') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
       <a class="side-link {% if request.path.startswith('/classes') or request.path == '/students' %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">♙</span><span>Classes &amp; Students</span></a>
@@ -53,6 +54,7 @@
       <a class="side-link {% if request.path == '/scanner' %}active{% endif %}" href="{{ url_for('scanner_page') }}"><span class="nav-icon">▦</span><span>QR Answer Scanner</span></a>
       <a class="side-link {% if request.path in ['/results','/reports'] %}active{% endif %}" href="{{ url_for('reports_page') }}"><span class="nav-icon">▤</span><span>Reports &amp; Scorecards</span></a>
       <a class="side-link {% if request.path == '/question-intelligence' %}active{% endif %}" href="{{ url_for('question_intelligence_page') }}"><span class="nav-icon">✦</span><span>Question Intelligence</span></a>
+      <a class="side-link {% if request.path.startswith('/account/security') %}active{% endif %}" href="{{ url_for('account_security') }}"><span class="nav-icon">⚙</span><span>Account Security</span></a>
       {% endif %}
     </nav>
     <div class="sidebar-user">
