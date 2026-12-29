@@ -42,7 +42,11 @@ app = Flask(
 )
 
 app.config["JSON_SORT_KEYS"] = False
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "local-development-only-change-this-secret")
+_secret_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".secret_key")
+if not os.environ.get("SECRET_KEY") and not os.path.exists(_secret_file):
+    with open(_secret_file, "w", encoding="utf-8") as _sf:
+        _sf.write(secrets.token_urlsafe(48))
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or open(_secret_file, encoding="utf-8").read().strip()
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "0") == "1"
@@ -163,6 +167,13 @@ def enforce_login_and_roles():
         if request.path.startswith('/api/'):
             return jsonify({'success': False, 'error': 'Please log in.'}), 401
         return redirect(url_for('login'))
+    # The platform owner has a dedicated control-centre area only.
+    if user['role'] == 'super_admin':
+        if request.path not in ('/logout',) and not request.path.startswith('/super-admin'):
+            return redirect(url_for('super_admin_dashboard'))
+        return None
+    if request.path.startswith('/super-admin'):
+        abort(403)
     # Only an administrator who has just completed initial credential
     # authentication may enter first-time password setup.
     if user['role'] == 'admin' and user.get('must_change_password'):
@@ -262,63 +273,46 @@ def enforce_login_and_roles():
     return None
 
 
-@app.route('/login', methods=['GET'])
+@app.route('/login', methods=['GET', 'POST'])
 def login():
-    """Role-selection page for QURIO sign-in."""
+    """Single sign-in form; destination is selected from the stored account role."""
+    if request.method == 'POST':
+        user = auth_module.login_user(
+            request.form.get('username', ''),
+            request.form.get('password', '')
+        )
+        if not user:
+            return render_template(
+                'login.html',
+                error='Invalid username or password, or the account is inactive.'
+            )
+        role = user.get('role')
+        if role == 'super_admin':
+            # The platform owner never has a forced password-change step.
+            with database.get_connection() as con:
+                con.execute(
+                    "UPDATE users SET must_change_password=0 WHERE id=?",
+                    (user['id'],)
+                )
+            return redirect(url_for('super_admin_dashboard'))
+        if user.get('must_change_password'):
+            if role == 'admin':
+                session['admin_password_setup_pending'] = True
+            return redirect(url_for('change_password'))
+        return redirect(url_for('admin_dashboard') if role == 'admin' else url_for('index'))
     return render_template('login.html')
-
-
-def _process_role_login(expected_role):
-
-    user = auth_module.login_user(
-        request.form.get('username', ''),
-        request.form.get('password', '')
-    )
-
-    if not user or user.get('role') != expected_role:
-        session.clear()
-
-        template = (
-            'admin_login.html'
-            if expected_role == 'admin'
-            else 'staff_login.html'
-        )
-
-        return render_template(
-            template,
-            error='Invalid username or password, or account is inactive.'
-        )
-
-    if user.get('must_change_password'):
-        if expected_role == 'admin':
-            session['admin_password_setup_pending'] = True
-        return redirect(url_for('change_password'))
-
-    return redirect(
-        url_for(
-            'admin_dashboard'
-            if expected_role == 'admin'
-            else 'index'
-        )
-    )
 
 
 @app.route('/admin-login', methods=['GET', 'POST'])
 def admin_login():
-
-    if request.method == 'POST':
-        return _process_role_login('admin')
-
-    return render_template('admin_login.html')
+    # Backward-compatible URL; all roles use the same common login screen.
+    return redirect(url_for('login'))
 
 
 @app.route('/staff-login', methods=['GET', 'POST'])
 def staff_login():
-
-    if request.method == 'POST':
-        return _process_role_login('teacher')
-
-    return render_template('staff_login.html')
+    # Backward-compatible URL; all roles use the same common login screen.
+    return redirect(url_for('login'))
 
 
 @app.route('/logout', methods=['POST', 'GET'])
@@ -332,8 +326,10 @@ def change_password():
     user = auth_module.current_user()
     if not user:
         return redirect(url_for('login'))
-    if user['role'] == 'admin' and not session.get('admin_password_setup_pending'):
-        return redirect(url_for('login'))
+    if user['role'] == 'super_admin':
+        return redirect(url_for('super_admin_dashboard'))
+    if user['role'] == 'admin' and not session.get('admin_password_setup_pending') and not user.get('must_change_password'):
+        return redirect(url_for('admin_dashboard'))
     if request.method == 'POST':
         password = request.form.get('password', '')
         confirm = request.form.get('confirm_password', '')
@@ -342,8 +338,8 @@ def change_password():
         with database.get_connection() as con:
             con.execute('UPDATE users SET password_hash=?, must_change_password=0 WHERE id=?', (generate_password_hash(password), user['id']))
         if user['role'] == 'admin':
-            session.clear()
-            return redirect(url_for('login'))
+            session.pop('admin_password_setup_pending', None)
+            return redirect(url_for('admin_dashboard'))
         return redirect(url_for('index'))
     return render_template('change_password.html')
 
@@ -487,9 +483,9 @@ def admin_teacher_list():
             dict(row) for row in con.execute("""
                 SELECT full_name, username
                 FROM users
-                WHERE role = 'teacher'
+                WHERE role = 'teacher' AND school_id = ?
                 ORDER BY full_name
-            """).fetchall()
+            """, (auth_module.current_user()['school_id'],)).fetchall()
         ]
 
     return render_template(
@@ -507,16 +503,131 @@ def admin_active_classes():
             dict(row) for row in con.execute("""
                 SELECT class_name, section, academic_year
                 FROM classes
-                WHERE is_archived = 0
+                WHERE is_archived = 0 AND school_id = ?
                 ORDER BY class_name, section
-            """).fetchall()
+            """, (auth_module.current_user()['school_id'],)).fetchall()
         ]
+        active_classes = [c for c in active_classes if (database.class_number(c.get('class_name')) or 0) <= 12]
 
     return render_template(
         'admin_active_classes.html',
         active_classes=active_classes
     )
 
+
+
+@app.route('/super-admin')
+@auth_module.role_required('super_admin')
+def super_admin_dashboard():
+    with database.get_connection() as con:
+        counts = {
+            "schools": con.execute("SELECT COUNT(*) FROM schools").fetchone()[0],
+            "admins": con.execute("SELECT COUNT(*) FROM users WHERE role='admin'").fetchone()[0],
+            "teachers": con.execute("SELECT COUNT(*) FROM users WHERE role='teacher'").fetchone()[0],
+            "students": con.execute("SELECT COUNT(*) FROM students").fetchone()[0],
+        }
+        return render_template('super_admin_dashboard.html', counts=counts)
+
+
+@app.route('/super-admin/schools')
+@auth_module.role_required('super_admin')
+def super_admin_schools():
+    """Platform-wide school directory; all school records are visible only here."""
+    with database.get_connection() as con:
+        schools = [dict(r) for r in con.execute("""
+            SELECT s.id, s.school_name, s.school_code, s.is_active,
+                   (SELECT COUNT(*) FROM users u WHERE u.school_id=s.id AND u.role='admin') AS admin_count,
+                   (SELECT GROUP_CONCAT(u.username, ', ') FROM users u WHERE u.school_id=s.id AND u.role='admin') AS admin_names,
+                   (SELECT COUNT(*) FROM users u WHERE u.school_id=s.id AND u.role='teacher') AS teacher_count,
+                   (SELECT COUNT(*) FROM students st WHERE st.school_id=s.id) AS student_count,
+                   (SELECT COUNT(*) FROM classes c WHERE c.school_id=s.id AND CAST(TRIM(REPLACE(LOWER(c.class_name), 'class', '')) AS INTEGER) BETWEEN 1 AND 12) AS class_count
+            FROM schools s ORDER BY s.school_name COLLATE NOCASE
+        """).fetchall()]
+    return render_template('super_admin_schools.html', schools=schools)
+
+
+@app.route('/super-admin/create-admin', methods=['GET', 'POST'])
+@auth_module.role_required('super_admin')
+def super_admin_create_admin():
+    """Create a School Admin from a dedicated management page."""
+    if request.method == 'GET':
+        with database.get_connection() as con:
+            schools = [dict(r) for r in con.execute(
+                "SELECT id, school_name FROM schools WHERE is_active=1 ORDER BY school_name COLLATE NOCASE"
+            ).fetchall()]
+        return render_template('super_admin_create_admin.html', schools=schools)
+
+    school_name = (request.form.get('school_name') or '').strip()
+    admin_name = (request.form.get('admin_name') or '').strip()
+    username = (request.form.get('username') or '').strip()
+    initial_password = request.form.get('initial_password') or 'Welcome@123'
+    if not school_name or not admin_name or not username:
+        flash('Enter the school name, administrator name and username.', 'error')
+        return redirect(url_for('super_admin_create_admin'))
+    if len(initial_password) < 8:
+        flash('The initial password must contain at least 8 characters.', 'error')
+        return redirect(url_for('super_admin_create_admin'))
+
+    with database.get_connection() as con:
+        school = con.execute(
+            "SELECT id FROM schools WHERE school_name=? COLLATE NOCASE", (school_name,)
+        ).fetchone()
+        if school:
+            school_id = school['id']
+        else:
+            import re
+            code = re.sub(r'[^A-Z0-9]+', '', school_name.upper())[:12] or 'SCHOOL'
+            candidate_code, suffix = code, 2
+            while con.execute("SELECT 1 FROM schools WHERE school_code=? COLLATE NOCASE", (candidate_code,)).fetchone():
+                candidate_code = f"{code[:9]}{suffix}"
+                suffix += 1
+            school_id = con.execute(
+                "INSERT INTO schools (school_name, school_code) VALUES (?, ?)",
+                (school_name, candidate_code)
+            ).lastrowid
+
+        if con.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (username,)).fetchone():
+            flash('That username is already in use. Choose another username.', 'error')
+            return redirect(url_for('super_admin_create_admin'))
+        con.execute("""
+            INSERT INTO users
+                (username, password_hash, role, full_name, is_active, must_change_password, school_id)
+            VALUES (?, ?, 'admin', ?, 1, 1, ?)
+        """, (username, generate_password_hash(initial_password), admin_name, school_id))
+
+    flash(f'School Admin account created successfully for {school_name}. Share the username and initial password securely.', 'success')
+    return redirect(url_for('super_admin_dashboard'))
+
+
+@app.route('/super-admin/schools/<int:school_id>')
+@auth_module.role_required('super_admin')
+def super_admin_school_detail(school_id):
+    """Show the selected school's administrator, teachers and students."""
+    with database.get_connection() as con:
+        school_row = con.execute(
+            "SELECT id, school_name, school_code, is_active FROM schools WHERE id=?", (school_id,)
+        ).fetchone()
+        if not school_row:
+            abort(404)
+        school = dict(school_row)
+        admins = [dict(r) for r in con.execute(
+            "SELECT id, full_name, username, is_active FROM users WHERE role='admin' AND school_id=? ORDER BY full_name",
+            (school_id,)
+        ).fetchall()]
+        teachers = [dict(r) for r in con.execute(
+            "SELECT id, full_name, username, is_active FROM users WHERE role='teacher' AND school_id=? ORDER BY full_name",
+            (school_id,)
+        ).fetchall()]
+        student_count = con.execute(
+            "SELECT COUNT(*) FROM students WHERE school_id=?", (school_id,)
+        ).fetchone()[0]
+        class_count = con.execute(
+            "SELECT COUNT(*) FROM classes WHERE school_id=? AND CAST(TRIM(REPLACE(LOWER(class_name), 'class', '')) AS INTEGER) BETWEEN 1 AND 12", (school_id,)
+        ).fetchone()[0]
+        section_count = con.execute(
+            "SELECT COUNT(DISTINCT section) FROM classes WHERE school_id=?", (school_id,)
+        ).fetchone()[0]
+    return render_template('super_admin_school_detail.html', school=school, admins=admins, teachers=teachers, student_count=student_count, class_count=class_count, section_count=section_count)
 
 
 @app.route('/admin')
@@ -529,37 +640,37 @@ def admin_dashboard():
             'teachers': con.execute("""
                 SELECT COUNT(*)
                 FROM users
-                WHERE role = 'teacher'
-            """).fetchone()[0],
+                WHERE role = 'teacher' AND school_id = ?
+            """, (auth_module.current_user()['school_id'],)).fetchone()[0],
 
             'classes': con.execute("""
                 SELECT COUNT(*)
                 FROM classes
-                WHERE is_archived = 0
-            """).fetchone()[0],
+                WHERE is_archived = 0 AND school_id = ?
+            """, (auth_module.current_user()['school_id'],)).fetchone()[0],
 
             'students': con.execute("""
                 SELECT COUNT(*)
-                FROM students
-            """).fetchone()[0]
+                FROM students WHERE school_id = ?
+            """, (auth_module.current_user()['school_id'],)).fetchone()[0]
         }
 
         teachers = [
             dict(row) for row in con.execute("""
                 SELECT id, username, full_name, is_active
                 FROM users
-                WHERE role = 'teacher'
+                WHERE role = 'teacher' AND school_id = ?
                 ORDER BY full_name
-            """).fetchall()
+            """, (auth_module.current_user()['school_id'],)).fetchall()
         ]
 
         active_classes = [
             dict(row) for row in con.execute("""
                 SELECT id, class_name, section, academic_year
                 FROM classes
-                WHERE is_archived = 0
+                WHERE is_archived = 0 AND school_id = ?
                 ORDER BY class_name, section
-            """).fetchall()
+            """, (auth_module.current_user()['school_id'],)).fetchall()
         ]
 
     return render_template(
@@ -602,13 +713,15 @@ def admin_teachers():
                         role,
                         full_name,
                         is_active,
-                        must_change_password
+                        must_change_password,
+                        school_id
                     )
-                    VALUES (?, ?, 'teacher', ?, 1, 1)
+                    VALUES (?, ?, 'teacher', ?, 1, 1, ?)
                 """, (
                     username,
                     generate_password_hash(password),
-                    full_name
+                    full_name,
+                    auth_module.current_user()['school_id']
                 ))
 
             flash(
@@ -632,16 +745,16 @@ def admin_teachers():
             dict(x) for x in con.execute("""
                 SELECT id, username, full_name, is_active
                 FROM users
-                WHERE role = 'teacher'
+                WHERE role = 'teacher' AND school_id = ?
                 ORDER BY full_name
-            """).fetchall()
+            """, (auth_module.current_user()['school_id'],)).fetchall()
         ]
 
         classes = [
             dict(x) for x in con.execute("""
                 SELECT id, class_name, section, academic_year
                 FROM classes
-                WHERE is_archived = 0
+                WHERE is_archived = 0 AND school_id = ?
                 ORDER BY
                     CAST(
                         TRIM(
@@ -650,8 +763,9 @@ def admin_teachers():
                     ) ASC,
                     section COLLATE NOCASE ASC,
                     academic_year ASC
-            """).fetchall()
+            """, (auth_module.current_user()['school_id'],)).fetchall()
         ]
+        classes = [c for c in classes if (database.class_number(c.get('class_name')) or 0) <= 12]
 
         assignments = {
             teacher['id']: [
@@ -772,15 +886,37 @@ def resend_teacher_invitation(teacher_id):
 def assign_teacher_classes(teacher_id):
     data = request.get_json(silent=True) or {}
     ids = data.get('class_ids', [])
+    academic_year = str(data.get('academic_year') or '').strip()
     if not isinstance(ids, list) or any(not str(x).isdigit() for x in ids):
         return api_error('class_ids must be a list of class IDs.', 400)
+    if not academic_year:
+        return api_error('Select an academic regulation before saving class assignments.', 400)
     with database.get_connection() as con:
-        teacher = con.execute("SELECT id FROM users WHERE id=? AND role='teacher'", (teacher_id,)).fetchone()
+        teacher = con.execute("SELECT id FROM users WHERE id=? AND role='teacher' AND school_id=?",
+                               (teacher_id, auth_module.current_user()['school_id'])).fetchone()
         if not teacher: return api_error('Teacher not found.', 404)
-        valid = {r['id'] for r in con.execute('SELECT id FROM classes WHERE is_archived=0').fetchall()}
-        if not set(map(int, ids)).issubset(valid): return api_error('One or more classes are invalid.', 400)
-        con.execute('DELETE FROM teacher_class_assignments WHERE teacher_id=?', (teacher_id,))
-        con.executemany('INSERT INTO teacher_class_assignments(teacher_id,class_id) VALUES(?,?)', [(teacher_id,int(cid)) for cid in ids])
+        rows = con.execute('SELECT id, class_name, academic_year FROM classes WHERE is_archived=0 AND school_id=?',
+                           (auth_module.current_user()['school_id'],)).fetchall()
+        valid_rows = {r['id']: r for r in rows}
+        if not set(map(int, ids)).issubset(valid_rows):
+            return api_error('One or more classes are invalid.', 400)
+        for cid in map(int, ids):
+            row = valid_rows[cid]
+            try:
+                database.validate_class_number(row['class_name'])
+            except ValueError as error:
+                return api_error(str(error), 400)
+            if database.normalize_key(row['academic_year']) != database.normalize_key(academic_year):
+                return api_error('All selected classes must belong to the selected regulation.', 400)
+        # Replace only assignments for this regulation; assignments from other
+        # regulations remain intact and are never mixed into this selection.
+        same_year_ids = [r['id'] for r in rows if database.normalize_key(r['academic_year']) == database.normalize_key(academic_year)]
+        if same_year_ids:
+            placeholders = ','.join('?' for _ in same_year_ids)
+            con.execute(f'DELETE FROM teacher_class_assignments WHERE teacher_id=? AND class_id IN ({placeholders})',
+                        [teacher_id, *same_year_ids])
+        con.executemany('INSERT INTO teacher_class_assignments(teacher_id,class_id) VALUES(?,?)',
+                        [(teacher_id,int(cid)) for cid in ids])
     return jsonify({'success': True, 'assigned_class_ids': list(map(int, ids))})
 
 
@@ -810,8 +946,8 @@ def update_teacher_account(teacher_id):
             teacher = con.execute("""
                 SELECT id
                 FROM users
-                WHERE id = ? AND role = 'teacher'
-            """, (teacher_id,)).fetchone()
+                WHERE id = ? AND role = 'teacher' AND school_id = ?
+            """, (teacher_id, auth_module.current_user()['school_id'])).fetchone()
 
             if not teacher:
                 return api_error('Teacher not found.', 404)
@@ -911,6 +1047,7 @@ def update_teacher_account(teacher_id):
 @app.route("/")
 def index():
     user = auth_module.current_user()
+    if user and user['role'] == 'super_admin': return redirect(url_for('super_admin_dashboard'))
     if user and user['role'] == 'admin': return redirect(url_for('admin_dashboard'))
     return render_template("index.html")
 
@@ -1083,6 +1220,9 @@ def classes_api():
         try:
             include_archived = request.args.get("include_archived") == "1"
             classes = database.get_classes(include_archived)
+            # Class 13 and above are invalid in QURIO and must not appear in
+            # any classroom selection/list endpoint, including legacy rows.
+            classes = [c for c in classes if (database.class_number(c.get('class_name')) or 0) <= 12]
             user = auth_module.current_user()
             if user and user['role'] == 'teacher':
                 allowed = set(auth_module.assigned_class_ids(user['id']))
@@ -1270,7 +1410,7 @@ def rollover_classes_api():
             data.get("previous_year"),
             data.get("new_year"),
             class_names,
-            bool(data.get("auto_increment", True))
+            False
         )
         return jsonify({"success": True, "created_count": len(created), "ids": created})
     except ValueError as error:

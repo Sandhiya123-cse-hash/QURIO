@@ -2,82 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#52677F">
-  <title>Sign in | QURIO</title>
+  <title>Sign in | QURIO SPARK</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+  <style>
+    .common-login-form{width:min(100%,430px);margin:26px auto 0;display:grid;gap:16px}
+    .common-login-form label{display:grid;gap:8px;color:#35495e;font-weight:650;font-size:14px}
+    .common-login-form input{width:100%;min-height:50px;border:1px solid #dce3e8;border-radius:11px;padding:0 15px;font:inherit;color:#283541;background:#fff;box-sizing:border-box}
+    .common-login-form input:focus{outline:3px solid rgba(111,156,152,.2);border-color:#6f9c98}
+    .common-password-wrap{position:relative}
+    .common-password-wrap input{padding-right:54px}
+    .common-password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:36px;min-width:38px;border:0;border-radius:8px;background:#edf2f3;color:#35495e;cursor:pointer}
+    .common-submit{min-height:52px;border:0;border-radius:11px;background:#52677f;color:#fff;font:inherit;font-weight:700;cursor:pointer;transition:.18s ease}
+    .common-submit:hover{background:#35495e;transform:translateY(-1px)}
+    .common-login-error{padding:11px 13px;border-radius:9px;background:#fff0f0;color:#a33d3d;font-size:13px}
+    .portal-heading p{margin-bottom:0}
+  </style>
 </head>
-
 <body class="qurio-auth">
   <main class="portal-wrap">
-
     <section class="portal-brand" aria-label="QURIO introduction">
-
       <a class="qurio-logo" href="{{ url_for('login') }}">
         <span class="logo-symbol">Q</span>
-        <span>
-          <strong>QURIO</strong>
-          <small>SMART CLASSROOM RESPONSE SYSTEM</small>
-        </span>
+        <span><strong>QURIO</strong><small>SMART CLASSROOM RESPONSE SYSTEM</small></span>
       </a>
-
-      <div class="brand-message">
-        <h1>Make Every<br><em>Response Matter.</em></h1>
-      </div>
-
-      <div class="brand-foot">
-        A smarter way to connect teaching and learning.
-      </div>
-
-      <div class="decor decor-one"></div>
-      <div class="decor decor-two"></div>
-
+      <div class="brand-message"><h1>Make Every<br><em>Response Matter.</em></h1></div>
+      <div class="brand-foot">A smarter way to connect teaching and learning.</div>
+      <div class="decor decor-one"></div><div class="decor decor-two"></div>
     </section>
-
     <section class="portal-content">
-
       <div class="portal-heading">
         <span class="secure-tag"><i></i> SECURE PORTAL</span>
         <h2>Welcome to QURIO</h2>
-        <p>Choose your account type to continue.</p>
+        <p>Sign in with your authorised account credentials.</p>
       </div>
-
-      <div class="role-cards">
-
-        <a class="role-card" href="{{ url_for('admin_login') }}">
-          <span class="role-icon admin-icon" aria-hidden="true">♙</span>
-
-          <span class="role-copy">
-            <strong>Administrator</strong>
-            <small>Manage the platform, staff and classroom setup.</small>
+      <form class="common-login-form" method="POST" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        {% if error %}<div class="common-login-error" role="alert">{{ error }}</div>{% endif %}
+        <label>Username
+          <input type="text" name="username" autocomplete="username" placeholder="Enter your username" required autofocus>
+        </label>
+        <label>Password
+          <span class="common-password-wrap">
+            <input id="loginPassword" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button class="common-password-toggle" type="button" id="toggleLoginPassword" aria-label="Show password">◉</button>
           </span>
-
-          <span class="role-arrow" aria-hidden="true">→</span>
-        </a>
-
-        <a class="role-card" href="{{ url_for('staff_login') }}">
-          <span class="role-icon staff-icon" aria-hidden="true">▤</span>
-
-          <span class="role-copy">
-            <strong>Staff Member</strong>
-            <small>Access your classes, activities and student responses.</small>
-          </span>
-
-          <span class="role-arrow" aria-hidden="true">→</span>
-        </a>
-
-      </div>
-
-      <p class="portal-note">
-        <span>⌑</span> Secure access for authorised QURIO users only.
-      </p>
-
-      <footer>
-        QURIO <span>·</span> Smart Classroom Response System
-      </footer>
-
+        </label>
+        <button class="common-submit" type="submit">Sign in to QURIO <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="portal-note"><span>⌑</span> Secure access for authorised QURIO users only.</p>
+      <footer>QURIO <span>·</span> Smart Classroom Response System</footer>
     </section>
-
   </main>
+  <script>
+    document.getElementById('toggleLoginPassword').addEventListener('click', function(){
+      const input=document.getElementById('loginPassword');
+      const showing=input.type==='password';
+      input.type=showing?'text':'password';
+      this.setAttribute('aria-label',showing?'Hide password':'Show password');
+    });
+  </script>
 </body>
 </html>

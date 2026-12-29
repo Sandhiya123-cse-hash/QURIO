@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}QURIO SPARK | Super Administrator{% endblock %}
+{% block page_label %}Super Administrator workspace{% endblock %}
+{% block head %}
+<style>
+.sa-hero{background:linear-gradient(112deg,#35495e 0%,#526f82 64%,#6f9c98 100%);color:#fff;border-radius:22px;padding:34px 38px;margin:6px 0 26px;position:relative;overflow:hidden}
+.sa-hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.16);border-radius:50%;right:25px;top:-110px}
+.sa-hero .eyebrow{font-size:11px;letter-spacing:1.6px;font-weight:800;margin:0 0 14px;color:#fff}
+.sa-hero h1{font-size:32px;line-height:1.25;margin:0 0 10px;color:#fff!important;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.sa-hero p{margin:0;color:#fff;max-width:700px;font-size:15px}
+.sa-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;position:relative;z-index:1}
+.sa-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;background:#fff;color:#35495e;border:1px solid #fff}
+.sa-action.secondary{background:#fff;color:#263f55;border-color:#fff}.sa-action:hover{filter:brightness(.96)}
+.sa-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.sa-metric,.sa-panel{background:#fff;border:1px solid #dce3e8;border-radius:17px;box-shadow:0 5px 18px rgba(40,53,65,.035)}
+.sa-metric{padding:22px;display:flex;align-items:center;gap:15px}
+.sa-icon{width:46px;height:46px;border-radius:13px;background:#e8f1ef;color:#527d79;display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.sa-metric small{display:block;color:#52677f;font-weight:700;font-size:12px}
+.sa-metric strong{display:block;color:#35495e;font-size:29px;margin-top:3px;line-height:1.2}
+.sa-panel{padding:24px}.sa-panel h2{font-size:20px;color:#35495e;margin:0 0 6px}.sa-muted{color:#596b79;font-size:13px;margin:0 0 20px}
+.sa-table-wrap{overflow-x:auto}.sa-table{width:100%;border-collapse:collapse;min-width:650px}.sa-table th,.sa-table td{text-align:left;padding:14px 11px;border-bottom:1px solid #edf0f2;font-size:13px;color:#35495e}.sa-table th{color:#52677f;font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:800}.sa-school-link{font-weight:750;color:#35495e;text-decoration:none}.sa-school-link:hover{color:#0f766e;text-decoration:underline}.sa-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8f3ed;color:#356b52;font-size:11px;font-weight:750}.sa-empty{color:#596b79;text-align:center;padding:25px!important}
+@media(max-width:1000px){.sa-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.sa-metrics{grid-template-columns:1fr}.sa-hero{padding:25px}.sa-hero h1{font-size:24px}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="sa-hero">
+  <p class="eyebrow">QURIO SPARK · PLATFORM CONTROL CENTRE</p>
+  <h1>Welcome, Super Administrator.</h1>
+  <p>Oversee all schools, manage School Admin accounts and monitor platform-wide activity.</p>
+  <div class="sa-actions">
+    <a class="sa-action" href="{{ url_for('super_admin_create_admin') }}">Admin Management</a>
+    <a class="sa-action secondary" href="{{ url_for('super_admin_schools') }}">View Schools →</a>
+  </div>
+</section>
+<section class="sa-metrics" aria-label="Platform overview">
+  <article class="sa-metric"><span class="sa-icon">▦</span><div><small>Total Schools</small><strong>{{ counts.schools }}</strong></div></article>
+  <article class="sa-metric"><span class="sa-icon">♟</span><div><small>Total Teachers</small><strong>{{ counts.teachers }}</strong></div></article>
+  <article class="sa-metric"><span class="sa-icon">▤</span><div><small>Total Students</small><strong>{{ counts.students }}</strong></div></article>
+</section>
+{% endblock %}

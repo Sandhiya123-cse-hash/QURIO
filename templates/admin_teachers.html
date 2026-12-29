@@ -718,6 +718,11 @@
     }
 }
 
+
+.tm-picker-dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100% - 28px));max-width:520px;box-shadow:0 22px 70px rgba(23,35,63,.25)}
+.tm-picker-dialog::backdrop{background:rgba(18,32,49,.48);backdrop-filter:blur(3px)}
+.tm-picker-content{padding:24px;background:#fff}.tm-picker-content h2{margin:0 0 7px;color:#1E3A5F;font-size:21px}.tm-picker-content p{margin:0 0 17px;color:#596B79;font-size:13px}
+.tm-picker-options{display:grid;gap:9px;max-height:330px;overflow:auto}.tm-picker-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid #DCE3E8;border-radius:11px;background:#fff;color:#1E3A5F;font-weight:700;cursor:pointer;text-align:left}.tm-picker-option:hover{border-color:#0F766E;background:#EEF5F3}.tm-picker-option small{color:#596B79;font-weight:600}.tm-class-options .tm-picker-option{justify-content:flex-start}.tm-class-options input{accent-color:#0F766E;width:17px;height:17px}.tm-picker-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.tm-picker-actions button,.tm-picker-back{border:1px solid #DCE3E8;border-radius:9px;padding:10px 14px;background:#fff;color:#1E3A5F;font-weight:700;cursor:pointer}.tm-picker-actions .tm-picker-primary{background:#1E3A5F;color:#fff;border-color:#1E3A5F}.tm-picker-back{margin-bottom:14px}
 </style>
 
 
@@ -879,6 +884,7 @@
                         data-full-name="{{ teacher.full_name }}"
                         data-username="{{ teacher.username }}"
                         data-active="{{ 1 if teacher.is_active else 0 }}"
+                        data-assigned-ids="{{ assignments[teacher.id]|tojson|forceescape }}"
                     >
 
                         <div class="tm-teacher-top">
@@ -910,43 +916,12 @@
                             <button
                                 type="button"
                                 class="select-class-btn"
-                                onclick="toggleClassDropdown(this)"
+                                onclick="openTeacherRegulationPicker(this)"
                             >
                                 Select Classes ▼
                             </button>
 
-                            <div class="class-dropdown">
-
-                                {% for classroom in classes %}
-
-                                    <label class="class-option">
-
-                                        <input
-                                            type="checkbox"
-                                            class="class-checkbox"
-                                            value="{{ classroom.id }}"
-                                            data-label="{{ classroom.class_name }} - {{ classroom.section }} ({{ classroom.academic_year }})"
-
-                                            {% if classroom.id in assignments[teacher.id] %}
-                                                checked
-                                            {% endif %}
-                                        >
-
-                                        <span>
-                                            {{ classroom.class_name }} -
-                                            {{ classroom.section }}
-                                            ({{ classroom.academic_year }})
-                                        </span>
-
-                                    </label>
-
-                                {% else %}
-
-                                    <p>No available classes.</p>
-
-                                {% endfor %}
-
-                            </div>
+                            <div class="class-dropdown" aria-live="polite"></div>
 
                         </div>
 
@@ -1023,6 +998,29 @@
 
 </div>
 
+
+<!-- REGULATION-FIRST TEACHER CLASS ASSIGNMENT -->
+<dialog id="teacherRegulationDialog" class="tm-picker-dialog">
+    <div class="tm-picker-content">
+        <h2>Select Academic Regulation</h2>
+        <p>Choose one regulation to view only the classes belonging to it.</p>
+        <div id="teacherRegulationOptions" class="tm-picker-options"></div>
+        <div class="tm-picker-actions"><button type="button" onclick="closeTeacherPicker('teacherRegulationDialog')">Cancel</button></div>
+    </div>
+</dialog>
+
+<dialog id="teacherClassDialog" class="tm-picker-dialog">
+    <div class="tm-picker-content">
+        <button type="button" class="tm-picker-back" onclick="backToTeacherRegulations()">← Regulations</button>
+        <h2 id="teacherClassDialogTitle">Select Classes</h2>
+        <p>Only classes from the selected regulation are shown.</p>
+        <div id="teacherClassOptions" class="tm-picker-options tm-class-options"></div>
+        <div class="tm-picker-actions">
+            <button type="button" onclick="closeTeacherPicker('teacherClassDialog')">Cancel</button>
+            <button type="button" class="tm-picker-primary" onclick="saveTeacherRegulationAssignments()">Save Assignments</button>
+        </div>
+    </div>
+</dialog>
 
 <!-- EDIT STAFF MODAL -->
 
@@ -1133,81 +1131,87 @@ async function apiRequest(url, method, data) {
 }
 
 
-function toggleClassDropdown(button) {
-    const card = button.closest('.teacher-row');
-    card.querySelector('.class-dropdown').classList.toggle('show');
-}
+let teacherPickerCard = null;
+let teacherPickerYear = '';
+let teacherPickerClasses = [];
+let teacherPickerAssigned = [];
+let teacherPickerRegulations = [];
 
-
-document.querySelectorAll('.teacher-row').forEach(card => {
-    card.querySelectorAll('.class-checkbox').forEach(checkbox => {
-        checkbox.addEventListener('change', () => {
-            updateSelectedClasses(card);
-        });
-    });
-});
-
-
-function updateSelectedClasses(card) {
-    const checkboxes = card.querySelectorAll('.class-checkbox');
-    const container = card.querySelector('.selected-classes');
-
-    container.innerHTML = '';
-
-    const selected = [...checkboxes].filter(
-        checkbox => checkbox.checked
-    );
-
-    if (selected.length === 0) {
-        container.innerHTML =
-            '<span class="no-selection">No classes selected.</span>';
-        return;
-    }
-
-    selected.forEach(checkbox => {
-        const tag = document.createElement('span');
-        tag.className = 'selected-class-tag';
-        tag.textContent = checkbox.dataset.label;
-        container.appendChild(tag);
-    });
-}
-
-
-async function saveAssignments(button) {
-    const card = button.closest('.teacher-row');
-    const teacherId = card.dataset.teacher;
-
-    const ids = [...card.querySelectorAll('.class-checkbox')]
-        .filter(checkbox => checkbox.checked)
-        .map(checkbox => Number(checkbox.value));
-
-    button.disabled = true;
-    button.textContent = 'Saving...';
-
+async function openTeacherRegulationPicker(button) {
+    teacherPickerCard = button.closest('.teacher-row');
+    teacherPickerAssigned = JSON.parse(teacherPickerCard.dataset.assignedIds || '[]').map(Number);
+    const list = document.getElementById('teacherRegulationOptions');
+    list.innerHTML = '<p>Loading regulations...</p>';
+    document.getElementById('teacherRegulationDialog').showModal();
     try {
-        const response = await apiRequest(
-            `/api/admin/teachers/${teacherId}/assign`,
-            'POST',
-            { class_ids: ids }
-        );
-
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-            alert('Class assignments saved successfully.');
-            card.querySelector('.class-dropdown').classList.remove('show');
-        } else {
-            alert(result.error || result.message || 'Unable to save assignments.');
-        }
-
+        const [regResponse, classResponse] = await Promise.all([
+            fetch('/api/regulations'), fetch('/api/classes')
+        ]);
+        const regData = await regResponse.json();
+        teacherPickerClasses = await classResponse.json();
+        if (!regResponse.ok || !classResponse.ok) throw new Error(regData.error || 'Unable to load regulations.');
+        teacherPickerRegulations = regData.years || [];
+        list.innerHTML = '';
+        teacherPickerRegulations.forEach(year => {
+            const count = teacherPickerClasses.filter(c => normalizeAcademicYear(c.academic_year) === normalizeAcademicYear(year)).length;
+            const option = document.createElement('button');
+            option.type = 'button'; option.className = 'tm-picker-option';
+            option.innerHTML = `<span>Regulation ${escapePickerText(year)}</span><small>${count} classes →</small>`;
+            option.addEventListener('click', () => openTeacherClassesForYear(year));
+            list.appendChild(option);
+        });
+        if (!teacherPickerRegulations.length) list.innerHTML = '<p>No academic regulations available.</p>';
     } catch (error) {
-        console.error(error);
-        alert('Unable to contact the server.');
-
-    } finally {
-        button.disabled = false;
-        button.textContent = '✓ Save Assignments';
+        list.textContent = error.message || 'Unable to load regulations.';
     }
+}
+
+function normalizeAcademicYear(value) { return String(value || '').replace(/[\s–—-]/g, '').toLowerCase(); }
+function escapePickerText(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function closeTeacherPicker(id) { document.getElementById(id)?.close(); }
+
+function openTeacherClassesForYear(year) {
+    teacherPickerYear = year;
+    const dialog = document.getElementById('teacherClassDialog');
+    document.getElementById('teacherClassDialogTitle').textContent = `Classes — Regulation ${year}`;
+    const list = document.getElementById('teacherClassOptions');
+    const matches = teacherPickerClasses.filter(c => normalizeAcademicYear(c.academic_year) === normalizeAcademicYear(year));
+    list.innerHTML = '';
+    matches.sort((a,b) => Number((String(a.class_name).match(/\d+/)||[0])[0])-Number((String(b.class_name).match(/\d+/)||[0])[0]) || String(a.section).localeCompare(String(b.section),undefined,{numeric:true}));
+    matches.forEach(c => {
+        const label = document.createElement('label'); label.className = 'tm-picker-option';
+        const checked = teacherPickerAssigned.includes(Number(c.id));
+        label.innerHTML = `<input type="checkbox" value="${Number(c.id)}" ${checked?'checked':''}><span>${escapePickerText(c.class_name)} - ${escapePickerText(c.section)} <small>(${escapePickerText(c.academic_year)})</small></span>`;
+        list.appendChild(label);
+    });
+    if (!matches.length) list.innerHTML = '<p>No classes are available under this regulation.</p>';
+    closeTeacherPicker('teacherRegulationDialog'); dialog.showModal();
+}
+
+function backToTeacherRegulations() { closeTeacherPicker('teacherClassDialog'); document.getElementById('teacherRegulationDialog').showModal(); }
+
+async function saveTeacherRegulationAssignments() {
+    if (!teacherPickerCard || !teacherPickerYear) return;
+    const ids = [...document.querySelectorAll('#teacherClassOptions input:checked')].map(x => Number(x.value));
+    const teacherId = teacherPickerCard.dataset.teacher;
+    try {
+        const response = await apiRequest(`/api/admin/teachers/${teacherId}/assign`, 'POST', {class_ids: ids, academic_year: teacherPickerYear});
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Unable to save assignments.');
+        teacherPickerAssigned = [...new Set([...teacherPickerAssigned.filter(id => {
+            const c = teacherPickerClasses.find(item => Number(item.id) === id);
+            return !c || normalizeAcademicYear(c.academic_year) !== normalizeAcademicYear(teacherPickerYear);
+        }), ...ids])];
+        teacherPickerCard.dataset.assignedIds = JSON.stringify(teacherPickerAssigned);
+        const tags = teacherPickerCard.querySelector('.selected-classes'); tags.innerHTML = '';
+        teacherPickerAssigned.forEach(id => {
+            const c = teacherPickerClasses.find(item => Number(item.id) === id); if (!c) return;
+            const tag = document.createElement('span'); tag.className = 'selected-class-tag';
+            tag.textContent = `${c.class_name} - ${c.section} (${c.academic_year})`; tags.appendChild(tag);
+        });
+        if (!tags.children.length) tags.innerHTML = '<span class="no-selection">No classes selected.</span>';
+        closeTeacherPicker('teacherClassDialog'); alert('Class assignments saved successfully.');
+    } catch (error) { alert(error.message || 'Unable to save assignments.'); }
 }
 
 

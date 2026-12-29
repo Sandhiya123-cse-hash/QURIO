@@ -124,14 +124,6 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        for row in connection.execute(
-            "SELECT DISTINCT academic_year FROM classes"
-        ).fetchall():
-            connection.execute(
-                "INSERT OR IGNORE INTO academic_years (academic_year) VALUES (?)",
-                (row["academic_year"],)
-            )
-
         student_columns = {
             row["name"]
             for row in connection.execute("PRAGMA table_info(students)")
@@ -385,6 +377,23 @@ def init_db():
             """)
 
 
+def _active_school_id():
+    """Return the logged-in School Admin/Teacher school, if a request session exists."""
+    try:
+        from flask import has_request_context
+        if not has_request_context():
+            return None
+        import auth_module
+        user = auth_module.current_user()
+        if user and user.get("role") in ("admin", "teacher"):
+            # A school-scoped account without a school assignment must never
+            # fall back to platform-wide data access.
+            return user.get("school_id") if user.get("school_id") is not None else -1
+    except Exception:
+        return None
+    return None
+
+
 # --------------------------------------------------
 # STUDENT FUNCTIONS
 # --------------------------------------------------
@@ -417,18 +426,29 @@ def add_student(
         raise ValueError("Student code is required for a class student.")
 
     with get_connection() as connection:
+        school_id = _active_school_id()
+        if class_id is not None:
+            class_row = connection.execute(
+                "SELECT school_id FROM classes WHERE id = ?", (class_id,)
+            ).fetchone()
+            if not class_row or (school_id is not None and class_row["school_id"] != school_id):
+                raise ValueError("The selected class does not belong to your school.")
         qr_token = _new_qr_token(connection)
         cursor = connection.execute("""
             INSERT INTO students (
-                student_name, student_token, qr_token, class_id, student_code
+                student_name, student_token, qr_token, class_id, student_code, school_id
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, COALESCE(
+                (SELECT school_id FROM classes WHERE id = ?), ?
+            ))
         """, (
             student_name,
             student_token,
             qr_token,
             class_id,
-            student_code.strip() if student_code else None
+            student_code.strip() if student_code else None,
+            class_id,
+            school_id
         ))
 
         if class_id is not None:
@@ -444,22 +464,32 @@ def get_students(class_id=None):
 
     with get_connection() as connection:
         if class_id is None:
-            rows = connection.execute("""
-                SELECT id, student_name, student_token, qr_token, student_code,
-                       class_id, created_at
-                FROM students
-                ORDER BY student_name
-            """).fetchall()
+            school_id = _active_school_id()
+            if school_id is None:
+                rows = connection.execute("""
+                    SELECT id, student_name, student_token, qr_token, student_code,
+                           class_id, created_at
+                    FROM students ORDER BY student_name
+                """).fetchall()
+            else:
+                rows = connection.execute("""
+                    SELECT id, student_name, student_token, qr_token, student_code,
+                           class_id, created_at
+                    FROM students WHERE school_id = ?
+                    ORDER BY student_name
+                """, (school_id,)).fetchall()
         else:
+            school_id = _active_school_id()
             rows = connection.execute("""
-                SELECT id, student_name, student_token, qr_token, student_code,
-                       class_id, created_at
-                FROM students
-                WHERE class_id = ? OR id IN (
+                SELECT DISTINCT s.id, s.student_name, s.student_token, s.qr_token,
+                       s.student_code, s.class_id, s.created_at
+                FROM students s
+                JOIN classes c ON c.id = ?
+                WHERE (s.class_id = ? OR s.id IN (
                     SELECT student_id FROM student_class_memberships WHERE class_id = ?
-                )
-                ORDER BY student_name
-            """, (class_id, class_id)).fetchall()
+                )) AND (? IS NULL OR (c.school_id = ? AND s.school_id = ?))
+                ORDER BY s.student_name
+            """, (class_id, class_id, class_id, school_id, school_id, school_id)).fetchall()
 
         return [dict(row) for row in rows]
 
@@ -468,11 +498,13 @@ def get_student_by_token(student_token):
     """Find a student using the token stored inside their QR code."""
 
     with get_connection() as connection:
+        school_id = _active_school_id()
         row = connection.execute("""
             SELECT id, student_name, student_token, qr_token, student_code, class_id
             FROM students
-            WHERE student_token = ? OR qr_token = ?
-        """, (student_token, student_token)).fetchone()
+            WHERE (student_token = ? OR qr_token = ?)
+              AND (? IS NULL OR school_id = ?)
+        """, (student_token, student_token, school_id, school_id)).fetchone()
 
         return dict(row) if row else None
 
@@ -489,11 +521,12 @@ def get_student_by_id(student_id):
         return None
 
     with get_connection() as connection:
+        school_id = _active_school_id()
         row = connection.execute("""
             SELECT id, student_name, student_token, qr_token, student_code, class_id
             FROM students
-            WHERE id = ?
-        """, (student_id,)).fetchone()
+            WHERE id = ? AND (? IS NULL OR school_id = ?)
+        """, (student_id, school_id, school_id)).fetchone()
 
         return dict(row) if row else None
 
@@ -885,6 +918,16 @@ def class_number(value):
     return int(match.group(1)) if match else None
 
 
+def validate_class_number(value):
+    """Reject class levels outside the supported school range (1–12)."""
+    number = class_number(value)
+    if number is not None and number > 12:
+        raise ValueError("Class 13 is not a valid class. The maximum permitted class is Class 12.")
+    if number is None or number < 1:
+        raise ValueError("Enter a valid class number from Class 1 to Class 12.")
+    return number
+
+
 def previous_academic_year(value):
     parts = _year_parts(value)
     if not parts:
@@ -894,12 +937,21 @@ def previous_academic_year(value):
 
 
 def get_academic_years():
+    """Return only the academic regulations belonging to the active school."""
+    school_id = _active_school_id()
     with get_connection() as connection:
-        rows = connection.execute(
-            "SELECT academic_year FROM academic_years "
-            "UNION "
-            "SELECT academic_year FROM classes"
-        ).fetchall()
+        if school_id is None:
+            rows = connection.execute("""
+                SELECT academic_year FROM academic_years
+                UNION SELECT academic_year FROM classes
+                ORDER BY academic_year
+            """).fetchall()
+        else:
+            rows = connection.execute("""
+                SELECT academic_year FROM academic_years WHERE school_id = ?
+                UNION SELECT academic_year FROM classes WHERE school_id = ?
+                ORDER BY academic_year
+            """, (school_id, school_id)).fetchall()
         return [row["academic_year"] for row in rows]
 
 
@@ -944,16 +996,19 @@ def next_academic_year():
 
 def create_next_academic_year():
     _, next_year = next_academic_year()
+    school_id = _active_school_id()
+    if school_id is None:
+        raise ValueError("A school account is required to create an academic regulation.")
     with get_connection() as connection:
         for row in connection.execute(
-            "SELECT academic_year FROM academic_years"
+            "SELECT academic_year FROM academic_years WHERE school_id = ?", (school_id,)
         ).fetchall():
             if normalize_key(row["academic_year"]) == normalize_key(next_year):
                 raise ValueError("The next academic year already exists.")
         try:
             connection.execute(
-                "INSERT INTO academic_years (academic_year) VALUES (?)",
-                (next_year,)
+                "INSERT INTO academic_years (academic_year, school_id) VALUES (?, ?)",
+                (next_year, school_id)
             )
         except sqlite3.IntegrityError as error:
             raise ValueError("The next academic year already exists.") from error
@@ -969,7 +1024,9 @@ def create_academic_regulation(year):
     start, end = (int(match.group(1)), int(match.group(2)))
     if end != start + 1:
         raise ValueError("The ending year must be one year after the starting year.")
-
+    school_id = _active_school_id()
+    if school_id is None:
+        raise ValueError("A school account is required to create an academic regulation.")
     years = get_academic_years()
     if years:
         parsed = [(parts[0], year) for year in years if (parts := _year_parts(year))]
@@ -982,12 +1039,14 @@ def create_academic_regulation(year):
                     "the immediately preceding academic year."
                 )
     with get_connection() as connection:
-        for row in connection.execute("SELECT academic_year FROM academic_years").fetchall():
+        for row in connection.execute(
+            "SELECT academic_year FROM academic_years WHERE school_id = ?", (school_id,)
+        ).fetchall():
             if normalize_key(row["academic_year"]) == normalize_key(text):
                 raise ValueError("That academic regulation already exists.")
         connection.execute(
-            "INSERT INTO academic_years (academic_year) VALUES (?)",
-            (text,)
+            "INSERT INTO academic_years (academic_year, school_id) VALUES (?, ?)",
+            (text, school_id)
         )
     return text
 
@@ -1002,20 +1061,24 @@ def get_carry_forward_options(year):
                    COUNT(DISTINCT s.id) AS student_count
             FROM classes c
             LEFT JOIN students s ON s.class_id = c.id
-            WHERE c.is_archived = 0
+            WHERE c.is_archived = 0 AND (? IS NULL OR c.school_id = ?)
             GROUP BY c.id
             ORDER BY c.class_name, c.section
-        """).fetchall()
+        """, (_active_school_id(), _active_school_id())).fetchall()
     entries = []
     for row in rows:
         if normalize_key(row["academic_year"]) != normalize_key(previous):
             continue
         number = class_number(row["class_name"])
+        # Class 12 is the graduating year. It must not be promoted to
+        # Class 13 or copied into the next academic regulation.
+        if number is None or number >= 12:
+            continue
         entries.append({
             "class_id": row["id"],
             "class_name": normalize_class_name(row["class_name"]),
             "section": normalize_section(row["section"]),
-            "destination_class_name": f"Class {number + 1}" if number is not None else row["class_name"],
+            "destination_class_name": f"Class {number + 1}",
             "student_count": row["student_count"]
         })
     return {"previous_academic_year": previous, "classes": entries}
@@ -1030,22 +1093,30 @@ def carry_forward_classes(year, class_ids):
     if not selected:
         return []
     with get_connection() as connection:
+        school_id = _active_school_id()
         created = []
         for class_id in selected:
             source = connection.execute(
-                "SELECT * FROM classes WHERE id = ?", (class_id,)
+                "SELECT * FROM classes WHERE id = ? AND (? IS NULL OR school_id = ?)",
+                (class_id, school_id, school_id)
             ).fetchone()
             if (not source
                     or normalize_key(source["academic_year"]) != normalize_key(previous)):
                 raise ValueError("A selected source class is not in the previous regulation.")
-            number = class_number(source["class_name"])
-            if number is None:
-                raise ValueError("A selected source class has no numeric class level.")
-            destination_name = f"Class {number + 1}"
+            source_number = class_number(source["class_name"])
+            if source_number is not None and source_number > 12:
+                raise ValueError("Class 13 is not a valid class. The maximum permitted class is Class 12.")
+            # Students progress by one class each academic year. Class 12 is
+            # the final school year, so those students graduate and are not
+            # copied into a Class 13 destination.
+            if source_number is None or source_number >= 12:
+                raise ValueError("Class 12 is the graduating class and cannot be carried forward.")
+            destination_name = f"Class {source_number + 1}"
             destination_section = normalize_section(source["section"])
             collision = None
             for candidate in connection.execute(
-                "SELECT id, class_name, section, academic_year FROM classes"
+                "SELECT id, class_name, section, academic_year FROM classes WHERE school_id = ?",
+                (source["school_id"],)
             ).fetchall():
                 if (normalize_class_name(candidate["class_name"]) == destination_name
                         and normalize_section(candidate["section"]) == destination_section
@@ -1056,9 +1127,9 @@ def carry_forward_classes(year, class_ids):
                 destination_id = collision["id"]
             else:
                 cursor = connection.execute("""
-                    INSERT INTO classes (class_name, section, academic_year)
-                    VALUES (?, ?, ?)
-                """, (destination_name, destination_section, year))
+                    INSERT INTO classes (class_name, section, academic_year, school_id)
+                    VALUES (?, ?, ?, ?)
+                """, (destination_name, destination_section, year, source["school_id"]))
                 destination_id = cursor.lastrowid
             for student in connection.execute(
                 "SELECT id FROM students WHERE class_id = ?", (class_id,)
@@ -1077,32 +1148,38 @@ def create_class(class_name, section, academic_year):
         raise ValueError("Class name, section, and academic year are required.")
 
     with get_connection() as connection:
+        validate_class_number(class_name)
         normalized_class = normalize_class_name(class_name)
         normalized_section = normalize_section(section)
+        school_id = _active_school_id()
         for row in connection.execute(
-            "SELECT id, class_name, section, academic_year FROM classes"
+            "SELECT id, class_name, section, academic_year FROM classes WHERE (? IS NULL OR school_id = ?)",
+            (school_id, school_id)
         ).fetchall():
             if (normalize_class_name(row["class_name"]) == normalized_class
                     and normalize_section(row["section"]) == normalized_section
                     and normalize_key(row["academic_year"]) == normalize_key(academic_year)):
                 raise ValueError("That class, section, and academic year already exist.")
         cursor = connection.execute("""
-            INSERT INTO classes (class_name, section, academic_year)
-            VALUES (?, ?, ?)
-        """, (normalized_class, normalized_section, values[-1].strip()))
+            INSERT INTO classes (class_name, section, academic_year, school_id)
+            VALUES (?, ?, ?, ?)
+        """, (normalized_class, normalized_section, values[-1].strip(), school_id))
         connection.execute(
-            "INSERT OR IGNORE INTO academic_years (academic_year) VALUES (?)",
-            (values[-1].strip(),)
+            "INSERT OR IGNORE INTO academic_years (academic_year, school_id) VALUES (?, ?)",
+            (values[-1].strip(), school_id)
         )
         return cursor.lastrowid
 
 
 def class_exists(class_name, section, academic_year):
+    validate_class_number(class_name)
     canonical_name = normalize_class_name(class_name)
     canonical_section = normalize_section(section)
     with get_connection() as connection:
+        school_id = _active_school_id()
         for row in connection.execute(
-            "SELECT class_name, section, academic_year FROM classes"
+            "SELECT class_name, section, academic_year FROM classes WHERE (? IS NULL OR school_id = ?)",
+            (school_id, school_id)
         ).fetchall():
             if (normalize_class_name(row["class_name"]) == canonical_name
                     and normalize_section(row["section"]) == canonical_section
@@ -1112,8 +1189,8 @@ def class_exists(class_name, section, academic_year):
 
 
 def get_promotion_eligibility(class_name, section, academic_year):
-    target_number = class_number(class_name)
-    if target_number is None or target_number < 2:
+    target_number = validate_class_number(class_name)
+    if target_number < 2:
         return None
     previous_year = previous_academic_year(academic_year)
     if not previous_year:
@@ -1121,12 +1198,13 @@ def get_promotion_eligibility(class_name, section, academic_year):
     source_name = f"Class {target_number - 1}"
     target_section = normalize_section(section)
     with get_connection() as connection:
+        school_id = _active_school_id()
         source_classes = [
             dict(row) for row in connection.execute("""
                 SELECT id, class_name, section, academic_year
                 FROM classes
-                WHERE is_archived = 0
-            """).fetchall()
+                WHERE is_archived = 0 AND (? IS NULL OR school_id = ?)
+            """, (school_id, school_id)).fetchall()
             if normalize_key(row["academic_year"]) == normalize_key(previous_year)
             and normalize_class_name(row["class_name"]) == source_name
             and normalize_section(row["section"]) == target_section
@@ -1140,8 +1218,8 @@ def get_promotion_eligibility(class_name, section, academic_year):
             }
         placeholders = ",".join("?" for _ in source_classes)
         rows = connection.execute(
-            f"SELECT id FROM students WHERE class_id IN ({placeholders})",
-            [row["id"] for row in source_classes]
+            f"SELECT id FROM students WHERE class_id IN ({placeholders}) AND (? IS NULL OR school_id = ?)",
+            [row["id"] for row in source_classes] + [school_id, school_id]
         ).fetchall()
         ids = [row["id"] for row in rows]
         return {
@@ -1163,12 +1241,14 @@ def create_class_with_promotion(class_name, section, academic_year, promotion):
     values = (class_name, section, academic_year)
     if any(not isinstance(value, str) or not value.strip() for value in values):
         raise ValueError("Class name, section, and academic year are required.")
+    validate_class_number(class_name)
     canonical_name = normalize_class_name(class_name)
     canonical_section = normalize_section(section)
     with get_connection() as connection:
         existing = None
         for row in connection.execute(
-            "SELECT id, class_name, section, academic_year FROM classes"
+            "SELECT id, class_name, section, academic_year FROM classes WHERE (? IS NULL OR school_id = ?)",
+            (_active_school_id(), _active_school_id())
         ).fetchall():
             if (normalize_class_name(row["class_name"]) == canonical_name
                     and normalize_section(row["section"]) == canonical_section
@@ -1179,13 +1259,13 @@ def create_class_with_promotion(class_name, section, academic_year, promotion):
             class_id = existing["id"]
         else:
             cursor = connection.execute("""
-                INSERT INTO classes (class_name, section, academic_year)
-                VALUES (?, ?, ?)
-            """, (canonical_name, canonical_section, academic_year.strip()))
+                INSERT INTO classes (class_name, section, academic_year, school_id)
+                VALUES (?, ?, ?, ?)
+            """, (canonical_name, canonical_section, academic_year.strip(), _active_school_id()))
             class_id = cursor.lastrowid
             connection.execute(
-                "INSERT OR IGNORE INTO academic_years (academic_year) VALUES (?)",
-                (academic_year.strip(),)
+                "INSERT OR IGNORE INTO academic_years (academic_year, school_id) VALUES (?, ?)",
+                (academic_year.strip(), _active_school_id())
             )
 
         if promotion == "continue":
@@ -1219,8 +1299,16 @@ def get_classes(include_archived=False):
             LEFT JOIN tests t
                 ON t.class_id = c.id
         """
+        filters = []
+        params = []
         if not include_archived:
-            query += " WHERE c.is_archived = 0"
+            filters.append("c.is_archived = 0")
+        school_id = _active_school_id()
+        if school_id is not None:
+            filters.append("c.school_id = ?")
+            params.append(school_id)
+        if filters:
+            query += " WHERE " + " AND ".join(filters)
 
         query += """
             GROUP BY c.id
@@ -1228,15 +1316,17 @@ def get_classes(include_archived=False):
         """
         return [
             dict(row)
-            for row in connection.execute(query).fetchall()
+            for row in connection.execute(query, params).fetchall()
         ]
 
 
 def get_class(class_id):
     with get_connection() as connection:
+        school_id = _active_school_id()
         row = connection.execute("""
-            SELECT * FROM classes WHERE id = ?
-        """, (class_id,)).fetchone()
+            SELECT * FROM classes
+            WHERE id = ? AND (? IS NULL OR school_id = ?)
+        """, (class_id, school_id, school_id)).fetchone()
         return dict(row) if row else None
 
 
@@ -1244,11 +1334,14 @@ def update_class(class_id, class_name, section, academic_year):
     values = (class_name, section, academic_year)
     if any(not isinstance(value, str) or not value.strip() for value in values):
         raise ValueError("Class name, section, and academic year are required.")
+    validate_class_number(class_name)
     with get_connection() as connection:
         normalized_class = normalize_class_name(class_name)
         normalized_section = normalize_section(section)
+        school_id = _active_school_id()
         for row in connection.execute(
-            "SELECT id, class_name, section, academic_year FROM classes"
+            "SELECT id, class_name, section, academic_year FROM classes WHERE (? IS NULL OR school_id = ?)",
+            (school_id, school_id)
         ).fetchall():
             if row["id"] != class_id and (
                 normalize_class_name(row["class_name"]) == normalized_class
@@ -1259,88 +1352,65 @@ def update_class(class_id, class_name, section, academic_year):
         cursor = connection.execute("""
             UPDATE classes
             SET class_name = ?, section = ?, academic_year = ?
-            WHERE id = ?
-        """, (normalize_class_name(class_name), normalize_section(section), values[-1].strip(), class_id))
+            WHERE id = ? AND (? IS NULL OR school_id = ?)
+        """, (normalize_class_name(class_name), normalize_section(section), values[-1].strip(), class_id, school_id, school_id))
         return cursor.rowcount == 1
 
 
 def set_class_archived(class_id, archived):
     with get_connection() as connection:
+        school_id = _active_school_id()
         cursor = connection.execute("""
-            UPDATE classes SET is_archived = ? WHERE id = ?
-        """, (int(bool(archived)), class_id))
+            UPDATE classes SET is_archived = ?
+            WHERE id = ? AND (? IS NULL OR school_id = ?)
+        """, (int(bool(archived)), class_id, school_id, school_id))
         return cursor.rowcount == 1
 
 
 def rollover_academic_year(previous_year, new_year, class_names, auto_increment=True):
+    """Compatibility endpoint: promote selected class levels into a new year.
+
+    Class 1 becomes Class 2, ..., Class 11 becomes Class 12. Class 12 is
+    the graduating year and is never copied to Class 13.
+    """
     previous = str(previous_year or "").strip()
     new = str(new_year or "").strip()
     if not previous or not new:
         raise ValueError("Previous and new academic years are required.")
-
-    import re
-
-    def promoted_name(name):
-        if not auto_increment:
-            return str(name).strip()
-        match = re.search(r"(\d+)(?!.*\d)", str(name))
-        if not match:
-            return str(name).strip()
-        start, end = match.span(1)
-        number = int(match.group(1)) + 1
-        padded = str(number).zfill(len(match.group(1)))
-        return str(name)[:start] + padded + str(name)[end:]
-
+    for name in (class_names or []):
+        validate_class_number(name)
+    selected = {normalize_class_name(name) for name in (class_names or [])}
+    if not selected:
+        return []
+    school_id = _active_school_id()
     with get_connection() as connection:
-        existing_years = {
-            normalize_key(row["academic_year"])
-            for row in connection.execute(
-                "SELECT academic_year FROM classes"
-            ).fetchall()
-        }
+        rows = connection.execute("""
+            SELECT id, class_name, academic_year
+            FROM classes
+            WHERE is_archived = 0 AND (? IS NULL OR school_id = ?)
+        """, (school_id, school_id)).fetchall()
+        existing_years = {normalize_key(row["academic_year"]) for row in rows}
         if normalize_key(previous) not in existing_years:
             raise ValueError("Previous academic year was not found.")
         if normalize_key(new) in existing_years:
             raise ValueError("The selected academic year already exists.")
-
-        selected = {normalize_class_name(name) for name in (class_names or [])}
-        created = []
-        for row in connection.execute("""
-            SELECT id, class_name, section, academic_year
-            FROM classes
-            WHERE is_archived = 0
-        """).fetchall():
-            if normalize_key(row["academic_year"]) != normalize_key(previous):
-                continue
-            if normalize_class_name(row["class_name"]) not in selected:
-                continue
-            target_name = promoted_name(row["class_name"])
-            target_section = normalize_section(row["section"])
-            # Compatibility guard: duplicate prevention is checked against normalized values below.
-            collision = False
-            for candidate in connection.execute(
-                "SELECT id, class_name, section, academic_year FROM classes"
-            ).fetchall():
-                if (normalize_class_name(candidate["class_name"]) == normalize_class_name(target_name)
-                        and normalize_section(candidate["section"]) == target_section
-                        and normalize_key(candidate["academic_year"]) == normalize_key(new)):
-                    collision = True
-                    break
-            if collision:
-                continue
-            cursor = connection.execute("""
-                INSERT INTO classes (class_name, section, academic_year)
-                VALUES (?, ?, ?)
-            """, (target_name, target_section, new))
-            created.append(cursor.lastrowid)
-        return created
+        class_ids = [
+            row["id"] for row in rows
+            if normalize_key(row["academic_year"]) == normalize_key(previous)
+            and normalize_class_name(row["class_name"]) in selected
+            and class_number(row["class_name"]) is not None
+            and class_number(row["class_name"]) < 12
+        ]
+    return carry_forward_classes(new, class_ids)
 
 
 def delete_class(class_id):
     with get_connection() as connection:
+        school_id = _active_school_id()
         class_row = connection.execute("""
-            SELECT is_archived FROM classes WHERE id = ?
-        """, (class_id,)).fetchone()
+            SELECT is_archived FROM classes
+            WHERE id = ? AND (? IS NULL OR school_id = ?)
+        """, (class_id, school_id, school_id)).fetchone()
         if class_row is None:
             return False
         if not class_row["is_archived"]:
@@ -1359,8 +1429,8 @@ def delete_class(class_id):
             WHERE class_id = ?
         """, (class_id,))
         cursor = connection.execute("""
-            DELETE FROM classes WHERE id = ?
-        """, (class_id,))
+            DELETE FROM classes WHERE id = ? AND (? IS NULL OR school_id = ?)
+        """, (class_id, school_id, school_id))
         return cursor.rowcount == 1
 
 
@@ -1373,12 +1443,14 @@ def update_student(student_id, class_id, student_name, student_code):
         cursor = connection.execute("""
             UPDATE students
             SET student_name = ?, student_code = ?
-            WHERE id = ? AND class_id = ?
+            WHERE id = ? AND class_id = ? AND (? IS NULL OR school_id = ?)
         """, (
             student_name.strip(),
             student_code.strip(),
             student_id,
-            class_id
+            class_id,
+            _active_school_id(),
+            _active_school_id()
         ))
         return cursor.rowcount == 1
 
@@ -1388,8 +1460,8 @@ def remove_student_from_class(student_id, class_id):
         cursor = connection.execute("""
             UPDATE students
             SET class_id = NULL, student_code = NULL
-            WHERE id = ? AND class_id = ?
-        """, (student_id, class_id))
+            WHERE id = ? AND class_id = ? AND (? IS NULL OR school_id = ?)
+        """, (student_id, class_id, _active_school_id(), _active_school_id()))
         return cursor.rowcount == 1
 
 
@@ -1399,7 +1471,8 @@ def import_students(class_id, students):
     with get_connection() as connection:
         class_row = connection.execute("""
             SELECT id FROM classes WHERE id = ? AND is_archived = 0
-        """, (class_id,)).fetchone()
+              AND (? IS NULL OR school_id = ?)
+        """, (class_id, _active_school_id(), _active_school_id())).fetchone()
         if class_row is None:
             raise ValueError("Class not found or archived.")
 
@@ -1437,9 +1510,9 @@ def import_students(class_id, students):
 
         for code, name in normalized:
             cursor = connection.execute("""
-                INSERT INTO students (student_name, student_token, qr_token, class_id, student_code)
-                VALUES (?, ?, ?, ?, ?)
-            """, (name, secrets.token_urlsafe(16), _new_qr_token(connection), class_id, code))
+                INSERT INTO students (student_name, student_token, qr_token, class_id, student_code, school_id)
+                VALUES (?, ?, ?, ?, ?, (SELECT school_id FROM classes WHERE id = ?))
+            """, (name, secrets.token_urlsafe(16), _new_qr_token(connection), class_id, code, class_id))
             connection.execute("""
                 INSERT INTO student_class_memberships (student_id, class_id)
                 VALUES (?, ?)
@@ -1464,7 +1537,8 @@ def create_test(class_id, test_name, question_ids, created_by=None):
         class_row = connection.execute("""
             SELECT id FROM classes
             WHERE id = ? AND is_archived = 0
-        """, (class_id,)).fetchone()
+              AND (? IS NULL OR school_id = ?)
+        """, (class_id, _active_school_id(), _active_school_id())).fetchone()
 
         if class_row is None:
             raise ValueError("Class not found or archived.")
@@ -1863,6 +1937,10 @@ def get_tests(class_id=None, created_by=None):
 
         conditions = []
         params = []
+        school_id = _active_school_id()
+        if school_id is not None:
+            conditions.append("c.school_id = ?")
+            params.append(school_id)
 
         if class_id is not None:
             conditions.append("t.class_id = ?")
@@ -1965,8 +2043,8 @@ def get_test(test_id):
         test = connection.execute("""
             SELECT t.*, c.class_name, c.section, c.academic_year, c.is_archived
             FROM tests t JOIN classes c ON c.id = t.class_id
-            WHERE t.id = ?
-        """, (test_id,)).fetchone()
+            WHERE t.id = ? AND (? IS NULL OR c.school_id = ?)
+        """, (test_id, _active_school_id(), _active_school_id())).fetchone()
         if test is None:
             return None
         result = dict(test)
@@ -1989,8 +2067,9 @@ def get_active_test():
             SELECT t.*, c.class_name, c.section, c.academic_year
             FROM tests t JOIN classes c ON c.id = t.class_id
             WHERE t.status = 'in_progress'
+              AND (? IS NULL OR c.school_id = ?)
             LIMIT 1
-        """).fetchone()
+        """, (_active_school_id(), _active_school_id())).fetchone()
         if row is None:
             return None
         test = dict(row)

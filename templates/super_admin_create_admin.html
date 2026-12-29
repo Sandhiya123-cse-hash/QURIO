@@ -1,0 +1,544 @@
+{% extends "base.html" %}
+
+{% block title %}QURIO SPARK | Create School Administrator{% endblock %}
+{% block page_label %}Create School Administrator{% endblock %}
+
+{% block head %}
+<style>
+/* ==========================================
+   QURIO SPARK - CREATE SCHOOL ADMIN
+========================================== */
+
+.sa-wrap {
+    max-width: 1250px;
+    margin: 24px auto;
+    padding: 0 12px;
+    box-sizing: border-box;
+}
+
+/* Main Card */
+.sa-panel {
+    position: relative;
+    background: #fff;
+    border: 1px solid #dce3e8;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 35px rgba(40, 53, 65, 0.07);
+}
+
+/* Header */
+.sa-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 30px 36px;
+    background: #1E3A5F;
+}
+
+.sa-header-icon {
+    width: 66px;
+    height: 66px;
+    min-width: 66px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.13);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 30px;
+}
+
+.sa-header-content {
+    position: relative;
+}
+
+.sa-header h1 {
+    margin: 0 0 8px;
+    color: #FFFFFF !important;
+    font-size: 25px;
+    font-weight: 750;
+    letter-spacing: -0.4px;
+    line-height: 1.4;
+    opacity: 1;
+    visibility: visible;
+}
+
+.sa-header p {
+    margin: 0;
+    color: #FFFFFF !important;
+    font-size: 14px;
+    line-height: 1.5;
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Main Layout */
+.sa-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.85fr);
+    gap: 34px;
+    padding: 34px;
+}
+
+/* Form Section */
+.sa-form-section {
+    min-width: 0;
+}
+
+.sa-section-heading {
+    margin-bottom: 24px;
+}
+
+.sa-section-heading h2 {
+    margin: 0 0 6px;
+    color: #1E3A5F;
+    font-size: 19px;
+    font-weight: 750;
+}
+
+.sa-section-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 13px;
+}
+
+/* Form */
+.sa-form {
+    display: grid;
+    gap: 21px;
+}
+
+.sa-field {
+    display: grid;
+    gap: 9px;
+}
+
+.sa-field label {
+    color: #35495e;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.sa-input-wrap {
+    display: flex;
+    align-items: center;
+    min-height: 51px;
+    border: 1px solid #d5dee4;
+    border-radius: 11px;
+    background: #fff;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.sa-input-wrap:hover {
+    border-color: #9aacae;
+}
+
+.sa-input-wrap:focus-within {
+    border-color: #0F766E;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.sa-input-icon {
+    width: 46px;
+    min-width: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0F766E;
+    font-size: 17px;
+}
+
+.sa-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    height: 49px;
+    padding: 0 13px 0 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #283541;
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.sa-input-wrap input::placeholder {
+    color: #9aa6b2;
+}
+
+/* Right Visual Section */
+.sa-visual {
+    min-width: 0;
+    padding: 30px 25px;
+    border: 1px solid #d8e7e3;
+    border-radius: 17px;
+    background: #eef5f3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.sa-illustration {
+    width: 155px;
+    height: 155px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.75);
+    border: 1px solid rgba(15,118,110,0.15);
+    box-shadow: 0 8px 25px rgba(30,58,95,0.07);
+    font-size: 75px;
+    margin-bottom: 25px;
+}
+
+.sa-visual h2 {
+    color: #1E3A5F;
+    font-size: 21px;
+    font-weight: 750;
+    margin: 0 0 12px;
+}
+
+.sa-visual > p {
+    max-width: 290px;
+    color: #596b79;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 0;
+}
+
+/* Action Area */
+.sa-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 13px;
+    padding: 22px 34px 30px;
+    border-top: 1px solid #e6ebef;
+    background: #fff;
+}
+
+/* Buttons */
+.sa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 47px;
+    min-width: 175px;
+    padding: 0 23px;
+    border: 1px solid #1E3A5F;
+    border-radius: 10px;
+    background: #1E3A5F;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .2s ease, transform .2s ease;
+}
+
+.sa-btn:hover {
+    background: #162C49;
+    border-color: #162C49;
+    transform: translateY(-2px);
+}
+
+.sa-btn.light {
+    background: #fff;
+    color: #1E3A5F;
+    border-color: #d5dee4;
+}
+
+.sa-btn.light:hover {
+    background: #edf2f4;
+    border-color: #9aacae;
+}
+
+.sa-btn:focus-visible {
+    outline: 3px solid rgba(15,118,110,.25);
+    outline-offset: 3px;
+}
+
+/* Responsive Design */
+@media (max-width: 850px) {
+    .sa-layout {
+        grid-template-columns: 1fr;
+        gap: 25px;
+        padding: 26px;
+    }
+
+    .sa-visual {
+        min-height: 300px;
+    }
+}
+
+@media (max-width: 550px) {
+    .sa-wrap {
+        margin: 12px auto;
+        padding: 0 8px;
+    }
+
+    .sa-header {
+        padding: 22px;
+        gap: 14px;
+    }
+
+    .sa-header-icon {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        font-size: 24px;
+    }
+
+    .sa-header h1 {
+        font-size: 19px;
+    }
+
+    .sa-header p {
+        font-size: 12px;
+    }
+
+    .sa-layout {
+        padding: 20px;
+    }
+
+    .sa-actions {
+        padding: 18px 20px 22px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sa-btn {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Compact, steady page layout. Keep natural scrolling on small screens. */
+    .sa-wrap { margin: 8px auto; }
+    .sa-header { padding: 18px 30px; gap: 16px; }
+    .sa-header-icon { width: 54px; height: 54px; min-width: 54px; font-size: 26px; }
+    .sa-layout { gap: 22px; padding: 20px 30px; }
+    .sa-section-heading { margin-bottom: 14px; }
+    .sa-form { gap: 12px; }
+    .sa-field { gap: 5px; }
+    .sa-input-wrap { min-height: 44px; }
+    .sa-input-wrap input { height: 42px; }
+    .sa-visual { padding: 18px 20px; }
+    .sa-illustration { width: 108px; height: 108px; font-size: 54px; margin-bottom: 12px; }
+    .sa-visual h2 { margin-bottom: 8px; }
+    .sa-visual > p { line-height: 1.6; }
+    .sa-actions { padding: 12px 30px 16px; }
+    .sa-btn { min-height: 42px; transition: none; }
+    .sa-btn:hover { transform: none; }
+
+    @media (min-width: 851px) {
+        .sa-layout { grid-template-columns: minmax(0, 1.25fr) minmax(280px, .85fr); }
+        .sa-visual { min-height: 0; }
+    }
+    @media (max-height: 800px) and (min-width: 851px) {
+        .sa-wrap { margin-top: 4px; margin-bottom: 4px; }
+        .sa-header { padding-top: 14px; padding-bottom: 14px; }
+        .sa-layout { padding-top: 14px; padding-bottom: 14px; }
+        .sa-form { gap: 9px; }
+        .sa-input-wrap { min-height: 40px; }
+        .sa-input-wrap input { height: 38px; }
+        .sa-illustration { width: 88px; height: 88px; font-size: 44px; margin-bottom: 8px; }
+        .sa-actions { padding-top: 9px; padding-bottom: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .sa-input-wrap, .sa-btn { transition: none !important; }
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="sa-wrap">
+
+    <!-- Main Card -->
+    <section class="sa-panel">
+
+        <!-- Header -->
+        <div class="sa-header">
+
+            <div class="sa-header-icon" aria-hidden="true">
+                🏫
+            </div>
+
+            <div class="sa-header-content">
+                <h1>Create School Administrator</h1>
+                <p>Set up administrator access for a school.</p>
+            </div>
+
+        </div>
+
+        <!-- Main Layout -->
+        <div class="sa-layout">
+
+            <!-- LEFT: FORM SECTION -->
+            <div class="sa-form-section">
+
+                <div class="sa-section-heading">
+                    <h2>Administrator Details</h2>
+                </div>
+
+                <form
+    id="school-admin-form"
+    class="sa-form"
+    method="POST"
+    action="{{ url_for('super_admin_create_admin') }}"
+                >
+
+                    <!-- CSRF -->
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}"
+                    >
+
+                    <!-- School Name -->
+                    <div class="sa-field">
+
+                        <label for="school_name">School Name</label>
+
+                        <div class="sa-input-wrap">
+
+                            <span class="sa-input-icon" aria-hidden="true">🏫</span>
+
+                            <input
+                                type="text"
+                                id="school_name"
+                                name="school_name"
+                                list="school-options"
+                                placeholder="Select or enter school name"
+                                required
+                                maxlength="120"
+                            >
+
+                            <datalist id="school-options">
+                                {% for school in schools %}
+                                    <option value="{{ school.school_name }}">
+                                {% endfor %}
+                            </datalist>
+
+                        </div>
+                    </div>
+
+                    <!-- Administrator Name -->
+                    <div class="sa-field">
+
+                        <label for="admin_name">School Administrator Name</label>
+
+                        <div class="sa-input-wrap">
+
+                            <span class="sa-input-icon" aria-hidden="true">👤</span>
+
+                            <input
+                                type="text"
+                                id="admin_name"
+                                name="admin_name"
+                                placeholder="Enter administrator name"
+                                required
+                                maxlength="120"
+                            >
+
+                        </div>
+                    </div>
+
+                    <!-- Username -->
+                    <div class="sa-field">
+
+                        <label for="username">Username</label>
+
+                        <div class="sa-input-wrap">
+
+                            <span class="sa-input-icon" aria-hidden="true">🪪</span>
+
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                placeholder="Enter login username"
+                                required
+                                maxlength="80"
+                                autocomplete="off"
+                            >
+
+                        </div>
+                    </div>
+
+                    <!-- Initial Password -->
+                    <div class="sa-field">
+
+                        <label for="initial_password">Initial Password</label>
+
+                        <div class="sa-input-wrap">
+
+                            <span class="sa-input-icon" aria-hidden="true">🔒</span>
+
+                            <input
+                                type="password"
+                                id="initial_password"
+                                name="initial_password"
+                                value="Welcome@123"
+                                required
+                                minlength="8"
+                                autocomplete="off"
+                            >
+
+                        </div>
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- RIGHT: VISUAL SECTION -->
+            <aside class="sa-visual">
+
+                <div class="sa-illustration" aria-hidden="true">
+                    🏫
+                </div>
+
+                <h2>School Administration</h2>
+
+                <p>
+                    Create a dedicated school administrator account
+                    to manage school-related information securely
+                    and independently.
+                </p>
+
+            </aside>
+
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="sa-actions">
+
+            <button
+                class="sa-btn"
+                type="submit"
+                form="school-admin-form"
+            >
+                Create School Admin
+            </button>
+
+            <a
+                class="sa-btn light"
+                href="{{ url_for('super_admin_dashboard') }}"
+            >
+                Cancel
+            </a>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

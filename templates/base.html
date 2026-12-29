@@ -1,25 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="csrf-token" content="{{ csrf_token }}">
-  <script>(function(){const original=window.fetch.bind(window);window.fetch=function(input,init={}){const method=(init.method||"GET").toUpperCase();if(["POST","PUT","PATCH","DELETE"].includes(method)){const headers=new Headers(init.headers||{});headers.set("X-CSRFToken",document.querySelector("meta[name=csrf-token]")?.content||"");init={...init,headers};}return original(input,init);};})();</script>
-  <title>{% block title %}QURIO{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  {% block head %}{% endblock %}
+<head>   <meta charset="UTF-8">   <meta name="viewport" content="width=device-width, initial-scale=1.0">   <meta name="csrf-token" content="{{ csrf_token }}">
+
+<script>
+(function () {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = function (input, init = {}) {
+    const method = String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      if (token && !headers.has("X-CSRFToken")) headers.set("X-CSRFToken", token);
+    }
+    return originalFetch(input, { ...init, headers, credentials: init.credentials || "same-origin" });
+  };
+})();
+</script>
+
+<title>{% block title %}QURIO{% endblock %}</title>
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}?v=2">
+
+{% block head %}{% endblock %}
+
 </head>
+
 <body data-role="{{ current_user.role if current_user else 'guest' }}">
 {% if current_user %}
 <div class="app-layout">
   <aside class="sidebar" id="appSidebar">
-    <a class="brand-lockup" href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">
+    <a class="brand-lockup" href="{{ url_for('super_admin_dashboard') if current_user.role == 'super_admin' else (url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index')) }}">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z"/></svg></span>
       <span><b>QURIO SPARK</b><small>Make Every Response Matter</small></span>
     </a>
     <div class="sidebar-caption">WORKSPACE</div>
     <nav class="side-nav" aria-label="Main navigation">
-      {% if current_user.role == 'admin' %}
+      {% if current_user.role == 'super_admin' %}
+      <a class="side-link {% if request.path == '/super-admin' %}active{% endif %}" href="{{ url_for('super_admin_dashboard') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+      <a class="side-link {% if request.path.startswith('/super-admin/create-admin') %}active{% endif %}" href="{{ url_for('super_admin_create_admin') }}"><span class="nav-icon">＋</span><span>Admin Management</span></a>
+      <a class="side-link {% if request.path.startswith('/super-admin/schools') %}active{% endif %}" href="{{ url_for('super_admin_schools') }}"><span class="nav-icon">▦</span><span>Schools</span></a>
+      {% elif current_user.role == 'admin' %}
       <a class="side-link {% if request.path.startswith('/admin') %}active{% endif %}" href="{{ url_for('admin_dashboard') }}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
       <a class="side-link {% if request.path.startswith('/classes') or request.path == '/students' %}active{% endif %}" href="{{ url_for('classes_page') }}"><span class="nav-icon">▦</span><span>Classes &amp; Students</span></a>
       <a class="side-link {% if request.path == '/admin/teachers' %}active{% endif %}" href="{{ url_for('admin_teachers') }}"><span class="nav-icon">♙</span><span>Teacher Accounts</span></a>
@@ -35,17 +56,17 @@
       {% endif %}
     </nav>
     <div class="sidebar-user">
-      <span class="user-meta"><b>{{ current_user.full_name }}</b><small>{{ 'System Administrator' if current_user.role == 'admin' else 'Teacher account' }}</small></span>
+      <span class="user-meta"><b>{{ current_user.full_name }}</b><small>{{ 'Super Administrator' if current_user.role == 'super_admin' else ('School Administrator' if current_user.role == 'admin' else 'Teacher account') }}</small></span>
       <a class="logout-icon" href="{{ url_for('logout') }}" title="Logout" aria-label="Logout">↗</a>
     </div>
   </aside>
   <div class="main-area">
     <div class="mobile-topbar">
       <button type="button" class="mobile-menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
-      <a class="mobile-brand" href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">▦ QURIO</a>
+      <a class="mobile-brand" href="{{ url_for('super_admin_dashboard') if current_user.role == 'super_admin' else (url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index')) }}">▦ QURIO</a>
       <a class="mobile-logout" href="{{ url_for('logout') }}">Logout</a>
     </div>
-    <header class="workspace-topbar"><span>QURIO <span class="topbar-divider">/</span> {% block page_label %}Classroom workspace{% endblock %}</span><span class="topbar-user">{{ current_user.full_name }} · {{ current_user.role }}</span></header>
+    <header class="workspace-topbar"><span>QURIO <span class="topbar-divider">/</span> {% block page_label %}Classroom workspace{% endblock %}</span><span class="topbar-user">{{ current_user.full_name }} · {{ 'Super Administrator' if current_user.role == 'super_admin' else ('School Administrator' if current_user.role == 'admin' else 'Teacher') }}</span></header>
 {% else %}
 <div class="auth-shell">
 {% endif %}

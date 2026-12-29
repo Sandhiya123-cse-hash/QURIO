@@ -7076,3 +7076,271 @@ button.delete,
     }
 
 }
+
+/* =========================================
+   QURIO SPARK - CREATE SCHOOL ADMIN
+========================================= */
+
+.sa-wrap {
+    max-width: 1150px;
+    margin: 25px auto;
+    padding: 0 20px;
+}
+
+.sa-breadcrumb {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 18px;
+}
+
+.sa-panel {
+    background: #ffffff;
+    border: 1px solid #dce3e8;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 8px 28px rgba(40, 53, 65, 0.06);
+}
+
+.sa-header {
+    margin-bottom: 28px;
+}
+
+.sa-header h1 {
+    color: #35495e;
+    font-size: 26px;
+    font-weight: 750;
+    margin: 0 0 8px;
+}
+
+.sa-header p {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0;
+}
+
+.sa-layout {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr;
+    gap: 35px;
+    align-items: center;
+}
+
+.sa-form-section {
+    width: 100%;
+}
+
+.sa-form {
+    display: grid;
+    gap: 19px;
+}
+
+.sa-field {
+    display: grid;
+    gap: 8px;
+}
+
+.sa-field label {
+    color: #35495e;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sa-input-wrap {
+    position: relative;
+}
+
+.sa-input-wrap input {
+    width: 100%;
+    height: 49px;
+    padding: 0 15px;
+    border: 1px solid #d5dee4;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #283541;
+    font-size: 14px;
+    box-sizing: border-box;
+    transition: 0.2s ease;
+}
+
+.sa-input-wrap input:focus {
+    outline: none;
+    border-color: #6f9c98;
+    box-shadow: 0 0 0 3px rgba(111, 156, 152, 0.16);
+}
+
+.sa-visual {
+    min-height: 350px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #eef5f3;
+    border: 1px solid #d8e7e3;
+    border-radius: 18px;
+    padding: 25px;
+    text-align: center;
+}
+
+.sa-visual h3 {
+    color: #35495e;
+    font-size: 19px;
+    margin: 15px 0 8px;
+}
+
+.sa-visual p {
+    color: #596b79;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.sa-help {
+    background: #eef5f3;
+    border: 1px solid #d8e7e3;
+    padding: 14px;
+    border-radius: 11px;
+    color: #385f5b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.sa-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.sa-btn {
+    min-height: 46px;
+    padding: 0 23px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 10px;
+    background: #52677f;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.sa-btn:hover {
+    background: #35495e;
+    transform: translateY(-1px);
+}
+
+.sa-btn.light {
+    background: #edf2f4;
+    color: #35495e;
+}
+
+.sa-btn.light:hover {
+    background: #dce5e9;
+}
+
+@media (max-width: 800px) {
+    .sa-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sa-visual {
+        min-height: 220px;
+    }
+
+    .sa-panel {
+        padding: 20px;
+    }
+}
+
+/* =========================================================
+   ADMIN CLASSES & STUDENTS — STATIC DESKTOP WORKSPACE
+   Keeps the page within the viewport on desktop. Long class
+   directories scroll internally; smaller screens remain natural.
+========================================================= */
+@media (min-width: 901px) {
+    .main-area:has(.classwork-layout) {
+        height: 100vh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .main-content:has(.classwork-layout) {
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 24px 8px !important;
+    }
+
+    .classroom-page-heading {
+        flex: 0 0 auto;
+        margin: 0 0 4px !important;
+    }
+
+    .classroom-page-heading h1 {
+        font-size: clamp(25px, 2.2vw, 32px) !important;
+    }
+
+    .classwork-layout {
+        flex: 1 1 auto;
+        min-height: 0;
+        grid-template-columns: minmax(0, 1.65fr) minmax(300px, .85fr) !important;
+        gap: 16px !important;
+        align-items: stretch;
+    }
+
+    .classroom-directory,
+    .create-classroom-panel {
+        min-height: 0;
+    }
+
+    .classroom-directory {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 20px !important;
+    }
+
+    .academic-directory {
+        min-height: 0;
+        flex: 1 1 auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .create-classroom-panel {
+        padding: 22px !important;
+    }
+
+    .workspace-footer {
+        flex: 0 0 auto;
+        padding: 8px 24px 10px !important;
+    }
+
+    /* No decorative lift/slide movement on this page. */
+    .classwork-layout .toolbar-button:hover,
+    .classwork-layout .create-classroom-button:hover,
+    .classwork-layout .class-group-head:hover,
+    .classwork-layout .class-section-row:hover {
+        transform: none !important;
+        animation: none !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .main-area:has(.classwork-layout) {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .main-content:has(.classwork-layout) {
+        overflow: visible;
+        display: block;
+        padding: 20px 16px !important;
+    }
+}

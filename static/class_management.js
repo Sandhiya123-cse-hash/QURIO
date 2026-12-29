@@ -39,6 +39,15 @@
         return match ? `Class ${parseInt(match[1], 10)}` : String(value || "").trim();
     };
 
+    const classNumberError = value => {
+        const match = String(value || "").match(/(\d+)/);
+        if (!match) return "Enter a valid class number from Class 1 to Class 12.";
+        const number = Number(match[1]);
+        return number > 12
+            ? "Class 13 is not a valid class. The maximum permitted class is Class 12."
+            : (number < 1 ? "Enter a valid class number from Class 1 to Class 12." : "");
+    };
+
     let classes = [];
     let regulations = [];
     let selectedClassId = null;
@@ -353,7 +362,7 @@
             }">
                 <div class="section-main">
                     <strong>
-                        <a href="/classes/${Number(item.id)}/students">
+                        <a class="section-name-link" href="/classes/${Number(item.id)}/students">
                             Section ${escapeHtml(
                                 normalizeSection(item.section)
                             )}
@@ -747,6 +756,13 @@ async function loadStudents() {
 
             const fieldError = byId("classFieldError");
 
+            const invalidClassMessage = classNumberError(className);
+            if (invalidClassMessage) {
+                if (fieldError) fieldError.textContent = invalidClassMessage;
+                toast(invalidClassMessage, "error");
+                return;
+            }
+
             if (!className || !section || !academicYear) {
                 if (fieldError) {
                     fieldError.textContent =
@@ -1091,6 +1107,12 @@ async function loadStudents() {
             const academicYear =
                 byId("editAcademicYear")?.value.trim() || "";
 
+            const invalidClassMessage = classNumberError(className);
+            if (invalidClassMessage) {
+                showMessage("editClassError", invalidClassMessage, "error");
+                return;
+            }
+
             if (!className || !section || !academicYear) {
                 showMessage(
                     "editClassError",
@@ -1416,17 +1438,13 @@ async function loadStudents() {
     // --------------------------------------------------
 
     function promoteClassName(name) {
-        const value = String(name);
-        const match = value.match(/(\d+)(?!.*\d)/);
-
-        if (!match) return value;
-
-        const number = Number(match[1]) + 1;
-
-        return value.replace(
-            match[1],
-            String(number).padStart(match[1].length, "0")
-        );
+        // Promote classes 1–11 by one level. Class 12 is the graduating year
+        // and is intentionally excluded from carry-forward options.
+        const match = String(name).match(/(\d+)/);
+        if (!match) return String(name).trim();
+        const level = Number(match[1]);
+        if (level >= 12) return "Graduating class — not carried forward";
+        return `Class ${level + 1}`;
     }
 
     function openRollover(previousYear, newYear) {
@@ -1443,14 +1461,17 @@ async function loadStudents() {
         rolloverPrevious = previousYear;
         rolloverNew = newYear;
 
-        const eligible = classes.filter(item =>
-            !item.is_archived &&
-            normalizeKey(item.academic_year) === normalizeKey(previousYear)
-        );
+        const eligible = classes.filter(item => {
+            const match = String(item.class_name || "").match(/(\d+)/);
+            const level = match ? Number(match[1]) : null;
+            return !item.is_archived &&
+                normalizeKey(item.academic_year) === normalizeKey(previousYear) &&
+                level !== null && level >= 1 && level < 12;
+        });
 
         if (byId("rolloverSummary")) {
             byId("rolloverSummary").textContent =
-                `Previous academic year: ${previousYear} · New academic year: ${newYear}`;
+                `Previous academic year: ${previousYear} · New academic year: ${newYear}. Classes 1–11 move up one level; Class 12 students graduate and are not carried forward.`;
         }
 
         if (byId("rolloverClasses")) {
@@ -1474,8 +1495,7 @@ async function loadStudents() {
                             </small>
 
                             <small class="promotion-preview">
-                                Promoted from ${escapeHtml(item.class_name)}
-                                (${escapeHtml(previousYear)})
+                                ${escapeHtml(promoteClassName(item.class_name))} · promoted from ${escapeHtml(item.class_name)} (${escapeHtml(previousYear)})
                             </small>
                         </span>
                     </label>
@@ -1504,9 +1524,6 @@ async function loadStudents() {
                 `No, start fresh (0 carried over)`;
         }
 
-        const autoIncrement =
-            Boolean(byId("autoIncrement")?.checked);
-
         document.querySelectorAll(
             ".rollover-class-row"
         ).forEach(row => {
@@ -1527,15 +1544,11 @@ async function loadStudents() {
             );
 
             if (preview) {
-                preview.textContent = autoIncrement
-                    ? promoteClassName(name)
-                    : name;
+                preview.textContent = promoteClassName(name);
             }
 
             if (badge) {
-                badge.textContent = autoIncrement
-                    ? `Promoted from ${name} (${rolloverPrevious})`
-                    : `Carried over from ${rolloverPrevious}`;
+                badge.textContent = `Carried over from ${rolloverPrevious}`;
             }
         });
     }
@@ -1593,15 +1606,6 @@ async function loadStudents() {
             }
         }
     });
-
-    const autoIncrement = byId("autoIncrement");
-
-    if (autoIncrement) {
-        autoIncrement.addEventListener(
-            "change",
-            updateRolloverCount
-        );
-    }
 
     const selectAllRollover = byId("selectAllRollover");
 
