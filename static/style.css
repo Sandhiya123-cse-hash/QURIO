@@ -7730,3 +7730,92 @@ button.delete,
     margin: 0;
     white-space: nowrap;
 }
+/* ==========================================
+   QURIO - MANAGE STUDENTS FONT SIZE
+========================================== */
+
+/* Main section heading */
+.q-admin-heading h2 {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.q-admin-heading p {
+    font-size: 15px;
+}
+
+/* Add student and Import students headings */
+.q-admin-card-heading h3 {
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.q-admin-card-heading p {
+    font-size: 14px;
+}
+
+/* Form labels */
+.q-admin-card .q-form-label {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Input fields */
+.q-admin-card .q-form-label input {
+    font-size: 15px;
+    padding: 12px 14px;
+}
+
+/* Import instructions */
+.q-import-instructions strong {
+    font-size: 15px;
+}
+
+.q-import-instructions span {
+    font-size: 14px;
+}
+
+.q-import-instructions small {
+    font-size: 13px;
+}
+
+/* Buttons */
+.q-admin-card .q-primary-button,
+.q-admin-card .q-secondary-button {
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 18px;
+}
+
+/* Import preview */
+.q-preview-heading h3 {
+    font-size: 19px;
+}
+
+.q-preview-card th,
+.q-preview-card td {
+    font-size: 14px;
+    padding: 12px 15px;
+}
+
+/* Import messages */
+.q-admin-card .message {
+    font-size: 14px;
+}
+
+/* Edit student dialog */
+.q-edit-dialog h2 {
+    font-size: 22px;
+}
+
+.q-edit-dialog p {
+    font-size: 15px;
+}
+
+.q-edit-dialog .q-form-label {
+    font-size: 15px;
+}
+
+.q-edit-dialog input {
+    font-size: 15px;
+}
