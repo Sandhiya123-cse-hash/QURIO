@@ -35,7 +35,7 @@
 .q-overline {
     display: inline-block;
     color: #87938d;
-    font-size: 10px;
+    font-size: var(--qurio-font-size-metadata);
     font-weight: 800;
     letter-spacing: 1.8px;
     line-height: 1.5;
@@ -56,9 +56,9 @@
 .q-workspace-header h1 {
     margin: 10px 0 8px;
     color: var(--q-ink);
-    font-size: clamp(27px, 3vw, 39px);
-    font-weight: 750;
-    letter-spacing: -1.5px;
+    font-size: clamp(28px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -.5px;
     line-height: 1.15;
 }
 
@@ -598,9 +598,9 @@
 .q-student-hero #selectedClassTitle {
     margin: 0 0 8px;
     color: white;
-    font-size: clamp(27px, 3vw, 37px);
-    font-weight: 750;
-    letter-spacing: -1.1px;
+    font-size: clamp(28px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -.5px;
 }
 
 .q-student-hero #selectedClassMeta {
@@ -880,7 +880,7 @@
     border-radius: 7px;
     background: #f8faf8;
     color: #52675a;
-    font-family: Consolas, monospace;
+    font-family: var(--qurio-font-family);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: .3px;
@@ -1509,9 +1509,9 @@
 .q-student-hero #selectedClassTitle {
     margin: 0 0 9px;
     color: #fff;
-    font-size: clamp(28px, 3vw, 36px);
-    font-weight: 750;
-    letter-spacing: -1px;
+    font-size: clamp(28px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -.5px;
 }
 
 .q-student-hero #selectedClassMeta {

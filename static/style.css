@@ -2,7 +2,21 @@
    QURIO SPARK - SLATE BLUE & MUTED TEAL
 ======================================== */
 
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 :root {
+    --qurio-font-family: 'Space Grotesk', sans-serif;
+    --qurio-font-size-metadata: 12px;
+    --qurio-font-size-helper: 13px;
+    --qurio-font-size-label: 14px;
+    --qurio-font-size-body: 15px;
+    --qurio-font-size-input: 16px;
+    --qurio-font-size-button: 14px;
+    --qurio-font-size-card-title: 19px;
+    --qurio-font-size-section-title: 23px;
+    --qurio-font-size-page-title: 30px;
+    --qurio-line-height-body: 1.6;
+
     --primary: #52677F;
     --primary-dark: #35495E;
 
@@ -38,6 +52,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    font-family: inherit;
 }
 
 html {
@@ -45,10 +60,11 @@ html {
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--qurio-font-family);
+    font-size: var(--qurio-font-size-body);
     background: var(--background);
     color: var(--text);
-    line-height: 1.6;
+    line-height: var(--qurio-line-height-body);
     min-height: 100vh;
 }
 
@@ -88,14 +104,14 @@ a {
 }
 
 .main-header h1 {
-    font-size: 25px;
+    font-size: var(--qurio-font-size-page-title);
     color: var(--primary);
     font-weight: 800;
 }
 
 .main-header p {
     color: var(--text-light);
-    font-size: 13px;
+    font-size: var(--qurio-font-size-helper);
 }
 
 .system-status {
@@ -106,7 +122,7 @@ a {
     background: var(--success-light);
     padding: 7px 13px;
     border-radius: 30px;
-    font-size: 13px;
+    font-size: var(--qurio-font-size-helper);
     font-weight: 600;
 }
 
@@ -133,7 +149,7 @@ a {
     display: inline-block;
     padding: 14px 18px;
     color: var(--text-light);
-    font-size: 14px;
+    font-size: var(--qurio-font-size-label);
     font-weight: 600;
     border-bottom: 3px solid transparent;
     transition: 0.2s ease;
@@ -163,13 +179,13 @@ a {
 }
 
 .page-heading h2 {
-    font-size: 25px;
+    font-size: var(--qurio-font-size-page-title);
     margin-bottom: 5px;
 }
 
 .page-heading p {
     color: var(--text-light);
-    font-size: 14px;
+    font-size: var(--qurio-font-size-label);
 }
 
 /* 6. PANELS */
@@ -184,18 +200,18 @@ a {
 }
 
 .panel h2 {
-    font-size: 20px;
+    font-size: var(--qurio-font-size-section-title);
     margin-bottom: 16px;
 }
 
 .panel h3 {
-    font-size: 17px;
+    font-size: var(--qurio-font-size-card-title);
     margin-bottom: 12px;
 }
 
 .section-description {
     color: var(--text-light);
-    font-size: 13px;
+    font-size: var(--qurio-font-size-helper);
     margin-bottom: 18px;
 }
 
@@ -219,7 +235,7 @@ a {
 }
 
 .form-group label {
-    font-size: 13px;
+    font-size: var(--qurio-font-size-label);
     font-weight: 700;
 }
 
@@ -283,7 +299,7 @@ button,
     border-radius: 8px;
     padding: 10px 17px;
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--qurio-font-size-button);
     transition: 0.2s ease;
 }
 
@@ -349,7 +365,7 @@ button:disabled {
     padding: 11px 14px;
     margin: 12px 0;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--qurio-font-size-helper);
     font-weight: 500;
 }
 
@@ -404,12 +420,12 @@ td {
     padding: 13px 14px;
     text-align: left;
     border-bottom: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--qurio-font-size-label);
 }
 
 th {
     color: var(--text-light);
-    font-size: 12px;
+    font-size: var(--qurio-font-size-metadata);
     text-transform: uppercase;
     letter-spacing: 0.4px;
     font-weight: 700;
@@ -1590,7 +1606,7 @@ footer {
 .token-cell {
     max-width: 210px;
     color: #8a95a7 !important;
-    font-family: Consolas, monospace;
+    font-family: var(--qurio-font-family);
     font-size: 10px !important;
     overflow-wrap: anywhere;
 }
@@ -2505,10 +2521,10 @@ body{min-height:100vh;background:#F5F7F8;color:#283541}
 .sidebar{background:#E9EEF2;color:#35495E;padding:22px 15px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;z-index:20}
 .brand-lockup{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;padding:7px 10px 25px;border-bottom:1px solid #ffffff1c}
 .brand-lockup b{display:block;font-size:20px;letter-spacing:.2px}
-.brand-lockup small{display:block;font-size:10px;letter-spacing:2.1px;color:#74818C;font-weight:800;margin-top:1px}
+.brand-lockup small{display:block;font-size:var(--qurio-font-size-metadata);letter-spacing:2.1px;color:#74818C;font-weight:700;margin-top:1px}
 .brand-mark{width:38px;height:38px;border-radius:11px;background:#52677F;display:grid;place-items:center;flex:0 0 38px}
 .brand-mark svg{width:22px;height:22px;fill:#fff}
-.sidebar-caption{font-size:10px;letter-spacing:1.5px;color:#74818C;font-weight:850;padding:23px 12px 9px}
+.sidebar-caption{font-size:var(--qurio-font-size-metadata);letter-spacing:1.5px;color:#74818C;font-weight:700;padding:23px 12px 9px}
 .side-nav{display:flex;flex-direction:column;gap:5px}
 .side-link{min-height:47px;display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:10px;text-decoration:none;color:#35495E;font-size:14px;font-weight:650;transition:background .15s,color .15s}
 .side-link:hover{background:#DCE3E8;color:#35495E}
@@ -2518,16 +2534,16 @@ body{min-height:100vh;background:#F5F7F8;color:#283541}
 .sidebar-user{margin-top:auto;border-top:1px solid #DCE3E8;padding:17px 5px 2px;display:flex;align-items:center;gap:9px}
 .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#6F9C98;color:#fff;font-weight:850;flex:0 0 34px}
 .user-meta{min-width:0;display:flex;flex-direction:column;flex:1}
-.user-meta b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#35495E}
-.user-meta small{font-size:10px;color:#74818C;margin-top:2px}
+.user-meta b{font-size:var(--qurio-font-size-metadata);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#35495E}
+.user-meta small{font-size:var(--qurio-font-size-metadata);color:#74818C;margin-top:2px}
 .logout-icon{color:#52677F;padding:7px;border-radius:8px;text-decoration:none;font-size:20px}
 .logout-icon:hover{background:#DCE3E8;color:#35495E}
 .main-area{min-width:0;display:flex;flex-direction:column}
 .workspace-topbar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 34px;background:#fff;border-bottom:1px solid #DCE3E8;color:#35495E;font-size:13px}
 .topbar-divider{color:#74818C;padding:0 8px}
-.topbar-user{color:#74818C;font-size:12px}
+.topbar-user{color:#74818C;font-size:var(--qurio-font-size-metadata)}
 .main-area>main.main-content{width:100%;max-width:1348px;margin:0 auto;padding:30px 34px;flex:1}
-.workspace-footer{max-width:none;margin:0;padding:16px 34px 20px;color:#74818C;font-size:12px}
+.workspace-footer{max-width:none;margin:0;padding:16px 34px 20px;color:#74818C;font-size:var(--qurio-font-size-metadata)}
 .mobile-topbar{display:none}
 .mobile-menu-toggle{border:0;background:transparent;color:#35495E;font-size:21px;padding:4px 8px;cursor:pointer}
 .auth-shell{min-height:100vh}
@@ -2870,7 +2886,7 @@ tr:hover td { background: #F5F7F8; }
 .admin-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:34px 36px;margin:0 0 24px;background:linear-gradient(115deg,#35495E 0%,#52677F 62%,#6F9C98 100%);color:#fff;box-shadow:0 16px 38px rgba(53,73,94,.15)}
 .admin-hero:after{content:"";position:absolute;z-index:-1;width:280px;height:280px;border:1px solid #ffffff35;border-radius:50%;right:-70px;top:-125px;box-shadow:0 0 0 30px #ffffff0d,0 0 0 62px #ffffff08}
 .admin-hero .eyebrow{color:#EAF0F3;font-weight:800;letter-spacing:1.7px;font-size:11px}
-.admin-hero h1{color:#fff!important;font-size:clamp(28px,3.5vw,42px);line-height:1.15;margin:10px 0 12px;letter-spacing:-1px}
+.admin-hero h1{color:#fff!important;font-size:var(--qurio-font-size-page-title);line-height:1.2;margin:10px 0 12px;letter-spacing:-.5px}
 .admin-hero>p:not(.eyebrow){color:#EDF3F3;max-width:740px;line-height:1.7;margin:0}
 .hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:23px;position:relative;z-index:1}
 .hero-actions a{display:inline-flex;align-items:center;gap:8px;padding:12px 17px;border-radius:10px;text-decoration:none;font-weight:750;background:#fff;color:#35495E!important;transition:.18s}
@@ -4557,7 +4573,7 @@ textarea:focus {
 
 .teacher-dashboard .welcome-content h1 {
     margin: 0 0 12px;
-    font-size: clamp(25px, 3vw, 35px);
+    font-size: var(--qurio-font-size-page-title);
     font-weight: 800;
     line-height: 1.25;
     color: #ffffff;
@@ -7282,7 +7298,7 @@ button.delete,
     }
 
     .classroom-page-heading h1 {
-        font-size: clamp(25px, 2.2vw, 32px) !important;
+        font-size: var(--qurio-font-size-page-title) !important;
     }
 
     .classwork-layout {
@@ -7463,5 +7479,43 @@ button.delete,
     .main-area > main.main-content {
         padding-left: 10px;
         padding-right: 10px;
+    }
+}
+
+/* Shared type scale for the signed-in workspace. */
+main.main-content h1 {
+    font-size: var(--qurio-font-size-page-title);
+    line-height: 1.25;
+}
+
+main.main-content label {
+    font-size: var(--qurio-font-size-label);
+}
+
+main.main-content input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="reset"]):not([type="button"]),
+main.main-content select,
+main.main-content textarea {
+    font-size: var(--qurio-font-size-input);
+}
+
+main.main-content button,
+main.main-content input[type="submit"],
+main.main-content input[type="reset"],
+main.main-content input[type="button"],
+main.main-content .button-link {
+    font-size: var(--qurio-font-size-button);
+}
+
+main.main-content table th {
+    font-size: var(--qurio-font-size-metadata);
+}
+
+main.main-content table td {
+    font-size: var(--qurio-font-size-label);
+}
+
+@media (max-width: 600px) {
+    main.main-content h1 {
+        font-size: 28px;
     }
 }
