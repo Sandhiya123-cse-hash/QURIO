@@ -7344,3 +7344,124 @@ button.delete,
         padding: 20px 16px !important;
     }
 }
+
+/* =====================================================
+   QURIO SPARK - RESPONSIVE APPLICATION SHELL
+   Mobile navigation and layout improvements
+   ===================================================== */
+
+@media (max-width: 760px) {
+
+    /* Main application layout */
+    .app-layout {
+        display: block !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    /* Mobile sidebar */
+    .app-layout > .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+
+        width: min(280px, 85vw);
+        height: 100vh !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+
+        display: flex !important;
+        visibility: visible !important;
+
+        flex-direction: column;
+        overflow-y: auto;
+
+        z-index: 1000;
+
+        transform: translateX(-105%);
+        transition: transform 0.25s ease;
+        box-shadow: 12px 0 30px rgba(53, 73, 94, 0.18);
+    }
+
+    /* Open sidebar */
+    .app-layout > .sidebar.sidebar-open {
+        transform: translateX(0);
+    }
+
+    /* Mobile navigation bar */
+    .mobile-topbar {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+
+        width: 100%;
+        min-height: 54px;
+        padding: 10px 14px;
+
+        background: #E9EEF2;
+        color: #35495E;
+    }
+
+    .mobile-menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+
+        background: transparent !important;
+        border: none !important;
+        color: #35495E !important;
+        cursor: pointer;
+    }
+
+    /* Main content */
+    .main-area {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .workspace-topbar {
+        min-height: 46px;
+        height: auto;
+        padding: 12px 14px;
+        flex-wrap: wrap;
+    }
+
+    .topbar-user {
+        display: none;
+    }
+
+    .main-area > main.main-content {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 20px 14px;
+    }
+
+    .workspace-footer {
+        padding: 14px;
+    }
+
+    /* Prevent horizontal page overflow */
+    body {
+        overflow-x: hidden;
+    }
+}
+
+/* Small mobile screens */
+@media (max-width: 380px) {
+
+    .mobile-topbar {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .main-area > main.main-content {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
