@@ -7796,3 +7796,42 @@ main.main-content table td {
     white-space: nowrap;
 }
 >>>>>>> a2917bd1ddeb39c5bca632b95d702cc38a022e38
+
+/* Custom file upload button */
+input[type="file"] {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #d9e0e5;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #30343b;
+    font: inherit;
+}
+
+input[type="file"]::file-selector-button {
+    padding: 10px 16px;
+    margin-right: 12px;
+    border: 1px solid #dfe5f0;
+    border-radius: 9px;
+    background: #f3f5fc;
+    color: #365f9d;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: #e6ebf8;
+}
+
+/* Browser compatibility */
+input[type="file"]::-webkit-file-upload-button {
+    padding: 10px 16px;
+    margin-right: 12px;
+    border: 1px solid #dfe5f0;
+    border-radius: 9px;
+    background: #f3f5fc;
+    color: #365f9d;
+    font-weight: 600;
+    cursor: pointer;
+}

@@ -514,17 +514,26 @@ def super_admin_dashboard():
 @app.route('/super-admin/schools')
 @auth_module.role_required('super_admin')
 def super_admin_schools():
-    """Platform-wide school directory; all school records are visible only here."""
+    """Platform-wide school directory with school-specific regulation choices."""
     with database.get_connection() as con:
         schools = [dict(r) for r in con.execute("""
             SELECT s.id, s.school_name, s.school_code, s.is_active,
-                   (SELECT COUNT(*) FROM users u WHERE u.school_id=s.id AND u.role='admin') AS admin_count,
-                   (SELECT GROUP_CONCAT(u.username, ', ') FROM users u WHERE u.school_id=s.id AND u.role='admin') AS admin_names,
-                   (SELECT COUNT(*) FROM users u WHERE u.school_id=s.id AND u.role='teacher') AS teacher_count,
-                   (SELECT COUNT(*) FROM students st WHERE st.school_id=s.id) AS student_count,
-                   (SELECT COUNT(*) FROM classes c WHERE c.school_id=s.id AND CAST(TRIM(REPLACE(LOWER(c.class_name), 'class', '')) AS INTEGER) BETWEEN 1 AND 12) AS class_count
-            FROM schools s ORDER BY s.school_name COLLATE NOCASE
+                   (SELECT COUNT(*) FROM users u
+                    WHERE u.school_id=s.id AND u.role='admin') AS admin_count,
+                   (SELECT GROUP_CONCAT(u.username, ', ') FROM users u
+                    WHERE u.school_id=s.id AND u.role='admin') AS admin_names
+            FROM schools s
+            ORDER BY s.school_name COLLATE NOCASE
         """).fetchall()]
+
+        for school in schools:
+            school['regulations'] = [r['academic_year'] for r in con.execute("""
+                SELECT academic_year FROM academic_years WHERE school_id = ?
+                UNION
+                SELECT academic_year FROM classes WHERE school_id = ?
+                ORDER BY academic_year DESC
+            """, (school['id'], school['id'])).fetchall()]
+
     return render_template('super_admin_schools.html', schools=schools)
 
 
@@ -584,7 +593,9 @@ def super_admin_create_admin():
 @app.route('/super-admin/schools/<int:school_id>')
 @auth_module.role_required('super_admin')
 def super_admin_school_detail(school_id):
-    """Show the selected school's administrator, teachers and students."""
+    """Show school statistics restricted to one selected academic regulation."""
+    selected_regulation = (request.args.get('regulation') or '').strip()
+
     with database.get_connection() as con:
         school_row = con.execute(
             "SELECT id, school_name, school_code, is_active FROM schools WHERE id=?", (school_id,)
@@ -592,24 +603,67 @@ def super_admin_school_detail(school_id):
         if not school_row:
             abort(404)
         school = dict(school_row)
+
+        regulations = [r['academic_year'] for r in con.execute("""
+            SELECT academic_year FROM academic_years WHERE school_id = ?
+            UNION
+            SELECT academic_year FROM classes WHERE school_id = ?
+            ORDER BY academic_year DESC
+        """, (school_id, school_id)).fetchall()]
+
         admins = [dict(r) for r in con.execute(
-            "SELECT id, full_name, username, is_active FROM users WHERE role='admin' AND school_id=? ORDER BY full_name",
-            (school_id,)
+            "SELECT id, full_name, username, is_active FROM users "
+            "WHERE role='admin' AND school_id=? ORDER BY full_name", (school_id,)
         ).fetchall()]
-        teachers = [dict(r) for r in con.execute(
-            "SELECT id, full_name, username, is_active FROM users WHERE role='teacher' AND school_id=? ORDER BY full_name",
-            (school_id,)
-        ).fetchall()]
-        student_count = con.execute(
-            "SELECT COUNT(*) FROM students WHERE school_id=?", (school_id,)
-        ).fetchone()[0]
-        class_count = con.execute(
-            "SELECT COUNT(*) FROM classes WHERE school_id=? AND CAST(TRIM(REPLACE(LOWER(class_name), 'class', '')) AS INTEGER) BETWEEN 1 AND 12", (school_id,)
-        ).fetchone()[0]
-        section_count = con.execute(
-            "SELECT COUNT(DISTINCT section) FROM classes WHERE school_id=?", (school_id,)
-        ).fetchone()[0]
-    return render_template('super_admin_school_detail.html', school=school, admins=admins, teachers=teachers, student_count=student_count, class_count=class_count, section_count=section_count)
+
+        stats = {'teacher_count': 0, 'student_count': 0, 'class_count': 0, 'section_count': 0}
+        teachers = []
+        if selected_regulation and selected_regulation in regulations:
+            class_rows = con.execute("""
+                SELECT id, class_name, section
+                FROM classes
+                WHERE school_id = ? AND academic_year = ? AND is_archived = 0
+                  AND CAST(TRIM(REPLACE(LOWER(class_name), 'class', '')) AS INTEGER) BETWEEN 1 AND 12
+            """, (school_id, selected_regulation)).fetchall()
+            class_ids = [r['id'] for r in class_rows]
+            stats['class_count'] = len(class_ids)
+            stats['section_count'] = len({(r['class_name'].strip().lower(), r['section'].strip().lower()) for r in class_rows})
+
+            if class_ids:
+                placeholders = ','.join('?' for _ in class_ids)
+                stats['student_count'] = con.execute(f"""
+                    SELECT COUNT(DISTINCT st.id)
+                    FROM students st
+                    JOIN student_class_memberships scm ON scm.student_id = st.id
+                    JOIN classes c ON c.id = scm.class_id
+                    WHERE st.school_id = ? AND c.school_id = ? AND c.academic_year = ?
+                      AND c.is_archived = 0 AND c.id IN ({placeholders})
+                """, (school_id, school_id, selected_regulation, *class_ids)).fetchone()[0]
+
+                teachers = [dict(r) for r in con.execute(f"""
+                    SELECT DISTINCT u.id, u.full_name, u.username, u.is_active
+                    FROM users u
+                    JOIN teacher_class_assignments tca ON tca.teacher_id = u.id
+                    JOIN classes c ON c.id = tca.class_id
+                    WHERE u.role = 'teacher' AND u.school_id = ?
+                      AND c.school_id = ? AND c.academic_year = ?
+                      AND c.is_archived = 0 AND c.id IN ({placeholders})
+                    ORDER BY u.full_name
+                """, (school_id, school_id, selected_regulation, *class_ids)).fetchall()]
+                stats['teacher_count'] = len(teachers)
+
+    # Ignore unknown or cross-school regulation values instead of showing mixed data.
+    if selected_regulation not in regulations:
+        selected_regulation = ''
+        teachers = []
+
+    return render_template(
+        'super_admin_school_detail.html', school=school, admins=admins,
+        teachers=teachers, regulations=regulations,
+        selected_regulation=selected_regulation, student_count=stats['student_count'],
+        class_count=stats['class_count'], section_count=stats['section_count'],
+        teacher_count=stats['teacher_count']
+    )
 
 
 @app.route('/admin')

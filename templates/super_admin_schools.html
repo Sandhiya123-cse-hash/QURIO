@@ -1,12 +1,92 @@
 {% extends "base.html" %}
 {% block title %}QURIO SPARK | Schools{% endblock %}
 {% block page_label %}Schools{% endblock %}
-{% block head %}<style>
+{% block head %}
+<style>
 .sa-panel{background:#fff;border:1px solid #dce3e8;border-radius:17px;padding:24px;box-shadow:0 5px 18px rgba(40,53,65,.035)}
 .sa-panel h1{font-size:var(--qurio-font-size-page-title);color:#263f55;margin:0 0 6px}.sa-muted{color:#596b79;font-size:14px;margin:0 0 20px}
-.sa-table-wrap{overflow-x:auto}.sa-table{width:100%;border-collapse:collapse;min-width:720px}.sa-table th,.sa-table td{text-align:left;padding:14px 11px;border-bottom:1px solid #edf0f2;font-size:var(--qurio-font-size-label);color:#35495e}.sa-table th{background:#edf2f5;color:#425a70;font-size:var(--qurio-font-size-metadata);text-transform:uppercase;letter-spacing:.5px;font-weight:700}.sa-school-link{font-weight:600;color:#35495e;text-decoration:none}.sa-school-link:hover{color:#0f766e;text-decoration:underline}.sa-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8f3ed;color:#356b52;font-size:var(--qurio-font-size-metadata);font-weight:600}.sa-empty{text-align:center;padding:28px!important;color:#596b79}
-</style>{% endblock %}
-{% block content %}<section class="sa-panel"><h1>Schools</h1><p class="sa-muted">View each school's assigned administrator, teachers, students and classes.</p>
-<div class="sa-table-wrap"><table class="sa-table"><thead><tr><th>School</th><th>School Admin</th><th>Teachers</th><th>Students</th><th>Classes</th><th>Status</th><th>Details</th></tr></thead><tbody>
-{% for school in schools %}<tr><td><a class="sa-school-link" href="{{ url_for('super_admin_school_detail', school_id=school.id) }}">{{ school.school_name }}</a><br><small>{{ school.school_code }}</small></td><td>{{ school.admin_names or 'Not assigned' }}<br><small>{{ school.admin_count }} account(s)</small></td><td>{{ school.teacher_count }}</td><td>{{ school.student_count }}</td><td>{{ school.class_count }}</td><td><span class="sa-status">{{ 'Active' if school.is_active else 'Inactive' }}</span></td><td><a class="sa-school-link" href="{{ url_for('super_admin_school_detail', school_id=school.id) }}">View school →</a></td></tr>
-{% else %}<tr><td colspan="7" class="sa-empty">No schools have been registered yet.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+.sa-table-wrap{overflow-x:auto}.sa-table{width:100%;border-collapse:collapse;min-width:680px}.sa-table th,.sa-table td{text-align:left;padding:14px 11px;border-bottom:1px solid #edf0f2;font-size:var(--qurio-font-size-label);color:#35495e}.sa-table th{background:#edf2f5;color:#425a70;font-size:var(--qurio-font-size-metadata);text-transform:uppercase;letter-spacing:.5px;font-weight:700}.sa-school-link{font-weight:600;color:#35495e;text-decoration:none}.sa-school-link:hover{color:#0f766e;text-decoration:underline}.sa-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8f3ed;color:#356b52;font-size:var(--qurio-font-size-metadata);font-weight:600}.sa-empty{text-align:center;padding:28px!important;color:#596b79}.sa-select-btn{border:0;border-radius:9px;padding:10px 14px;background:#1e3a5f;color:#fff;font:inherit;font-weight:600;cursor:pointer}.sa-select-btn:hover{background:#162c49}.sa-modal-backdrop{position:fixed;inset:0;background:rgba(23,35,63,.48);display:none;align-items:center;justify-content:center;padding:20px;z-index:3000}.sa-modal-backdrop.open{display:flex}.sa-modal{width:min(100%,430px);background:#fff;border-radius:16px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.sa-modal h2{margin:0 0 7px;color:#263f55;font-size:21px}.sa-modal p{margin:0 0 18px;color:#647486;font-size:14px}.sa-modal label{display:block;margin-bottom:7px;color:#35495e;font-weight:600}.sa-modal select{width:100%;padding:11px 12px;border:1px solid #cbd5df;border-radius:9px;background:#fff;color:#263f55;font:inherit}.sa-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.sa-cancel-btn{border:1px solid #cbd5df;border-radius:9px;padding:10px 14px;background:#fff;color:#35495e;font:inherit;cursor:pointer}.sa-continue-btn{border:0;border-radius:9px;padding:10px 15px;background:#0f766e;color:#fff;font:inherit;font-weight:600;cursor:pointer}.sa-continue-btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+{% endblock %}
+{% block content %}
+<section class="sa-panel">
+  <h1>Schools</h1>
+  <p class="sa-muted">Select a school's regulation to view only the classes, students and teachers belonging to that regulation.</p>
+  <div class="sa-table-wrap">
+    <table class="sa-table">
+      <thead><tr><th>School</th><th>School Admin</th><th>Regulation</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for school in schools %}
+        <tr>
+          <td><a class="sa-school-link" href="{{ url_for('super_admin_school_detail', school_id=school.id) }}">{{ school.school_name }}</a><br><small>{{ school.school_code }}</small></td>
+          <td>{{ school.admin_names or 'Not assigned' }}<br><small>{{ school.admin_count }} account(s)</small></td>
+          <td><button type="button" class="sa-select-btn" data-school-id="{{ school.id }}" data-school-name="{{ school.school_name|e }}" data-regulations='{{ school.regulations|tojson|forceescape }}'>Select Regulation</button></td>
+          <td><span class="sa-status">{{ 'Active' if school.is_active else 'Inactive' }}</span></td>
+          <td><a class="sa-school-link" href="{{ url_for('super_admin_school_detail', school_id=school.id) }}">View school →</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="sa-empty">No schools have been registered yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="sa-modal-backdrop" id="regulationModal" role="dialog" aria-modal="true" aria-labelledby="regulationModalTitle">
+  <div class="sa-modal">
+    <h2 id="regulationModalTitle">Select Regulation</h2>
+    <p id="regulationSchoolName">Choose a regulation for this school.</p>
+    <label for="regulationSelect">Regulation</label>
+    <select id="regulationSelect"><option value="">Select a regulation</option></select>
+    <div class="sa-modal-actions">
+      <button type="button" class="sa-cancel-btn" id="closeRegulationModal">Cancel</button>
+      <button type="button" class="sa-continue-btn" id="openRegulationDetails" disabled>View Details</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const modal = document.getElementById('regulationModal');
+  const select = document.getElementById('regulationSelect');
+  const continueButton = document.getElementById('openRegulationDetails');
+  const schoolName = document.getElementById('regulationSchoolName');
+  let selectedSchoolId = null;
+
+  document.querySelectorAll('.sa-select-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedSchoolId = button.dataset.schoolId;
+      schoolName.textContent = `Choose a regulation for ${button.dataset.schoolName}.`;
+      select.innerHTML = '<option value="">Select a regulation</option>';
+      let regulations = [];
+      try { regulations = JSON.parse(button.dataset.regulations || '[]'); } catch (_) {}
+      regulations.forEach(year => {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        select.appendChild(option);
+      });
+      continueButton.disabled = regulations.length === 0;
+      if (!regulations.length) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'No regulations added for this school';
+        select.appendChild(option);
+      }
+      modal.classList.add('open');
+      select.focus();
+    });
+  });
+
+  const closeModal = () => modal.classList.remove('open');
+  document.getElementById('closeRegulationModal').addEventListener('click', closeModal);
+  modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
+  select.addEventListener('change', () => { continueButton.disabled = !select.value; });
+  continueButton.addEventListener('click', () => {
+    if (!selectedSchoolId || !select.value) return;
+    const url = `/super-admin/schools/${encodeURIComponent(selectedSchoolId)}?regulation=${encodeURIComponent(select.value)}`;
+    window.location.assign(url);
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
+})();
+</script>
+{% endblock %}
