@@ -7631,7 +7631,6 @@ button {
         font-size: 10px;
     }
 }
-<<<<<<< HEAD
 
 /* Shared type scale for the signed-in workspace. */
 main.main-content h1 {
@@ -7670,7 +7669,6 @@ main.main-content table td {
         font-size: 28px;
     }
 }
-=======
 /* ==========================================
    QURIO - MOBILE QUESTION FILE UPLOAD
 ========================================== */
@@ -7795,7 +7793,7 @@ main.main-content table td {
     margin: 0;
     white-space: nowrap;
 }
->>>>>>> a2917bd1ddeb39c5bca632b95d702cc38a022e38
+
 
 /* Custom file upload button */
 input[type="file"] {
