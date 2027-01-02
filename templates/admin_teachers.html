@@ -142,7 +142,7 @@
 
 .tm-create-form {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
     align-items: end;
 }
@@ -278,6 +278,13 @@
     color: #FFFFFF;
     font-size: 25px;
     font-weight: 700;
+}
+
+.tm-teacher-email {
+    color: #74818C;
+    font-size: 13px;
+    margin: 5px 0 8px;
+    overflow-wrap: anywhere;
 }
 
 .tm-teacher-info h3 {
@@ -822,6 +829,20 @@
 
                     <div class="tm-field">
                         <label>
+                            Email Address <span class="tm-required">*</span>
+                        </label>
+
+                        <input
+                            type="email"
+                            name="email"
+                            placeholder="Enter teacher email address"
+                            required
+                            autocomplete="email"
+                        >
+                    </div>
+
+                    <div class="tm-field">
+                        <label>
                             Temporary Password <span class="tm-required">*</span>
                         </label>
 
@@ -883,6 +904,7 @@
                         data-teacher="{{ teacher.id }}"
                         data-full-name="{{ teacher.full_name }}"
                         data-username="{{ teacher.username }}"
+                        data-email="{{ teacher.email|default('', true)|e }}"
                         data-active="{{ 1 if teacher.is_active else 0 }}"
                         data-assigned-ids="{{ assignments[teacher.id]|tojson|forceescape }}"
                     >
@@ -899,6 +921,10 @@
                                     {{ teacher.full_name }}
                                     <small>({{ teacher.username }})</small>
                                 </h3>
+
+                                <p class="tm-teacher-email">
+                                    {{ teacher.email if teacher.email else 'Email not added' }}
+                                </p>
 
                                 <span class="tm-status {{ 'active' if teacher.is_active else 'inactive' }}">
                                     {{ 'Active' if teacher.is_active else 'Inactive' }}
@@ -1052,6 +1078,11 @@
             <div class="edit-form-group">
                 <label for="editUsername">Username</label>
                 <input type="text" id="editUsername" required>
+            </div>
+
+            <div class="edit-form-group">
+                <label for="editEmail">Email Address</label>
+                <input type="email" id="editEmail" required autocomplete="email">
             </div>
 
             <div class="edit-form-group">
@@ -1231,6 +1262,9 @@ function openEditStaff(button) {
     document.getElementById('editUsername').value =
         card.dataset.username;
 
+    document.getElementById('editEmail').value =
+        card.dataset.email || '';
+
     document.getElementById('editStatus').value =
         card.dataset.active;
 
@@ -1274,6 +1308,9 @@ document.getElementById('editStaffForm').addEventListener(
         const username =
             document.getElementById('editUsername').value.trim();
 
+        const email =
+            document.getElementById('editEmail').value.trim();
+
         const temporaryPassword =
             document.getElementById('editTemporaryPassword').value;
 
@@ -1286,8 +1323,9 @@ document.getElementById('editStaffForm').addEventListener(
         const errorBox =
             document.getElementById('editStaffError');
 
-        if (!fullName || !username) {
+        if (!fullName || !username || !email) {
             errorBox.textContent = 'Please fill in all required fields.';
+
             errorBox.style.display = 'block';
             return;
         }
@@ -1302,6 +1340,7 @@ document.getElementById('editStaffForm').addEventListener(
         const payload = {
             full_name: fullName,
             username: username,
+            email: email,
             is_active: isActive
         };
 

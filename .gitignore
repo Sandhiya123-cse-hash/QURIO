@@ -84,3 +84,6 @@ output/
 .env
 .venv/
 __pycache__/
+
+.env
+client_secret_407852994619-eqcgh4u7ug82rdeaanqh16jmtr4rtadl.apps.googleusercontent.com.json

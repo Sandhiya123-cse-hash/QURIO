@@ -11,7 +11,7 @@ import qrcode
 from dotenv import load_dotenv
 from pathlib import Path
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
 
 import cv2
 import numpy as np
@@ -19,6 +19,7 @@ import numpy as np
 from flask import (
     Flask, render_template, jsonify, request, send_file, redirect, url_for, session, flash, abort
 )
+from authlib.integrations.flask_client import OAuth
 
 import database
 import auth_module
@@ -58,6 +59,16 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "0") == "1"
 app.permanent_session_lifetime = __import__('datetime').timedelta(hours=8)
+
+# Google OAuth / OpenID Connect configuration. Credentials are loaded from .env.
+oauth = OAuth(app)
+google = oauth.register(
+    name='google',
+    client_id=os.environ.get('GOOGLE_CLIENT_ID'),
+    client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
+    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    client_kwargs={'scope': 'openid email profile'}
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -148,6 +159,8 @@ def enforce_login_and_roles():
     # Public authentication and recovery pages.
     public_auth_paths = (
         '/login',
+        '/auth/google',
+        '/auth/google/callback',
         '/admin-login',
         '/staff-login',
         '/forgot-password',
@@ -226,10 +239,16 @@ def enforce_login_and_roles():
                 or report_test.get('created_by') != user['id']
             ):
                 abort(403)
-        if request.path in ('/api/active-question', '/api/status', '/api/scan-frame') or request.path.startswith('/api/camera/') or request.path.startswith('/api/scan/'):
+        # Polling the shared active-question endpoint must not prevent a
+        # teacher from opening their dashboard when another teacher owns the
+        # currently active test. The endpoint returns an empty, safe response
+        # for teachers who are not authorized for that test. Actual scanner
+        # and status operations remain protected here.
+        if request.path in ('/api/status', '/api/scan-frame') or request.path.startswith('/api/camera/') or request.path.startswith('/api/scan/'):
             active_test = database.get_active_test()
             if active_test and (
-                not auth_module.class_allowed(user, active_test['class_id'])
+                active_test.get('class_id') is None
+                or not auth_module.class_allowed(user, active_test['class_id'])
                 or active_test.get('created_by') != user['id']
             ):
                 abort(403)
@@ -268,7 +287,10 @@ def enforce_login_and_roles():
                 abort(403)
     else:
         # Administrators manage the system, not classroom teaching sessions.
-        # They can view completed reports, but cannot access question/test/scanner workflows.
+        # The shared layout may poll this endpoint; allow the request so the
+        # endpoint can return an empty, role-safe response for administrators.
+        if request.path == '/api/active-question' and request.method == 'GET':
+            return None
         teacher_area = ('/questions', '/tests', '/scanner', '/question-intelligence',
                         '/api/questions', '/api/active-question', '/api/camera',
                         '/api/scan', '/api/scan-frame', '/api/question-intelligence', '/api/dashboard', '/api/status',
@@ -315,6 +337,88 @@ def login():
             return redirect(url_for('change_password'))
         return redirect(url_for('admin_dashboard') if role == 'admin' else url_for('index'))
     return render_template('login.html')
+
+
+@app.route('/auth/google', methods=['GET'])
+def google_login():
+    """Start Google's state-protected OpenID Connect sign-in flow."""
+    if not os.environ.get('GOOGLE_CLIENT_ID') or not os.environ.get('GOOGLE_CLIENT_SECRET'):
+        return render_template(
+            'login.html',
+            error='Google sign-in is not configured. Please use your QURIO username and password.'
+        ), 503
+
+    callback_url = url_for('google_callback', _external=True)
+    return google.authorize_redirect(callback_url)
+
+
+@app.route('/auth/google/callback', methods=['GET'])
+def google_callback():
+    """Verify Google's identity response and match it to one existing QURIO account."""
+    try:
+        token = google.authorize_access_token()
+        # Authlib validates the OIDC ID token and exposes its verified claims here.
+        profile = token.get('userinfo')
+        if not profile:
+            raise ValueError('Google did not return verified OpenID Connect user information.')
+    except Exception:
+        logger.exception('Google sign-in failed during token or profile verification.')
+        return render_template(
+            'login.html',
+            error='Google sign-in could not be verified. Please try again or use your QURIO credentials.'
+        ), 401
+
+    email = (profile.get('email') or '').strip().lower()
+    email_verified = profile.get('email_verified')
+    if not email or email_verified not in (True, 'true', 'True', 1):
+        return render_template(
+            'login.html',
+            error='Google did not provide a verified email address. Please use your QURIO credentials.'
+        ), 403
+
+    # Never create accounts automatically. An email must identify exactly one
+    # existing QURIO account, including inactive matches, to avoid ambiguity.
+    with database.get_connection() as con:
+        matches = con.execute(
+            "SELECT * FROM users WHERE LOWER(TRIM(email)) = ?",
+            (email,)
+        ).fetchall()
+
+    if len(matches) != 1:
+        message = (
+            'More than one QURIO account uses this email. Ask your administrator to resolve it.'
+            if len(matches) > 1 else
+            'No QURIO account is linked to this Google email. Ask your administrator to add this email to your account.'
+        )
+        return render_template('login.html', error=message), 403
+
+    user = dict(matches[0])
+    if not user.get('is_active'):
+        return render_template(
+            'login.html',
+            error='This QURIO account is inactive. Please contact your administrator.'
+        ), 403
+
+    # Establish the same Flask session identity used by auth_module.login_user.
+    session.clear()
+    session['user_id'] = user['id']
+    session.permanent = True
+
+    role = user.get('role')
+    if role == 'super_admin':
+        with database.get_connection() as con:
+            con.execute(
+                'UPDATE users SET must_change_password=0 WHERE id=?',
+                (user['id'],)
+            )
+        return redirect(url_for('super_admin_dashboard'))
+
+    if user.get('must_change_password'):
+        if role == 'admin':
+            session['admin_password_setup_pending'] = True
+        return redirect(url_for('change_password'))
+
+    return redirect(url_for('admin_dashboard') if role == 'admin' else url_for('index'))
 
 
 @app.route('/admin-login', methods=['GET', 'POST'])
@@ -693,7 +797,7 @@ def admin_dashboard():
 
         teachers = [
             dict(row) for row in con.execute("""
-                SELECT id, username, full_name, is_active
+                SELECT id, username, full_name, email, is_active
                 FROM users
                 WHERE role = 'teacher' AND school_id = ?
                 ORDER BY full_name
@@ -724,13 +828,18 @@ def admin_teachers():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         full_name = request.form.get('full_name', '').strip()
+        email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
 
-        if not username or not full_name or not password:
+        if not username or not full_name or not email or not password:
             flash(
-                'Enter the teacher name, username and temporary password.',
+                'Enter the teacher name, email address, username and temporary password.',
                 'error'
             )
+            return redirect(url_for('admin_teachers'))
+
+        if '@' not in email or '.' not in email.rsplit('@', 1)[-1]:
+            flash('Enter a valid email address.', 'error')
             return redirect(url_for('admin_teachers'))
 
         if len(password) < 10:
@@ -742,21 +851,31 @@ def admin_teachers():
 
         try:
             with database.get_connection() as con:
+                existing_email = con.execute(
+                    "SELECT id FROM users WHERE LOWER(email)=LOWER(?) AND email IS NOT NULL AND TRIM(email) != ''",
+                    (email,)
+                ).fetchone()
+                if existing_email:
+                    flash('That email address is already linked to another QURIO account.', 'error')
+                    return redirect(url_for('admin_teachers'))
+
                 con.execute("""
                     INSERT INTO users (
                         username,
                         password_hash,
                         role,
                         full_name,
+                        email,
                         is_active,
                         must_change_password,
                         school_id
                     )
-                    VALUES (?, ?, 'teacher', ?, 1, 1, ?)
+                    VALUES (?, ?, 'teacher', ?, ?, 1, 1, ?)
                 """, (
                     username,
                     generate_password_hash(password),
                     full_name,
+                    email,
                     auth_module.current_user()['school_id']
                 ))
 
@@ -969,6 +1088,7 @@ def update_teacher_account(teacher_id):
     allowed_fields = {
         'full_name',
         'username',
+        'email',
         'is_active',
         'temporary_password'
     }
@@ -998,6 +1118,23 @@ def update_teacher_account(teacher_id):
                     return api_error('Enter a valid teacher name.', 400)
 
                 updates['full_name'] = full_name.strip()
+
+            # Update teacher email address
+            if 'email' in data:
+                email = data['email']
+                if not isinstance(email, str) or not email.strip():
+                    return api_error('Enter a valid email address.', 400)
+                email = email.strip().lower()
+                if '@' not in email or '.' not in email.rsplit('@', 1)[-1]:
+                    return api_error('Enter a valid email address.', 400)
+                duplicate_email = con.execute("""
+                    SELECT id FROM users
+                    WHERE LOWER(email)=LOWER(?) AND id != ?
+                      AND email IS NOT NULL AND TRIM(email) != ''
+                """, (email, teacher_id)).fetchone()
+                if duplicate_email:
+                    return api_error('That email address is already linked to another QURIO account.', 409)
+                updates['email'] = email
 
             # Update username
             if 'username' in data:
@@ -2406,8 +2543,32 @@ def download_test_excel_report(test_id):
 def get_active_question():
 
     try:
-        question = question_service.get_active_question()
+        user = auth_module.current_user()
+
+        # Administrators do not participate in teacher question sessions.
+        # Return an empty response instead of exposing classroom session data.
+        if user and user.get("role") == "admin":
+            return jsonify({
+                "success": True,
+                "question": None,
+                "test": None
+            })
+
         active_test = database.get_active_test()
+        if user and user.get("role") == "teacher" and active_test:
+            class_id = active_test.get("class_id")
+            if (
+                class_id is None
+                or active_test.get("created_by") != user.get("id")
+                or not auth_module.class_allowed(user, class_id)
+            ):
+                return jsonify({
+                    "success": True,
+                    "question": None,
+                    "test": None
+                })
+
+        question = question_service.get_active_question()
         return jsonify({
             "success": True,
             "question": question,

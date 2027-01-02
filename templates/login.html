@@ -17,9 +17,11 @@
     .common-submit{min-height:52px;border:0;border-radius:11px;background:#52677f;color:#fff;font-family:inherit;font-size:var(--qurio-font-size-button);font-weight:700;cursor:pointer;transition:.18s ease}
     .common-submit:hover{background:#35495e;transform:translateY(-1px)}
     .common-login-error{padding:11px 13px;border-radius:9px;background:#fff0f0;color:#a33d3d;font-size:13px}
-    .forgot-password-row{text-align:right;margin-top:-5px}
-    .forgot-password-row a{color:#52677f;font-size:13px;font-weight:700;text-decoration:none}
-    .forgot-password-row a:hover{color:#35495e;text-decoration:underline}
+    .google-divider{display:flex;align-items:center;gap:12px;color:#8a969f;font-size:12px;font-weight:650;letter-spacing:.08em;margin:1px 0}
+    .google-divider::before,.google-divider::after{content:"";height:1px;flex:1;background:#dce3e8}
+    .google-signin{min-height:50px;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid #dce3e8;border-radius:11px;background:#fff;color:#35495e;text-decoration:none;font-size:14px;font-weight:700;transition:.18s ease}
+    .google-signin:hover{border-color:#6f9c98;background:#f7faf9}
+    .google-mark{font-family:Arial,sans-serif;font-size:19px;font-weight:700;color:#4285f4}
     .portal-heading p{margin-bottom:0}
   </style>
 </head>
@@ -53,9 +55,11 @@
           </span>
         </label>
         <button class="common-submit" type="submit">Sign in to QURIO <span aria-hidden="true">→</span></button>
-        <div class="forgot-password-row">
-          <a href="/forgot-password">Forgot Password?</a>
-        </div>
+        <div class="google-divider">OR</div>
+        <a class="google-signin" href="{{ url_for('google_login') }}">
+          <span class="google-mark" aria-hidden="true">G</span>
+          Continue with Google
+        </a>
       </form>
       <p class="portal-note"><span>⌑</span> Secure access for authorised QURIO users only.</p>
       <footer>QURIO <span>·</span> Smart Classroom Response System</footer>
